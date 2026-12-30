@@ -1,18 +1,171 @@
 # The House of Mara Voss
 
-A psychological point-and-click narrative in Godot 4.6 (C#). You are not
-Mara Voss — you are the part of her that still knows something is wrong.
-Examine the rooms of a house that misremembers itself, spend **Clarity**
-to see objects as they truly are, learn four late-game **Memory Verbs**, and
-recover six fragments — while watching the memory **corrupt** the deeper
-you insist on looking. The completed route runs through all seven rooms —
-plus a landing flashback, Mara's present-day apartment, a night of
-towering box-hedge walls beyond the bridge, and an optional way under
-the house. Both the main road and
-that detour now depend on practical things carried between rooms —
-hairpins, ordinary keys, lockpicks and a flashlight — before they end
-at one of three endings. Dialogue never tells you how to play; the house is meant to be
-figured out.
+A psychological point-and-click narrative in Godot 4.7.2 (.NET/C#). You are
+not Mara Voss — you are the part of her that still knows something is wrong.
+Examine the rooms of a house that misremembers itself, spend **Clarity** to see
+objects as they truly are, learn four late-game **Memory Verbs**, and recover
+six fragments while watching the memory **corrupt** the deeper you insist on
+looking. The route runs through seven rooms, a landing flashback, Mara's
+present-day apartment, the night hedge maze beyond the bridge, and an optional
+way under the house. Practical things carried between rooms — hairpins, keys,
+lockpicks, and a flashlight — open the way to the final memory and its endings.
+Dialogue does not tell you how to play; the house is meant to be figured out.
+
+## Installation and setup
+
+### Required software
+
+- **Godot Engine 4.7.2 .NET build** (also called the .NET or C# edition). The
+  project uses `Godot.NET.Sdk/4.7.2`; the standard GDScript-only Godot build
+  cannot compile or run its C# scripts. Download the matching .NET edition from
+  [godotengine.org/download](https://godotengine.org/download/).
+- **.NET 8 SDK** for the project's desktop target (`net8.0`). Install it from
+  [dotnet.microsoft.com/download/dotnet/8.0](https://dotnet.microsoft.com/download/dotnet/8.0).
+  The Godot SDK package is restored through NuGet the first time the solution
+  is built, so an internet connection is needed for initial restore.
+- **Git** if you are cloning the repository.
+- A **keyboard and mouse**. Several locks and interactions use precise mouse
+  positioning and timed clicks; a controller is not the expected input device.
+
+A separate C# editor is optional: Godot's built-in script editor is enough for
+small edits. For an external editor, use Visual Studio, Visual Studio Code with
+a C# extension, or JetBrains Rider. This repository includes a VS Code build
+and launch-task scaffold; if you use its launch configuration, set the
+`GODOT4` environment variable to the path of your Godot **.NET** executable.
+
+The project has no additional NuGet package references or Git submodules.
+The checked-in assets are included in the repository; no separate asset pack is
+needed. Use a desktop platform supported by the installed Godot .NET build and
+its rendering drivers.
+
+### Get the source
+
+```sh
+git clone https://github.com/J0SH-ua/the-house-of-mara-voss.git
+cd the-house-of-mara-voss
+```
+
+If you already have a working checkout, open that folder instead. The project
+root is the folder containing `project.godot` and
+`The House of Mara Voss.sln`.
+
+### Import and build
+
+1. Launch the **Godot .NET** editor, not the standard Godot build.
+2. In Project Manager, choose **Import**, select the repository's
+   `project.godot`, then open the imported project. Godot imports textures,
+   audio, and other resources on the first editor launch; wait for importing to
+   finish.
+3. Build the C# project using the editor's **Build** button. You can also build
+   it from a terminal opened at the repository root:
+
+   ```sh
+   dotnet --version
+   dotnet restore "The House of Mara Voss.sln"
+   dotnet build "The House of Mara Voss.sln" --configuration Debug
+   ```
+
+   The installed SDK should report .NET 8.x. If you prefer to build the project
+   file directly, quote its name because it contains spaces:
+
+   ```sh
+   dotnet build "The House of Mara Voss.csproj" --configuration Debug
+   ```
+
+4. Return to Godot after a successful build. If scripts or resources still
+   appear unresolved, use **Build** again and let the editor finish importing.
+
+The same project can be opened from a terminal if the Godot .NET executable is
+on your `PATH`:
+
+```sh
+godot --editor --path .
+```
+
+If the executable is not on `PATH`, substitute its full path. Do not launch the
+standard/non-.NET executable for this C# project.
+
+### Optional content-generation tools
+
+These tools are only needed if you are regenerating source content; they are
+not prerequisites for playing the game:
+
+- `tools/build_hedge_art.py` requires Python 3 and Pillow:
+  `python -m pip install Pillow`, then run `python tools/build_hedge_art.py`
+  from the repository root.
+- `tools/generate_sfx.py` and `tools/build_hedge_maze_ambience.py` use Python's
+  standard library and can be run with `python tools/<script>.py` from the
+  repository root.
+
+Generated Godot imports/build output are local development artifacts. Do not
+commit `.godot/`, `.mono/`, or other generated output folders.
+
+## Run guide
+
+### Start the game
+
+- **From the editor:** select the project and press **F5** (Run Project). The
+  project starts at its configured main scene, the main menu. **F6** runs only
+  the currently selected scene and is primarily useful while developing.
+- **From a terminal:** after building, run
+  `godot --path .` with the Godot .NET executable. If it is not on `PATH`, run
+  that executable by its full path and pass `--path .`.
+
+On first launch, choose **New Game** to see the introduction and start a fresh
+run. The introduction advances one still at a time with a click, Space, or
+Enter. **Continue** appears after a save exists and resumes saved progress.
+Use the main menu's **Settings** for audio, display, and accessibility options.
+
+### Basic play loop
+
+- Examine rooms and objects with the **left mouse button**; advance dialogue
+  with Space/Enter or another click. The first click completes the current
+  line; the next advances it.
+- Check **Tab** for the current objective, **H** for progressive hints,
+  **B/I** for the Bag, and **J/M** for the Journal. **Q/Backspace** steps back
+  from a puzzle or returns to the previous room.
+- **C** arms/releases Clarity when available. Learned Memory Verbs use **E**
+  (Echo), **G** (Anchor), **T** (Trace), and **R** (Release); right-click
+  cancels an armed verb or releases Clarity.
+- At a lock, move the mouse to seat the pick and hold **A** or **D** to turn.
+  Let go when it binds. Forcing a bound pick damages it; ordinary picks can
+  break. The Dev Tools infinite-lockpicks option is for testing and prevents
+  breakage while enabled.
+- In the hedge maze, use **W/S** to walk, **A/D** to strafe, and the arrow
+  keys to turn. The mouse aims the flashlight; **Shift** runs, **C** crouches,
+  **Space** jumps, **L** toggles the flashlight, and **F** or a click uses an
+  in-reach prop. **V** opens/closes the Memory tab while the maze cursor is
+  hidden. See the full [Controls](#controls) table below for puzzle-specific
+  inputs and the remaining shortcuts.
+
+For a guided, room-by-room verification pass, see
+[Verifying in the editor](#verifying-in-the-editor-suggested-pass). Known
+limitations and items still needing runtime verification are listed in
+[Known limitations](#known-limitations).
+
+### Troubleshooting
+
+- **Godot reports that C# support is unavailable or scripts won't load:**
+  install and launch the Godot **.NET** build. The standard build cannot run
+  this project. Confirm the editor is version 4.7.2 and that its .NET SDK
+  support is available.
+- **Restore/build fails or NuGet packages cannot be resolved:** verify that
+  .NET 8 SDK is installed (`dotnet --list-sdks`) and that the machine can
+  access NuGet. From the project root, retry
+  `dotnet restore "The House of Mara Voss.sln"`, then build again.
+- **The project opens with missing resources or unresolved C# scripts:** make
+  sure you imported the repository root (the folder containing `project.godot`),
+  allow the initial resource import to finish, then use the editor's **Build**
+  button. If needed, close the editor, run the restore/build commands above,
+  and reopen the project.
+- **The game does not start from the terminal:** confirm the executable on
+  `PATH` is the Godot .NET build, run the command from the project root, and
+  build successfully once before starting it. When Godot is not on `PATH`, use
+  its full executable path with `--path .`.
+- **A Python content-generation script reports a missing module:** Pillow is
+  only needed for `build_hedge_art.py`; install it with
+  `python -m pip install Pillow`. The other listed generation scripts use
+  Python's standard library.
 
 ## Controls
 
