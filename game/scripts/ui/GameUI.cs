@@ -3732,7 +3732,7 @@ public partial class GameUI : CanvasLayer
         _bagGrid.AddThemeConstantOverride("v_separation", 8);
         bagContents.AddChild(_bagGrid);
 
-        var itemHeading = MakeLabel("THINGS Mara'S HANDS CARRY", 16, new Color(0.95f, 0.84f, 0.57f, 0.95f));
+        var itemHeading = MakeLabel("THINGS MARA'S HANDS CARRY", 16, new Color(0.95f, 0.84f, 0.57f, 0.95f));
         itemHeading.HorizontalAlignment = HorizontalAlignment.Left;
         bagContents.AddChild(itemHeading);
 
