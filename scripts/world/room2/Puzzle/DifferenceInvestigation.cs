@@ -176,10 +176,10 @@ public partial class DifferenceInvestigation : Node2D
     private void BuildLabels()
     {
         _titleLabel = MakeLabel("The sitting room, remembered",
-            new Vector2(326, 12), new Vector2(500, 34), 27,
+            new Vector2(492, 12), new Vector2(426, 34), 27,
             new Color(0.97f, 0.91f, 0.78f, 0.98f));
         _phaseLabel = MakeLabel(string.Empty,
-            new Vector2(326, 45), new Vector2(500, 36), 21,
+            new Vector2(492, 45), new Vector2(426, 58), 21,
             new Color(0.93f, 0.88f, 0.76f, 0.96f));
     }
 
@@ -204,6 +204,9 @@ public partial class DifferenceInvestigation : Node2D
         label.AddThemeConstantOverride("shadow_offset_x", 2);
         label.AddThemeConstantOverride("shadow_offset_y", 2);
         AddChild(label);
+        // Size again: until wrapping was on, Godot held the label at least as
+        // wide as its unwrapped text, which pushed long lines off the picture.
+        label.Size = size;
         return label;
     }
 

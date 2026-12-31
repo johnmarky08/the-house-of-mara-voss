@@ -274,10 +274,34 @@ public partial class HedgeMaze : Node2D
     /// from immediately before a scene change. Consumed in _Ready.</summary>
     public static void ArmEntry(bool fromNorth) => _pendingFromNorth = fromNorth;
 
-    public static void ArmReturnAtLockbox(Vector2 position, float yaw)
+    /// <summary>The next maze to load puts Mara back exactly here: used
+    /// by the lockbox close-up and by Continue. Consumed in _Ready.</summary>
+    public static void ArmReturn(Vector2 position, float yaw)
     {
         _pendingReturnPosition = position;
         _pendingReturnYaw = yaw;
+    }
+
+    /// <summary>A new or loaded run must not inherit the last one's entry.</summary>
+    public static void ClearPendingReturn()
+    {
+        _pendingReturnPosition = null;
+        _pendingFromNorth = false;
+    }
+
+    /// <summary>Where a save should put Mara back: her own feet while she
+    /// is in the maze, or the spot she left to work the lockbox.</summary>
+    public static bool TryGetSavePose(out Vector2 position, out float yaw)
+    {
+        if (SceneManager.Instance?.CurrentScene is HedgeMaze maze)
+        {
+            position = maze._playerPosition;
+            yaw = maze._yaw;
+            return true;
+        }
+        position = _pendingReturnPosition ?? Vector2.Zero;
+        yaw = _pendingReturnYaw;
+        return _pendingReturnPosition.HasValue;
     }
 
     private FontFile _font;
@@ -505,17 +529,24 @@ public partial class HedgeMaze : Node2D
             _playerPosition = new Vector2(_startCell.X + 0.5f, _startCell.Y + 0.5f);
             _yaw = Mathf.Pi; // west, along the corridor she wakes beside
         }
-        if (_pendingReturnPosition.HasValue)
+        // A saved spot inside a hedge (free roam, or a map changed since
+        // the save) falls back to the entrance rather than trapping her.
+        if (_pendingReturnPosition is Vector2 pose && pose.IsFinite() &&
+            float.IsFinite(_pendingReturnYaw) && CanStand(pose))
         {
-            _playerPosition = _pendingReturnPosition.Value;
+            _playerPosition = pose;
             _yaw = _pendingReturnYaw;
-            _pendingReturnPosition = null;
         }
+        _pendingReturnPosition = null;
         _velocity = Vector2.Zero;
         _lookPitchRadians = 0f;
         _lookBackAmount = 0f;
         _lookBackHeld = false;
-        _exitArmed = true;
+        // Restored while standing in an opening: wait for her to step off
+        // it, so Continue can never walk her straight out again.
+        _exitArmed = CellAt(new Vector2I(
+            Mathf.FloorToInt(_playerPosition.X),
+            Mathf.FloorToInt(_playerPosition.Y))) is not ('B' or 'X');
     }
 
     private void BuildLabels()
@@ -558,6 +589,9 @@ public partial class HedgeMaze : Node2D
         label.AddThemeConstantOverride("shadow_offset_x", 2);
         label.AddThemeConstantOverride("shadow_offset_y", 2);
         AddChild(label);
+        // Size again: until wrapping was on, Godot held the label at least as
+        // wide as its unwrapped text, which pushed long lines off the picture.
+        label.Size = size;
         return label;
     }
 
@@ -2937,7 +2971,7 @@ public partial class HedgeMaze : Node2D
             }
 
             AudioManager.Play(Sfx.DrawerOpen, -8f, 0.86f);
-            ArmReturnAtLockbox(_playerPosition, _yaw);
+            ArmReturn(_playerPosition, _yaw);
             gs.SetFlag(LockboxTargetFlag, save: false);
             SceneManager.ChangeScene(LockpickScenePath);
             return;

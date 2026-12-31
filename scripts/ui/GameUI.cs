@@ -3094,7 +3094,7 @@ public partial class GameUI : CanvasLayer
         hint.AnchorLeft = 0.5f; hint.AnchorRight = 0.5f;
         hint.AnchorTop = 1f; hint.AnchorBottom = 1f;
         hint.OffsetLeft = -320; hint.OffsetRight = 320;
-        hint.OffsetTop = -96; hint.OffsetBottom = -68;
+        hint.OffsetTop = -82; hint.OffsetBottom = -58;
         hint.HorizontalAlignment = HorizontalAlignment.Center;
         hint.MouseFilter = Control.MouseFilterEnum.Ignore;
         _photoPanel.AddChild(hint);
@@ -3103,7 +3103,7 @@ public partial class GameUI : CanvasLayer
         close.AnchorLeft = 0.5f; close.AnchorRight = 0.5f;
         close.AnchorTop = 1f; close.AnchorBottom = 1f;
         close.OffsetLeft = -150; close.OffsetRight = 150;
-        close.OffsetTop = -60; close.OffsetBottom = -16;
+        close.OffsetTop = -56; close.OffsetBottom = -12;
         close.FocusMode = Control.FocusModeEnum.None;
         close.Pressed += ClosePhoto;
         _photoPanel.AddChild(close);
@@ -3232,6 +3232,9 @@ public partial class GameUI : CanvasLayer
         string file = slash >= 0 ? path.Substring(slash + 1) : path;
         if (file is not ("room_2.tscn" or "room_2_puzzle.tscn"))
             return;
+
+        // The open bag pauses the game: her line would sit frozen behind it.
+        CloseBag(backToPause: false);
 
         Dialogue.BeginInputBlock();
         try
@@ -3363,7 +3366,10 @@ public partial class GameUI : CanvasLayer
             return;
 
         string flag = NegativesHeldHereFlag();
-        bool usedHere = gs.HasFlag(flag);
+        // Left mid-look, a light can be marked used before the frame that
+        // matters was ever seen; until it is, no light has finished speaking.
+        bool usedHere = gs.HasFlag(flag) &&
+            (gs.HasFlag("negatives_developed") || gs.HasFlag("item_hammer_nails"));
         // Older journeys already carrying the hammer have, by
         // definition, seen what the frames know.
         if (gs.HasFlag("item_hammer_nails"))
@@ -4229,7 +4235,7 @@ public partial class GameUI : CanvasLayer
                 // actually in the bag can come back into her hand.
                 _bagInspectButton.Visible = selectedItem.InBag;
                 _bagInspectButton.Text = negatives
-                    ? (gs.HasFlag(NegativesHeldHereFlag())
+                    ? (gs.HasFlag(NegativesHeldHereFlag()) && gs.HasFlag("negatives_developed")
                         ? "Take in hand — this light has spoken"
                         : "Take in hand — hold to the light")
                     : "Take it in hand";
@@ -7531,6 +7537,13 @@ public partial class GameUI : CanvasLayer
         _heldHint.MouseFilter = Control.MouseFilterEnum.Ignore;
         _heldRoot.AddChild(_heldHint);
 
+        // These words float over the room itself, bright kitchens included.
+        foreach (var label in new[] { _heldName, _heldLine, _heldHint })
+        {
+            label.AddThemeConstantOverride("outline_size", label == _heldHint ? 4 : 8);
+            label.AddThemeColorOverride("font_outline_color", new Color(0.05f, 0.035f, 0.03f, 0.85f));
+        }
+
         AddChild(_heldRoot);
     }
 
@@ -7591,7 +7604,7 @@ public partial class GameUI : CanvasLayer
         _heldLine.Modulate = new Color(1, 1, 1, 0);
 
         _heldHint.Text = "click";
-        _heldHint.Position = new Vector2(cx - 380f, view.Y * 0.86f);
+        _heldHint.Position = new Vector2(cx - 380f, view.Y * 0.835f);
         _heldHint.Size = new Vector2(760f, 30f);
         _heldHint.Modulate = new Color(1, 1, 1, 0);
 
@@ -7969,8 +7982,9 @@ public partial class GameUI : CanvasLayer
         _maraAsideLabel.AnchorBottom = 1f;
         _maraAsideLabel.OffsetLeft = -460;
         _maraAsideLabel.OffsetRight = 460;
-        _maraAsideLabel.OffsetTop = -88;
-        _maraAsideLabel.OffsetBottom = -42;
+        // Above the close-ups' own captions, which sit just over the MEMORY tab.
+        _maraAsideLabel.OffsetTop = -126;
+        _maraAsideLabel.OffsetBottom = -80;
         _maraAsideLabel.HorizontalAlignment = HorizontalAlignment.Center;
         _maraAsideLabel.VerticalAlignment = VerticalAlignment.Center;
         _maraAsideLabel.AutowrapMode = TextServer.AutowrapMode.Word;

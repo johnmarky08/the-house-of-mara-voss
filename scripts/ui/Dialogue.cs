@@ -193,6 +193,15 @@ public partial class Dialogue : Control
 
     // ------------------------------------------------------------- construction
 
+    // The bubble picture is not all paper: ink border and corner scrolls at
+    // the sides, and the speech tail along the bottom fifth. Words stay on
+    // the paper, inside these margins (screen edges at 1152 wide).
+    private const float PaperTextLeft = 98f;
+    private const float PaperTextRight = 93f;
+    private const float PaperTop = 0.07f;
+    private const float PaperBottom = 0.81f;
+    private const float AdvanceRowHeight = 22f;
+
     public void Initialize()
     {
         Name = "DialogueUI";
@@ -239,10 +248,10 @@ public partial class Dialogue : Control
             AnchorTop = 1,
             AnchorRight = 1,
             AnchorBottom = 1,
-            OffsetLeft = 50,
-            OffsetTop = -233,
-            OffsetRight = -27,
-            OffsetBottom = -133,
+            OffsetLeft = PaperTextLeft,
+            OffsetTop = -217,
+            OffsetRight = -PaperTextRight,
+            OffsetBottom = -163,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Word,
@@ -259,10 +268,10 @@ public partial class Dialogue : Control
             AnchorTop = 1,
             AnchorRight = 1,
             AnchorBottom = 1,
-            OffsetLeft = 50,
-            OffsetTop = -150,
-            OffsetRight = -80,
-            OffsetBottom = -128,
+            OffsetLeft = PaperTextLeft,
+            OffsetTop = -165,
+            OffsetRight = -PaperTextRight,
+            OffsetBottom = -143,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
             Modulate = new Color(0.25f, 0.2f, 0.15f, 0),
@@ -304,7 +313,10 @@ public partial class Dialogue : Control
         float? typewriterSpeed = null,
         bool forceAboveUi = false)
     {
-        if (caller == null || !GodotObject.IsInstanceValid(caller) || string.IsNullOrWhiteSpace(text))
+        // A room can be left between two of its lines: it is then still valid
+        // for a moment but out of the tree, and has nothing more to say.
+        if (caller == null || !GodotObject.IsInstanceValid(caller) || !caller.IsInsideTree() ||
+            string.IsNullOrWhiteSpace(text))
             return;
 
         var tree = caller.GetTree();
@@ -413,10 +425,10 @@ public partial class Dialogue : Control
         if (_backgroundRect == null || _dialogueLabel == null)
             return;
 
-        const float measureWidth = 1000f;
+        const float measureWidth = 1152f - PaperTextLeft - PaperTextRight - 12f;
         const float minBubbleHeight = 100f; // the plate's original height
-        const float maxBubbleHeight = 232f;
-        const float verticalPadding = 46f;
+        const float maxBubbleHeight = 250f;
+        const float paperShare = PaperBottom - PaperTop;
 
         int size = _fontSize;
         float textHeight = 0f;
@@ -427,16 +439,20 @@ public partial class Dialogue : Control
             {
                 textHeight = font.GetMultilineStringSize(
                     _fullText, HorizontalAlignment.Center, measureWidth, size).Y;
-                if (textHeight + verticalPadding <= maxBubbleHeight || size <= 18)
+                if ((textHeight + AdvanceRowHeight) / paperShare <= maxBubbleHeight || size <= 18)
                     break;
                 size -= 2;
             }
         }
 
         float bubbleHeight = Mathf.Clamp(
-            textHeight + verticalPadding, minBubbleHeight, maxBubbleHeight);
+            (textHeight + AdvanceRowHeight) / paperShare, minBubbleHeight, maxBubbleHeight);
         _backgroundRect.OffsetTop = _backgroundRect.OffsetBottom - bubbleHeight;
-        _dialogueLabel.OffsetTop = _dialogueLabel.OffsetBottom - bubbleHeight;
+        float top = _backgroundRect.OffsetTop;
+        _advanceIndicator.OffsetBottom = top + bubbleHeight * PaperBottom;
+        _advanceIndicator.OffsetTop = _advanceIndicator.OffsetBottom - AdvanceRowHeight;
+        _dialogueLabel.OffsetTop = top + bubbleHeight * PaperTop;
+        _dialogueLabel.OffsetBottom = _advanceIndicator.OffsetTop;
         if (_labelTheme != null && size != _fontSize)
             _labelTheme.SetFontSize("font_size", "Label", size);
     }

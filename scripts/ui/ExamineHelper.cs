@@ -152,7 +152,13 @@ public static class ExamineHelper
 
         ShowLayer(clarifyLayer);
         if (spendCharge)
+        {
+            // Remember the reveal itself (it is not an examine, and must not
+            // count as one) so re-entry and Continue show the true form.
+            GameState.Instance?.MarkClarified(
+                RoomExamineTracker.ResolveRoomName(clarifyLayer), parent.Name.ToString());
             ClaritySystem.ConsumeCharge();
+        }
         return clarifyLayer;
     }
 
@@ -206,6 +212,16 @@ public static class ExamineHelper
         {
             var cup2 = SceneManager.Instance?.CurrentScene?.GetNodeOrNull<TileMapLayer>("Objects/Cup2");
             cup2?.QueueFree();
+
+            // The kitchen cannot be finished without the second cup. If it
+            // vanishes before Mara ever looked at it, seeing the table truly
+            // has to count as facing it, or the room can never be completed.
+            if (cup2 != null && RoomExamineTracker.GetClickedLayers("Room1", "Cup2") == null)
+            {
+                RoomExamineTracker.RecordExamine("Room1", "Cup2");
+                if (RoomExamineTracker.HasRoomBeenFullyExamined("Room1"))
+                    GameState.Instance?.MarkRoomCompleted("Room1");
+            }
         }
     }
 

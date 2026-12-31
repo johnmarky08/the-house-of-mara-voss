@@ -455,6 +455,9 @@ public abstract partial class MemoryRoomBase : Node2D
         label.AddThemeFontSizeOverride("font_size", fontSize);
         label.AddThemeColorOverride("font_color", color);
         AddChild(label);
+        // Size again: until wrapping was on, Godot held the label at least as
+        // wide as its unwrapped text, which pushed long lines off the picture.
+        label.Size = size;
         return label;
     }
 
@@ -501,7 +504,9 @@ public abstract partial class MemoryRoomBase : Node2D
         {
             _hoverLabel.Text = _hovered.DisplayName;
             float x = Mathf.Clamp(_hovered.Center.X - 95f, 8f, 954f);
-            float y = Mathf.Clamp(_hovered.Rect.Position.Y - 42f, 44f, 600f);
+            // Names at the top of a room drop below the HUD boxes in its corners.
+            float hudBottom = x < 480f ? 108f : x > 730f ? 130f : 44f;
+            float y = Mathf.Clamp(_hovered.Rect.Position.Y - 42f, hudBottom, 600f);
             _hoverLabel.Position = new Vector2(x, y);
             _hoverLabel.Visible = true;
         }

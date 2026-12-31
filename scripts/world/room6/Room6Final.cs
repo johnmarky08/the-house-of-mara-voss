@@ -35,6 +35,13 @@ public partial class Room6Final : MemoryRoomBase
     private Label _traceLabel;
 
     protected override string RoomName => "Room6";
+
+    /// <summary>The garden goes quiet once she has walked beyond it, but
+    /// its road never does: it is the only way back to the bridge after
+    /// she returns for the cellar key and her father's hammer.</summary>
+    protected override bool HotspotSealedException(Hotspot hotspot) =>
+        hotspot != null && hotspot.Id == "EmptyRoad" &&
+        (GameState.Instance?.IsShardRecovered(5) ?? false);
     protected override string BackgroundPath => "res://assets/images/bgs/Room_6_Final.png";
 
     protected override IEnumerable<Hotspot> BuildHotspots()
@@ -83,6 +90,11 @@ public partial class Room6Final : MemoryRoomBase
         }
         SetBackgroundTint(new Color(0.78f, 0.72f, 0.9f));
         _traceLabel.Visible = true;
+
+        // Left in the breath between the line closing and the fragment
+        // arriving: finish that moment, or the afternoon is never hers.
+        if (!gs.IsShardRecovered(5) && GetHotspot("EmptyRoad") is { } road)
+            _ = CompleteTraceAsync(road);
     }
 
     protected override async Task OnRequiredExaminesCompletedAsync()

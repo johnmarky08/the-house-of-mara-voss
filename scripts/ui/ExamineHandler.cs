@@ -62,7 +62,7 @@ public partial class ExamineHandler : TileMapLayer
             return;
 
         string objectName = parent.Name.ToString();
-        if (objectName.EndsWith("Final") || objectName.EndsWith("Exclude"))
+        if (objectName.EndsWith("Final"))
             return;
 
         if (parent.HasMeta("examine_restored"))
@@ -71,16 +71,19 @@ public partial class ExamineHandler : TileMapLayer
 
         string roomName = RoomExamineTracker.ResolveRoomName(this);
         var clicked = RoomExamineTracker.GetClickedLayers(roomName, objectName);
-        if (clicked == null || clicked.Count == 0)
-            return;
 
-        // A clicked Clarify1 means this object's true form is its resting
-        // visual now; RestoreLayers only understands numbered Examine layers.
-        if (clicked.Contains("Clarify1"))
+        // Once Clarity has shown this object's true form, that is its resting
+        // visual, whether or not the true form was then examined as well;
+        // RestoreLayers only understands numbered Examine layers.
+        if (clicked?.Contains("Clarify1") == true ||
+            GameState.Instance?.IsClarified(roomName, objectName) == true)
         {
             ExamineHelper.ApplyClarifyVisual(this);
             return;
         }
+
+        if (clicked == null || clicked.Count == 0)
+            return;
 
         ExamineHelper.RestoreLayers(this, clicked);
     }

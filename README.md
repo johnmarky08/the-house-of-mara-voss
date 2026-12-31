@@ -1,6 +1,6 @@
 # The House of Mara Voss
 
-A psychological point-and-click narrative in Godot 4.7.2 (.NET/C#). You are
+A psychological point-and-click narrative in Godot 4.8 (.NET/C#). You are
 not Mara Voss — you are the part of her that still knows something is wrong.
 Examine the rooms of a house that misremembers itself, spend **Clarity** to see
 objects as they truly are, learn four late-game **Memory Verbs**, and recover
@@ -15,12 +15,12 @@ Dialogue does not tell you how to play; the house is meant to be figured out.
 
 ### Required software
 
-- **Godot Engine 4.7.2 .NET build** (also called the .NET or C# edition). The
-  project uses `Godot.NET.Sdk/4.7.2`; the standard GDScript-only Godot build
+- **Godot Engine 4.8 .NET build** (also called the .NET or C# edition). The
+  project uses `Godot.NET.Sdk/4.8.0`; the standard GDScript-only Godot build
   cannot compile or run its C# scripts. Download the matching .NET edition from
   [godotengine.org/download](https://godotengine.org/download/).
-- **.NET 8 SDK** for the project's desktop target (`net8.0`). Install it from
-  [dotnet.microsoft.com/download/dotnet/8.0](https://dotnet.microsoft.com/download/dotnet/8.0).
+- **.NET 10 SDK** for the project's desktop target (`net10.0`). Install it from
+  [dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0).
   The Godot SDK package is restored through NuGet the first time the solution
   is built, so an internet connection is needed for initial restore.
 - **Git** if you are cloning the repository.
@@ -65,7 +65,7 @@ root is the folder containing `project.godot` and
    dotnet build "The House of Mara Voss.sln" --configuration Debug
    ```
 
-   The installed SDK should report .NET 8.x. If you prefer to build the project
+   The installed SDK should report .NET 10.x. If you prefer to build the project
    file directly, quote its name because it contains spaces:
 
    ```sh
@@ -147,10 +147,10 @@ limitations and items still needing runtime verification are listed in
 
 - **Godot reports that C# support is unavailable or scripts won't load:**
   install and launch the Godot **.NET** build. The standard build cannot run
-  this project. Confirm the editor is version 4.7.2 and that its .NET SDK
+  this project. Confirm the editor is version 4.8 and that its .NET SDK
   support is available.
 - **Restore/build fails or NuGet packages cannot be resolved:** verify that
-  .NET 8 SDK is installed (`dotnet --list-sdks`) and that the machine can
+  .NET 10 SDK is installed (`dotnet --list-sdks`) and that the machine can
   access NuGet. From the project root, retry
   `dotnet restore "The House of Mara Voss.sln"`, then build again.
 - **The project opens with missing resources or unresolved C# scripts:** make
@@ -423,8 +423,6 @@ limitations and items still needing runtime verification are listed in
 
 ## Known limitations
 
-- Continue restores progress/flags, but examine layers that freed
-  themselves mid-room reappear visually (tracker still gates correctly).
 - The collapse countdown is runtime-only (not saved): quitting mid-count
   and continuing resumes at 0 Clarity without the timer. Reloading is mercy.
 - This final-act/under-house pass was written and statically/syntax
@@ -444,10 +442,9 @@ limitations and items still needing runtime verification are listed in
   hedge/sky/grass/stone tiles line up with the walls they are
   projected onto.
 - The hedge-maze environment is intentionally puzzle-free for now.
-  Mara's exact position inside it is not yet saved mid-exploration:
-  Continue starts her at its southern entrance (stepping back from
-  Room 7 still enters at the northern break). Its landmarks are in
-  place for the puzzles that will later be planted among them.
+  Its landmarks are in place for the puzzles that will later be
+  planted among them. (Continue puts Mara back exactly where she
+  stood, facing the same way.)
 - Dev Mode location jumps deliberately rebuild a fresh throwaway
   run state each time (with the full Bag), so local examine/puzzle
   progress from an earlier dev jump is not carried into the next

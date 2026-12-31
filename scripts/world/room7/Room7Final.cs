@@ -495,6 +495,9 @@ public partial class Room7Final : Node2D
         };
         ApplyLabelTheme(label, fontSize, color);
         AddChild(label);
+        // Size again: until wrapping was on, Godot held the label at least as
+        // wide as its unwrapped text, which pushed long lines off the picture.
+        label.Size = size;
         return label;
     }
 

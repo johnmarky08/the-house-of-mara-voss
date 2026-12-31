@@ -175,7 +175,7 @@ public partial class Room5Final : MemoryRoomBase
     {
         bool anchored = GameState.Instance?.HasFlag(AnchoredFlag) ?? false;
         _anchorLabel = CreateLabel(IsBlackoutOn() ? "the lamp, dark" : "the lamp stayed lit",
-            new Vector2(452, 250), 18,
+            new Vector2(452, 222), 18,
             new Color(1f, 0.9f, 0.62f, 0.9f), new Vector2(215, 34));
         _anchorLabel.Visible = anchored;
         if (anchored)
@@ -186,7 +186,7 @@ public partial class Room5Final : MemoryRoomBase
         // What waits inside the wardrobe once the letters are Mara's.
         _gardenTexture = GD.Load<Texture2D>("res://assets/images/bgs/Room_6_Final.png");
         _gardenLabel = CreateLabel("the garden, through the coats",
-            new Vector2(876, 42), 18,
+            new Vector2(876, 128), 18,
             new Color(1f, 0.9f, 0.62f, 0.92f), new Vector2(268, 34));
         _gardenLabel.Visible = (GameState.Instance?.IsShardRecovered(4) ?? false) && !IsBlackoutOn();
 
@@ -732,16 +732,26 @@ public partial class Room5Final : MemoryRoomBase
     private static bool IsBlackoutOn() =>
         GameState.Instance?.HasFlag("blackout_active") ?? false;
 
-    private void MaybeBeginBlackout()
+    /// <summary>The letters and the tools are both hers, so the house owes
+    /// her its blackout. "active", not "began": a run left during the lamp's
+    /// last flicker has begun one that never arrived. A Mara who slipped out
+    /// to the garden before the lights could go still owes it on return,
+    /// because the flashlight and the hammer are only reachable through it.</summary>
+    private static bool BlackoutIsDue()
     {
         var gs = GameState.Instance;
-        if (gs == null || gs.HasFlag("blackout_began") || gs.HasFlag("backup_power_on"))
-            return;
+        if (gs == null || gs.HasFlag("blackout_active") || gs.HasFlag("backup_power_on"))
+            return false;
         if (!gs.IsShardRecovered(4) || !gs.HasFlag("item_lockpick_set"))
-            return;
-        if (gs.IsShardRecovered(5))
-            return;
-        _ = BeginBlackoutAsync();
+            return false;
+        return !gs.IsShardRecovered(5) || !(gs.HasFlag("item_flashlight") ||
+            gs.HasFlag("item_hammer_nails") || gs.HasFlag("bridge_fixed"));
+    }
+
+    private void MaybeBeginBlackout()
+    {
+        if (BlackoutIsDue())
+            _ = BeginBlackoutAsync();
     }
 
     private async Task WaitForHandsFreeAsync()
@@ -756,16 +766,17 @@ public partial class Room5Final : MemoryRoomBase
             await WaitSeconds(0.25f);
     }
 
+    private bool _blackoutBeginning;
+
     private async Task BeginBlackoutAsync()
     {
         var gs = GameState.Instance;
-        if (gs == null || gs.HasFlag("blackout_began"))
+        if (gs == null || _blackoutBeginning || gs.HasFlag("blackout_active"))
             return;
+        _blackoutBeginning = true;
 
         await WaitForHandsFreeAsync();
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
-            return;
-        if (gs.HasFlag("blackout_began"))
             return;
 
         Busy = true;
@@ -785,6 +796,10 @@ public partial class Room5Final : MemoryRoomBase
             AudioManager.Play(Sfx.LockOpen, -11f, 0.42f);
             gs.ClearFlag("blackout_flickering", save: false);
             gs.SetFlag("blackout_active", save: false);
+            // Set with the dark itself, not after her speech: the kitchen
+            // cabinet hangs on it, and a run left mid-speech never came
+            // back to say the rest, which made the flashlight unreachable.
+            gs.SetFlag("blackout_remembered_cabinet", save: false);
             SetBackgroundTint(BlackoutTint);
             AudioManager.Instance?.PlayCutsceneAmbience(
                 AudioManager.AmbienceRoomToneLoopPath, -22f);
@@ -809,9 +824,8 @@ public partial class Room5Final : MemoryRoomBase
             if (!GodotObject.IsInstanceValid(this))
                 return;
 
-            gs.SetFlag("blackout_remembered_cabinet", save: false);
             gs.UnlockClue("blackout_games");
-            gs.Toast("The house has lost power. The kitchen provides: a flashlight, from a cabinet Mara hasn't remembered in years (J). Mind the dark — and the way back is the top of the screen.");
+            gs.Toast("The house has lost power. The kitchen provides: a flashlight, from a cabinet Mara hasn't remembered in years (J). Mind the dark — and the way back is the bottom left of the screen (Q).");
             gs.SaveGame("blackout began");
         }
         finally
@@ -982,6 +996,13 @@ public partial class Room5Final : MemoryRoomBase
 
     private async Task ExitToGardenAsync()
     {
+        // Between the drawer giving up its letters and the lamp's first
+        // flicker the wardrobe still looks open. It is not: the dark is next.
+        if (BlackoutIsDue())
+        {
+            MaybeBeginBlackout();
+            return;
+        }
         if (Busy)
             return;
         Busy = true;

@@ -50,10 +50,10 @@ public partial class KitchenCabinet : Node2D
     private void BuildLabels()
     {
         MakeLabel("Under the counter",
-            new Vector2(376, 22), new Vector2(400, 38), 29,
+            new Vector2(492, 22), new Vector2(426, 38), 29,
             new Color(0.96f, 0.9f, 0.76f, 0.97f));
         _helpLabel = MakeLabel("The cabinet that wasn't here this morning. Open it the way he did — by feel.",
-            new Vector2(276, 566), new Vector2(600, 38), 20,
+            new Vector2(196, 565), new Vector2(760, 26), 20,
             new Color(0.9f, 0.86f, 0.76f, 0.94f));
         _leaveLabel = MakeLabel("Back to the kitchen",
             LeaveRect.Position, LeaveRect.Size, 20,
@@ -81,6 +81,9 @@ public partial class KitchenCabinet : Node2D
         label.AddThemeConstantOverride("shadow_offset_x", 2);
         label.AddThemeConstantOverride("shadow_offset_y", 2);
         AddChild(label);
+        // Size again: until wrapping was on, Godot held the label at least as
+        // wide as its unwrapped text, which pushed long lines off the picture.
+        label.Size = size;
         return label;
     }
 

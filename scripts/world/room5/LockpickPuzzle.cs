@@ -58,6 +58,8 @@ public partial class LockpickPuzzle : Node2D
     }
 
     private static readonly Rect2 LeaveRect = new(16, 468, 216, 44);
+    // Beside the lock, clear of the objective box and the MEMORY chip.
+    private static readonly Rect2 HelpRect = new(16, 142, 216, 300);
     private static readonly Vector2 HouseLockCenter = new(576, 324);
     private static readonly Vector2 GardenLockCenter = new(576, 312);
     private Vector2 LockCenter => _targetGardenChest ? GardenLockCenter : HouseLockCenter;
@@ -283,14 +285,14 @@ public partial class LockpickPuzzle : Node2D
         _titleLabel = MakeLabel(
             _targetGardenChest ? "The leaf-plate lockbox"
                 : _targetTrunk ? "The little trunk's lock" : "The vent latch",
-            new Vector2(326, 18), new Vector2(500, 38), 29,
+            new Vector2(492, 16), new Vector2(426, 38), 29,
             new Color(0.96f, 0.9f, 0.76f, 0.97f));
         _helpLabel = MakeLabel(
             _targetGardenChest
                 ? "Mouse — seat the pick in the leaf keyway      Hold A/D — turn. Find the quiet point in each pin.\nEase off when it binds; force it too long and the pick can snap."
                 : "Mouse — seat the pick      Hold A — turn the lock. How far it turns before it shakes tells the truth.\nNo gauge for the steel — only the shake and the sound. Force a bind and the damage stays in the pick until it snaps. She has seven.",
 
-            new Vector2(256, 58), new Vector2(640, 62), 19,
+            HelpRect.Position + new Vector2(10, 8), HelpRect.Size - new Vector2(20, 16), 18,
             new Color(0.9f, 0.86f, 0.76f, 0.94f));
         _statusLabel = MakeLabel(string.Empty,
             new Vector2(326, 560), new Vector2(500, 42), 21,
@@ -341,6 +343,9 @@ public partial class LockpickPuzzle : Node2D
         label.AddThemeConstantOverride("shadow_offset_x", 2);
         label.AddThemeConstantOverride("shadow_offset_y", 2);
         AddChild(label);
+        // Size again: until wrapping was on, Godot held the label at least as
+        // wide as its unwrapped text, which pushed long lines off the picture.
+        label.Size = size;
         return label;
     }
 
@@ -1225,8 +1230,10 @@ public partial class LockpickPuzzle : Node2D
         if (viewShaking)
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 
-        DrawRect(new Rect2(250, 8, 652, 122), new Color(0.03f, 0.025f, 0.02f, 0.68f), true);
-        DrawRect(new Rect2(250, 8, 652, 122), new Color(0.72f, 0.58f, 0.34f, 0.55f), false, 1.5f);
+        DrawRect(new Rect2(492, 8, 426, 54), new Color(0.03f, 0.025f, 0.02f, 0.68f), true);
+        DrawRect(new Rect2(492, 8, 426, 54), new Color(0.72f, 0.58f, 0.34f, 0.55f), false, 1.5f);
+        DrawRect(HelpRect, new Color(0.03f, 0.025f, 0.02f, 0.78f), true);
+        DrawRect(HelpRect, new Color(0.72f, 0.58f, 0.34f, 0.45f), false, 1.5f);
         DrawRect(new Rect2(300, 548, 552, 58), new Color(0.03f, 0.025f, 0.02f, 0.68f), true);
         DrawRect(new Rect2(300, 548, 552, 58), new Color(0.72f, 0.58f, 0.34f, 0.45f), false, 1.5f);
 

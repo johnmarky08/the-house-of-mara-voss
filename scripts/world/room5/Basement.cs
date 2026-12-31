@@ -202,6 +202,11 @@ public partial class Basement : MemoryRoomBase
         Busy = true;
         try
         {
+            // Let the room finish entering the tree first, like every other
+            // entry line does: a node cannot be given children mid-_Ready.
+            await WaitSeconds(0.35f);
+            if (!GodotObject.IsInstanceValid(this))
+                return;
             await Say("No. There is a dark down here with rooms in it, and I am not meeting it blind.");
             if (GodotObject.IsInstanceValid(this))
                 SceneManager.ChangeScene(Room5ScenePath);

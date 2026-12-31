@@ -77,7 +77,7 @@ public partial class BreakerBox : Node2D
         {
             int col = i % 2;
             int row = i / 2;
-            var rect = new Rect2(556f + col * 168f, 196f + row * 92f, 148f, 76f);
+            var rect = new Rect2(556f + col * 168f, 172f + row * 108f, 148f, 58f);
             _switches[i] = new BreakerSwitch
             {
                 Label = labels[i],
@@ -85,7 +85,7 @@ public partial class BreakerBox : Node2D
                 LivedIn = livedIn[i],
                 Rect = rect,
                 LabelControl = MakeLabel(labels[i],
-                    new Vector2(rect.Position.X - 10, rect.Position.Y - 30),
+                    new Vector2(rect.Position.X - 10, rect.Position.Y - 27),
                     new Vector2(rect.Size.X + 20, 26), 19,
                     new Color(0.95f, 0.9f, 0.76f, 0.97f)),
                 NoteControl = MakeLabel(notes[i],
@@ -96,7 +96,7 @@ public partial class BreakerBox : Node2D
         }
 
         MakeLabel("The breaker box",
-            new Vector2(376, 22), new Vector2(400, 38), 29,
+            new Vector2(492, 22), new Vector2(426, 38), 29,
             new Color(0.96f, 0.9f, 0.76f, 0.97f));
         _noteLabel = MakeLabel(
             "Backup's only a little heart.\nThree thumps in it, no more.\nGive them to the rooms that\nget up in the morning.\n— D.",
@@ -104,7 +104,7 @@ public partial class BreakerBox : Node2D
             new Color(0.3f, 0.26f, 0.2f, 0.98f));
         _noteLabel.HorizontalAlignment = HorizontalAlignment.Left;
         _helpLabel = MakeLabel("Click a switch to flip it. Set his pattern, then throw the big handle.",
-            new Vector2(276, 566), new Vector2(600, 38), 20,
+            new Vector2(196, 562), new Vector2(760, 28), 20,
             new Color(0.9f, 0.86f, 0.76f, 0.94f));
         _throwLabel = MakeLabel("EMERGENCY — THROW",
             ThrowRect.Position, ThrowRect.Size, 22,
@@ -147,6 +147,9 @@ public partial class BreakerBox : Node2D
         label.AddThemeConstantOverride("shadow_offset_x", 2);
         label.AddThemeConstantOverride("shadow_offset_y", 2);
         AddChild(label);
+        // Size again: until wrapping was on, Godot held the label at least as
+        // wide as its unwrapped text, which pushed long lines off the picture.
+        label.Size = size;
         return label;
     }
 

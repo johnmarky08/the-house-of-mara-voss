@@ -173,7 +173,7 @@ public partial class PhotoCanvas : Control
         // Pencil on the back of the border's moment: whose room, when.
         if (_font != null)
         {
-            DrawString(_font, new Vector2(frame.Position.X, frame.End.Y + 40f),
+            DrawString(_font, new Vector2(frame.Position.X, frame.End.Y + 34f),
                 "the sitting room — before", HorizontalAlignment.Center,
                 frame.Size.X, 21, new Color(0.88f, 0.83f, 0.7f, 0.9f));
         }

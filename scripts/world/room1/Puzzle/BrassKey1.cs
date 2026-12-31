@@ -179,7 +179,7 @@ public partial class BrassKey1 : Area2D
 		// about anything left sleeping in this drawer — wait there.
 		_collecting = false;
 		if (firstTime)
-			gs?.Toast("The way on is open. Leave (top right) when you're ready — the house lets her come back.");
+			gs?.Toast("The way on is open. Leave (bottom right) when you're ready — the house lets her come back.");
 	}
 
 	private async System.Threading.Tasks.Task TakeCopperKeyAsync()

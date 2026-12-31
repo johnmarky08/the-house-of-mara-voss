@@ -354,7 +354,18 @@ public static class Hotspots
         if (used.Size.X <= 0 || used.Size.Y <= 0)
             return layer.GlobalPosition;
 
-        Vector2I centerCell = used.Position + used.Size / 2;
+        // The median painted cell, not the middle of the bounding box: one
+        // stray tile far from the object must not drag its marker away.
+        var xs = new List<int>();
+        var ys = new List<int>();
+        foreach (Vector2I cell in layer.GetUsedCells())
+        {
+            xs.Add(cell.X);
+            ys.Add(cell.Y);
+        }
+        xs.Sort();
+        ys.Sort();
+        var centerCell = new Vector2I(xs[xs.Count / 2], ys[ys.Count / 2]);
         return layer.ToGlobal(layer.MapToLocal(centerCell));
     }
 

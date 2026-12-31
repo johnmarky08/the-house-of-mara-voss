@@ -118,6 +118,18 @@ public partial class SceneManager : Node
 		}
 	}
 
+	/// <summary>A run was started or loaded from the menu: forget where the
+	/// previous session stood, so its last room cannot turn the first scene
+	/// of this one into a hallway walk.</summary>
+	public static void BeginRunAt(string scenePath) => CurrentScenePath = scenePath ?? string.Empty;
+
+	public override void _ExitTree()
+	{
+		// The room is freed along with this manager (quit to menu). Let go
+		// of it so per-frame HUD code never touches a disposed scene.
+		CurrentScene = null;
+	}
+
 	/// <summary>Neighbouring rooms are walked, not cut: every trip
 	/// along a leg that has a journey scene is made on Mara's own
 	/// feet (hold W; she sets the pace now), forwards and back. The

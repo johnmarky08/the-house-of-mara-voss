@@ -121,8 +121,8 @@ public partial class Room4Puzzle : MemoryRoomBase
         _opened = GameState.Instance?.HasFlag(OpenedFlag) ?? false;
 
         _statusLabel = CreateLabel(string.Empty,
-            new Vector2(276, 38), 21,
-            new Color(1f, 0.9f, 0.62f, 0.92f), new Vector2(600, 36));
+            new Vector2(492, 26), 21,
+            new Color(1f, 0.9f, 0.62f, 0.92f), new Vector2(426, 62));
         _trayLabel = CreateLabel("Mara's keys",
             new Vector2(78, 164), 18,
             new Color(1f, 0.9f, 0.62f, 0.85f), new Vector2(144, 28));

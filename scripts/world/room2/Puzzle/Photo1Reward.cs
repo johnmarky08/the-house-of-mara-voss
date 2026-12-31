@@ -334,6 +334,6 @@ public partial class Photo1Reward : Area2D
 		_collecting = false;
 		if (GameState.Instance != null &&
 			!GameState.Instance.HasFlag("journey_seen_Room2ToRoom3"))
-			GameState.Instance.Toast("The way on is open. Leave (top right) when you're ready.");
+			GameState.Instance.Toast("The way on is open. Leave (bottom right) when you're ready.");
 	}
 }

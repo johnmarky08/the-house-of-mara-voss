@@ -321,6 +321,7 @@ public partial class GameState : Node
     // Recollection (spend-all Clarity reveal): rings persist across saves,
     // and the next room's Clarity is set by how much was revealed.
     private readonly HashSet<string> _persistentReveals = new(); // "Room|Object"
+    private readonly HashSet<string> _clarifiedObjects = new(); // "Room|Object" shown by a spent Clarity charge
     private int? _pendingClarityCarry;
     private string _lastRoomName;
 
@@ -944,6 +945,17 @@ public partial class GameState : Node
 
     public bool IsRevealedPersistent(string roomName, string objectName)
         => roomName != null && objectName != null && _persistentReveals.Contains($"{roomName}|{objectName}");
+
+    /// <summary>A Clarity charge showed this object's true form. Purely
+    /// visual memory: it does not count as having examined the object.</summary>
+    public void MarkClarified(string roomName, string objectName)
+    {
+        if (!string.IsNullOrWhiteSpace(roomName) && !string.IsNullOrWhiteSpace(objectName))
+            _clarifiedObjects.Add($"{roomName}|{objectName}");
+    }
+
+    public bool IsClarified(string roomName, string objectName)
+        => roomName != null && objectName != null && _clarifiedObjects.Contains($"{roomName}|{objectName}");
 
     /// <summary>Everything in this room a Recollection could ring: required
     /// objects plus clue sources, minus what has already been examined.</summary>
@@ -2304,8 +2316,24 @@ public partial class GameState : Node
         // Mara's. A save already in the garden or beyond lived it before
         // it had flags: mark the power long restored so the wardrobe
         // never goes dark behind them retroactively.
-        if (IsShardRecovered(5) || HasFlag("porch_passed") ||
-            !string.IsNullOrEmpty(CompletedEnding))
+        // But only if she really came through it. Without the flashlight,
+        // the hammer or a crossed bridge the blackout is still ahead of
+        // her, and calling it over would put all three out of reach.
+        bool cameThroughBlackout = HasFlag("item_flashlight") ||
+            HasFlag("item_hammer_nails") || HasFlag("basement_battery_taken") ||
+            HasFlag("bridge_fixed") || HasFlag("porch_passed") ||
+            HasFlag(HedgeMaze.AwakenedFlag) || HasFlag(HedgeMaze.FarSideReachedFlag) ||
+            !string.IsNullOrEmpty(CompletedEnding);
+        if (!cameThroughBlackout && HasFlag("backup_power_on"))
+        {
+            // The breaker cannot be reached in the dark without a light, so
+            // this "power" was only ever inferred. Give the blackout back.
+            ClearFlag("backup_power_on", save: false);
+            ClearFlag("blackout_began", save: false);
+            ClearFlag("room5_power_restored_seen", save: false);
+        }
+        if (cameThroughBlackout && (IsShardRecovered(5) || HasFlag("porch_passed") ||
+            !string.IsNullOrEmpty(CompletedEnding)))
         {
             AddItem("blackout_began", null);
             // A Clarity rewind may have deliberately un-thrown the
@@ -3026,6 +3054,8 @@ public partial class GameState : Node
         VerbUses = 0;
         PlayerNotes = string.Empty;
         _persistentReveals.Clear();
+        _clarifiedObjects.Clear();
+        HedgeMaze.ClearPendingReturn();
         _pendingClarityCarry = null;
         _lastRoomName = null;
         _shattered = false;
@@ -3052,6 +3082,7 @@ public partial class GameState : Node
         VerbsChanged?.Invoke();
         StoryFlagsChanged?.Invoke();
         DeleteSave();
+        SceneManager.BeginRunAt(string.Empty);
         CutscenePending = true;
         Logger.Info("GameState: new game.");
     }
@@ -3130,6 +3161,15 @@ public partial class GameState : Node
         foreach (var r in _persistentReveals)
             reveals.Add(r);
         data["reveals"] = reveals;
+
+        var clarified = new Array<string>();
+        foreach (var c in _clarifiedObjects)
+            clarified.Add(c);
+        data["clarified"] = clarified;
+
+        // Where Mara stands inside the hedge walls (absent everywhere else).
+        if (HedgeMaze.TryGetSavePose(out Vector2 mazePosition, out float mazeYaw))
+            data["maze_pose"] = new Array<float> { mazePosition.X, mazePosition.Y, mazeYaw };
         data["clarity_carry"] = _pendingClarityCarry ?? -1;
 
         var verbs = new Array<string>();
@@ -3296,6 +3336,11 @@ public partial class GameState : Node
             foreach (var v in data["reveals"].AsGodotArray())
                 _persistentReveals.Add(v.AsString());
         }
+        if (Get(data, "clarified").VariantType == Variant.Type.Array)
+        {
+            foreach (var v in data["clarified"].AsGodotArray())
+                _clarifiedObjects.Add(v.AsString());
+        }
         int carry = Get(data, "clarity_carry", -1).AsInt32();
         _pendingClarityCarry = carry >= 0 ? carry : null;
 
@@ -3314,6 +3359,10 @@ public partial class GameState : Node
             foreach (var v in data["story_flags"].AsGodotArray())
                 _storyFlags.Add(v.AsString());
         }
+        // Repair runs saved in the middle of the blackout speech, before the
+        // cabinet was remembered together with the dark.
+        if (HasFlag("blackout_active"))
+            _storyFlags.Add("blackout_remembered_cabinet");
         _flashlightCellSeconds = Mathf.Clamp(
             (float)Get(data, "flashlight_cell_seconds", FlashlightCellCapacitySeconds).AsDouble(),
             0f, FlashlightCellCapacitySeconds);
@@ -3338,11 +3387,20 @@ public partial class GameState : Node
             RoomExamineTracker.ImportProgress(data["progress"].AsGodotDictionary());
 
         string scene = MigrateRemovedPorchScene(Get(data, "scene", string.Empty).AsString());
+        SceneManager.BeginRunAt(scene);
         _furthestScenePath = MigrateRemovedPorchScene(_furthestScenePath);
         // Older saves never recorded progress depth: the room a save opens
         // in is, at minimum, as far as its Mara ever got.
         if (string.IsNullOrWhiteSpace(_furthestScenePath) && IsMainPathScene(scene))
             _furthestScenePath = scene;
+
+        if (Get(data, "maze_pose").VariantType == Variant.Type.Array)
+        {
+            var pose = data["maze_pose"].AsGodotArray();
+            if (pose.Count >= 3)
+                HedgeMaze.ArmReturn(new Vector2((float)pose[0].AsDouble(), (float)pose[1].AsDouble()),
+                    (float)pose[2].AsDouble());
+        }
 
         BackfillCluesFromProgress();
         // Derive legacy final-act progress from the room this save
@@ -3392,6 +3450,8 @@ public partial class GameState : Node
         VerbUses = 0;
         PlayerNotes = string.Empty;
         _persistentReveals.Clear();
+        _clarifiedObjects.Clear();
+        HedgeMaze.ClearPendingReturn();
         _pendingClarityCarry = null;
         _lastRoomName = null;
         _furthestScenePath = string.Empty;

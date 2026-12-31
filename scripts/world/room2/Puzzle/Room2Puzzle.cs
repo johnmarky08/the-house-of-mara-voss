@@ -66,7 +66,7 @@ public partial class Room2Puzzle : Area2D
 		inputStyle.SetBorderWidthAll(2);
 		inputStyle.SetCornerRadiusAll(3);
 		inputStyle.ContentMarginLeft = 5f;
-		inputStyle.ContentMarginRight = 21f;
+		inputStyle.ContentMarginRight = 5f;
 		inputStyle.ContentMarginTop = 5f;
 		inputStyle.ContentMarginBottom = 5f;
 		var focusStyle = new StyleBoxFlat
@@ -77,7 +77,7 @@ public partial class Room2Puzzle : Area2D
 		focusStyle.SetBorderWidthAll(3);
 		focusStyle.SetCornerRadiusAll(3);
 		focusStyle.ContentMarginLeft = 4f;
-		focusStyle.ContentMarginRight = 20f;
+		focusStyle.ContentMarginRight = 4f;
 		focusStyle.ContentMarginTop = 4f;
 		focusStyle.ContentMarginBottom = 4f;
 		var title = GetNodeOrNull<Label>("Padlock/Title");
@@ -109,6 +109,10 @@ public partial class Room2Puzzle : Area2D
 			box.AddThemeColorOverride("font_color", new Color(0.16f, 0.1f, 0.055f));
 			box.AddThemeStyleboxOverride("normal", inputStyle);
 			box.AddThemeStyleboxOverride("focus", focusStyle);
+			// A LineEdit is by default at least four characters wide, which made
+			// these one-letter boxes overlap and steal each other's clicks.
+			box.AddThemeConstantOverride("minimum_character_width", 1);
+			box.Size = box.CustomMinimumSize;
 
 			// Restore before subscribing so TextChanged doesn't fire for it.
 			if (_savedLetters[i] != '\0')

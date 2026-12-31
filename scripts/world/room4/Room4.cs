@@ -99,7 +99,7 @@ public partial class Room4 : Node2D
 	private bool _wasEchoArmed;
 	private bool _echoArmLessonShown;
 	private bool _echoOutOfOrderHintShown;
-	private static readonly Vector2 SentencePosition = new Vector2(400, 80);
+	private static readonly Vector2 SentencePosition = new Vector2(216, 500);
 
 	public override void _Ready()
 	{
@@ -115,7 +115,9 @@ public partial class Room4 : Node2D
 		if (_mirrorCollisionArea != null)
 			_mirrorCollisionArea.InputPickable = true;
 
-		_drawerCollisionArea = GetNodeOrNull<Area2D>("Drawer/Drawer");
+		// In the scene the clickable area is the parent and the sprite its
+		// child of the same name; looking for the child left the drawer dead.
+		_drawerCollisionArea = GetNodeOrNull<Area2D>("Drawer");
 		if (_drawerCollisionArea != null)
 			_drawerCollisionArea.InputPickable = true;
 
@@ -152,7 +154,7 @@ public partial class Room4 : Node2D
 				Position = SentencePosition,
 				Text = string.Empty,
 				Visible = true,
-				CustomMinimumSize = new Vector2(800, 160),
+				CustomMinimumSize = new Vector2(720, 60),
 				ZIndex = 4096  // Fixed: was 10000, Godot max is 4096
 			};
 			_sentenceLayer.AddChild(_sentenceLabel);
@@ -164,14 +166,14 @@ public partial class Room4 : Node2D
 			var font = ResourceLoader.Load<FontFile>(HoverFontPath);
 			if (font != null)
 				_sentenceLabel.AddThemeFontOverride("font", font);
-			_sentenceLabel.AddThemeFontSizeOverride("font_size", 40);
-			_sentenceLabel.HorizontalAlignment = HorizontalAlignment.Left;
+			_sentenceLabel.AddThemeFontSizeOverride("font_size", 36);
+			_sentenceLabel.HorizontalAlignment = HorizontalAlignment.Center;
 			_sentenceLabel.VerticalAlignment = VerticalAlignment.Top;
 			_sentenceLabel.Position = SentencePosition;
 			_sentenceLabel.Visible = true;
 			_sentenceLabel.Modulate = Colors.White;
 			_sentenceLabel.AutowrapMode = TextServer.AutowrapMode.Word;
-			_sentenceLabel.Size = new Vector2(800, 160);
+			_sentenceLabel.Size = new Vector2(720, 60);
 		}
 
 		RestoreCompletedState();
