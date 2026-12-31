@@ -1,6 +1,0 @@
-[gd_scene format=3 uid="uid://bnjg857wvhmki"]
-
-[ext_resource type="Script" uid="uid://cmararoom7001" path="res://scripts/world/room7/Room7Final.cs" id="1_room7"]
-
-[node name="Room7" type="Node2D" unique_id=1507000001]
-script = ExtResource("1_room7")

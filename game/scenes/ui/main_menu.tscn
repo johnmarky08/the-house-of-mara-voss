@@ -1,0 +1,381 @@
+[gd_scene format=3 uid="uid://dpdighi1otfjt"]
+
+[ext_resource type="Script" uid="uid://b41f32cw50uor" path="res://scripts/ui/MainMenu.cs" id="1_0kq3x"]
+[ext_resource type="Texture2D" uid="uid://crohuf1f415uk" path="res://assets/images/rooms/main_menu.png" id="2_1g8jr"]
+[ext_resource type="FontFile" uid="uid://03rc7jgbslnc" path="res://assets/fonts/CormorantGaramond-VariableFont_wght.ttf" id="2_5nq8d"]
+[ext_resource type="Script" uid="uid://dgesbhyqktr2w" path="res://scripts/ui/InfoModal.cs" id="2_infomodal"]
+[ext_resource type="Texture2D" uid="uid://cdgyewk63gkc7" path="res://assets/images/ui/main_menu_words.png" id="3_9fkkv"]
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_1g8jr"]
+color = Color(0, 0, 0, 0)
+
+[sub_resource type="AtlasTexture" id="ContinueButton_rest"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(0, 0, 141, 36)
+
+[sub_resource type="AtlasTexture" id="ContinueButton_hover"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(240, 0, 189, 36)
+
+[sub_resource type="AtlasTexture" id="StartButton_rest"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(0, 36, 177, 36)
+
+[sub_resource type="AtlasTexture" id="StartButton_hover"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(240, 36, 225, 36)
+
+[sub_resource type="AtlasTexture" id="FullStoryButton_rest"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(0, 72, 159, 36)
+
+[sub_resource type="AtlasTexture" id="FullStoryButton_hover"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(240, 72, 207, 36)
+
+[sub_resource type="AtlasTexture" id="HowToPlayButton_rest"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(0, 108, 189, 36)
+
+[sub_resource type="AtlasTexture" id="HowToPlayButton_hover"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(240, 108, 237, 36)
+
+[sub_resource type="AtlasTexture" id="SettingsButton_rest"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(0, 144, 141, 36)
+
+[sub_resource type="AtlasTexture" id="SettingsButton_hover"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(240, 144, 189, 36)
+
+[sub_resource type="AtlasTexture" id="AboutButton_rest"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(0, 180, 93, 36)
+
+[sub_resource type="AtlasTexture" id="AboutButton_hover"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(240, 180, 141, 36)
+
+[sub_resource type="AtlasTexture" id="QuitButton_rest"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(0, 216, 69, 36)
+
+[sub_resource type="AtlasTexture" id="QuitButton_hover"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(240, 216, 117, 36)
+
+[sub_resource type="Gradient" id="Gradient_shade"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.03, 0.03, 0.05, 0.86, 0.03, 0.03, 0.05, 0.6, 0.03, 0.03, 0.05, 0)
+
+[sub_resource type="GradientTexture2D" id="Shade"]
+gradient = SubResource("Gradient_shade")
+
+[node name="MainMenu" type="Control" unique_id=1004610284]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_0kq3x")
+StartButtonPath = NodePath("SubViewportContainer/SubViewport/Center/MarginContainer/VBox/StartButton")
+ContinueButtonPath = NodePath("SubViewportContainer/SubViewport/Center/MarginContainer/VBox/ContinueButton")
+FullStoryButtonPath = NodePath("SubViewportContainer/SubViewport/Center/MarginContainer/VBox/FullStoryButton")
+AboutButtonPath = NodePath("SubViewportContainer/SubViewport/Center/MarginContainer/VBox/AboutButton")
+QuitButtonPath = NodePath("SubViewportContainer/SubViewport/Center/MarginContainer/VBox/QuitButton")
+AboutBody = "The game
+
+Mara Voss is back in the house she grew up in. Something about it is wrong, and it changes when she looks at it properly.
+
+This is a quiet psychological mystery. You walk through its rooms, look closely at what is there, solve what is locked, and put one day back in order.
+
+There are no monsters and no jump scares. The only thing to be afraid of is not being sure.
+
+How it plays
+
+Look at everything. A second look at the same thing is not always the same as the first.
+
+Clarity shows one thing as it truly is. You only have a little, so choose what is worth it.
+
+Carelessness costs. The more roughly you treat a room, the less steady it becomes.
+
+New ways of remembering come to Mara as she goes. Each one opens something the others cannot.
+
+What you choose, and what you lose on the way, decides how the night ends. There are five endings.
+
+The idea behind it
+
+“We don’t see things as they are. We see them as we remember them.”
+
+A note before you play
+
+The game deals with grief, guilt and the loss of a family member.
+
+Game by:
+Carlos James Alanano
+Joshua Bartolome
+John Marky Natividad
+Nico Gabriel Domingo"
+metadata/_edit_use_anchors_ = true
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="." unique_id=228626187]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer" unique_id=358120027]
+handle_input_locally = false
+size = Vector2i(1152, 648)
+size_2d_override = Vector2i(1152, 648)
+size_2d_override_stretch = true
+render_target_update_mode = 4
+
+[node name="Background" type="TextureRect" parent="SubViewportContainer/SubViewport" unique_id=246765696]
+anchors_preset = -1
+anchor_left = -0.0026041667
+anchor_top = -0.0015432099
+anchor_right = 1.453125
+anchor_bottom = 1.4459877
+offset_left = 3.0
+offset_top = 1.0
+offset_right = 3.0
+offset_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.69, 0.69)
+mouse_filter = 2
+texture = ExtResource("2_1g8jr")
+stretch_mode = 5
+metadata/_edit_use_anchors_ = true
+
+[node name="Shade" type="TextureRect" parent="SubViewportContainer/SubViewport"]
+anchor_bottom = 1.0
+offset_right = 640.0
+mouse_filter = 2
+texture = SubResource("Shade")
+expand_mode = 1
+
+[node name="Center" type="HBoxContainer" parent="SubViewportContainer/SubViewport" unique_id=725999620]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="SubViewportContainer/SubViewport/Center" unique_id=1058911001]
+layout_mode = 2
+theme_override_constants/margin_left = 66
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="SubViewportContainer/SubViewport/Center/MarginContainer" unique_id=487717483]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Title" type="Label" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=201665591]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_5nq8d")
+theme_override_font_sizes/font_size = 42
+text = "THE HOUSE OF MARA VOSS"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=186054672]
+layout_mode = 2
+theme_override_constants/separation = 40
+theme_override_styles/separator = SubResource("StyleBoxLine_1g8jr")
+
+[node name="ContinueButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=987654321]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 0
+texture_normal = SubResource("ContinueButton_rest")
+texture_pressed = SubResource("ContinueButton_hover")
+texture_hover = SubResource("ContinueButton_hover")
+
+[node name="StartButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=1602210753]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 0
+texture_normal = SubResource("StartButton_rest")
+texture_pressed = SubResource("StartButton_hover")
+texture_hover = SubResource("StartButton_hover")
+
+[node name="FullStoryButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=1085748213]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 0
+texture_normal = SubResource("FullStoryButton_rest")
+texture_pressed = SubResource("FullStoryButton_hover")
+texture_hover = SubResource("FullStoryButton_hover")
+
+[node name="HowToPlayButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox"]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 0
+texture_normal = SubResource("HowToPlayButton_rest")
+texture_pressed = SubResource("HowToPlayButton_hover")
+texture_hover = SubResource("HowToPlayButton_hover")
+
+[node name="SettingsButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox"]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 0
+texture_normal = SubResource("SettingsButton_rest")
+texture_pressed = SubResource("SettingsButton_hover")
+texture_hover = SubResource("SettingsButton_hover")
+
+[node name="AboutButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=1489428595]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 0
+texture_normal = SubResource("AboutButton_rest")
+texture_pressed = SubResource("AboutButton_hover")
+texture_hover = SubResource("AboutButton_hover")
+
+[node name="QuitButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=1421538295]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 0
+texture_normal = SubResource("QuitButton_rest")
+texture_pressed = SubResource("QuitButton_hover")
+texture_hover = SubResource("QuitButton_hover")
+
+[node name="FullStoryModal" type="Control" parent="SubViewportContainer/SubViewport" unique_id=2004871020]
+visible = false
+z_index = 50
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_infomodal")
+metadata/_edit_use_anchors_ = true
+
+[node name="Backdrop" type="ColorRect" parent="SubViewportContainer/SubViewport/FullStoryModal" unique_id=892463212]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+color = Color(0, 0, 0, 0.65)
+metadata/_edit_use_anchors_ = true
+
+[node name="Panel" type="PanelContainer" parent="SubViewportContainer/SubViewport/FullStoryModal" unique_id=61398244]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.1
+anchor_top = 0.08
+anchor_right = 0.9
+anchor_bottom = 0.92
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/_edit_use_anchors_ = true
+
+[node name="Content" type="VBoxContainer" parent="SubViewportContainer/SubViewport/FullStoryModal/Panel" unique_id=171968230]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="SubViewportContainer/SubViewport/FullStoryModal/Panel/Content" unique_id=1615240014]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_5nq8d")
+theme_override_font_sizes/font_size = 36
+horizontal_alignment = 1
+
+[node name="Art" type="TextureRect" parent="SubViewportContainer/SubViewport/FullStoryModal/Panel/Content" unique_id=1240949040]
+custom_minimum_size = Vector2(0, 180)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Scroll" type="ScrollContainer" parent="SubViewportContainer/SubViewport/FullStoryModal/Panel/Content" unique_id=1988161689]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Body" type="RichTextLabel" parent="SubViewportContainer/SubViewport/FullStoryModal/Panel/Content/Scroll" unique_id=1271957519]
+layout_mode = 2
+size_flags_horizontal = 3
+bbcode_enabled = true
+fit_content = true
+
+[node name="CloseButton" type="Button" parent="SubViewportContainer/SubViewport/FullStoryModal/Panel/Content" unique_id=474845699]
+layout_mode = 2
+text = "Close"
+
+[node name="AboutModal" type="Control" parent="SubViewportContainer/SubViewport" unique_id=2004871021]
+visible = false
+z_index = 50
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_infomodal")
+metadata/_edit_use_anchors_ = true
+
+[node name="Backdrop" type="ColorRect" parent="SubViewportContainer/SubViewport/AboutModal" unique_id=892463213]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+color = Color(0, 0, 0, 0.65)
+metadata/_edit_use_anchors_ = true
+
+[node name="Panel" type="PanelContainer" parent="SubViewportContainer/SubViewport/AboutModal" unique_id=61398245]
+layout_mode = 0
+anchor_left = 0.1
+anchor_top = 0.08
+anchor_right = 0.9
+anchor_bottom = 0.92
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/_edit_use_anchors_ = true
+
+[node name="Content" type="VBoxContainer" parent="SubViewportContainer/SubViewport/AboutModal/Panel" unique_id=171968231]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="SubViewportContainer/SubViewport/AboutModal/Panel/Content" unique_id=1615240015]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_5nq8d")
+theme_override_font_sizes/font_size = 36
+horizontal_alignment = 1
+
+[node name="Art" type="TextureRect" parent="SubViewportContainer/SubViewport/AboutModal/Panel/Content" unique_id=1240949041]
+custom_minimum_size = Vector2(0, 180)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Scroll" type="ScrollContainer" parent="SubViewportContainer/SubViewport/AboutModal/Panel/Content" unique_id=1988161690]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Body" type="RichTextLabel" parent="SubViewportContainer/SubViewport/AboutModal/Panel/Content/Scroll" unique_id=1271957520]
+layout_mode = 2
+size_flags_horizontal = 3
+bbcode_enabled = true
+fit_content = true
+
+[node name="CloseButton" type="Button" parent="SubViewportContainer/SubViewport/AboutModal/Panel/Content" unique_id=474845700]
+layout_mode = 2
+text = "Close"

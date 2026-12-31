@@ -6,8 +6,12 @@
             "command": "dotnet",
             "type": "process",
             "args": [
-                "build"
+                "build",
+                "The House of Mara Voss.sln"
             ],
+            "options": {
+                "cwd": "${workspaceFolder}/game"
+            },
             "problemMatcher": "$msCompile"
         }
     ]

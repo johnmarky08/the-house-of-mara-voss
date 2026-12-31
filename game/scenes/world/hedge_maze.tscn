@@ -1,0 +1,112 @@
+[gd_scene format=3 uid="uid://cmarahedgesc1"]
+
+[ext_resource type="Script" uid="uid://cmarahedge001" path="res://scripts/world/room6/HedgeMaze.cs" id="1"]
+[ext_resource type="Script" path="res://scripts/world/maze/MazeMap.cs" id="2"]
+[ext_resource type="Script" path="res://scripts/world/maze/MazeMarker.cs" id="3"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/anger.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/child_sit.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/guilt.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/regret.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/sadness.png" id="14"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/swing.png" id="15"]
+[ext_resource type="Texture2D" path="res://assets/images/hedge/props/lamp_post.png" id="16"]
+[ext_resource type="Texture2D" path="res://assets/images/hedge/props/lockbox_chest.png" id="17"]
+[ext_resource type="Texture2D" path="res://assets/images/hedge/props/spare_battery.png" id="18"]
+[ext_resource type="Texture2D" path="res://assets/images/hedge/props/watering_can.png" id="19"]
+[ext_resource type="Texture2D" path="res://assets/images/hedge/props/wheelbarrow.png" id="20"]
+
+[node name="HedgeMaze" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Map" type="Node2D" parent="."]
+script = ExtResource("2")
+Plan = "##########X##########
+##########.##########
+#######.......#######
+#######.#####.#######
+###.....#####.....###
+###.###.......###.###
+#C..###.##T##.###...#
+#.#.....#...#.....#.#
+#.#####.#.w.#.#####.#
+#....##.......##....#
+####.####...####.####
+#....#...........####
+#.##.#.###.###.#....#
+#.##...#.....#.#.##.#
+#....#...#T#...#.####
+####.#.#.....#......#
+####...###S###.######
+##########B##########"
+
+[node name="Guilt" type="Node2D" parent="Map"]
+position = Vector2(663, 459)
+script = ExtResource("3")
+MarkerId = "Guilt"
+Picture = ExtResource("12")
+
+[node name="Regret" type="Node2D" parent="Map"]
+position = Vector2(51, 391)
+script = ExtResource("3")
+MarkerId = "Regret"
+Picture = ExtResource("13")
+
+[node name="Sadness" type="Node2D" parent="Map"]
+position = Vector2(357, 289)
+script = ExtResource("3")
+MarkerId = "Sadness"
+Picture = ExtResource("14")
+
+[node name="SadnessAgain" type="Node2D" parent="Map"]
+position = Vector2(459, 323)
+script = ExtResource("3")
+MarkerId = "SadnessAgain"
+Picture = ExtResource("14")
+
+[node name="Swing" type="Node2D" parent="Map"]
+position = Vector2(326.4, 282.2)
+script = ExtResource("3")
+MarkerId = "Swing"
+Picture = ExtResource("15")
+
+[node name="Anger" type="Node2D" parent="Map"]
+position = Vector2(357, 187)
+script = ExtResource("3")
+MarkerId = "Anger"
+Picture = ExtResource("10")
+
+[node name="ChildEnd" type="Node2D" parent="Map"]
+position = Vector2(357, 85)
+script = ExtResource("3")
+MarkerId = "ChildEnd"
+Picture = ExtResource("11")
+
+[node name="Lamp" type="Node2D" parent="Map"]
+position = Vector2(595, 316.2)
+script = ExtResource("3")
+MarkerId = "Lamp"
+Picture = ExtResource("16")
+
+[node name="Wheelbarrow" type="Node2D" parent="Map"]
+position = Vector2(119, 215.9)
+script = ExtResource("3")
+MarkerId = "Wheelbarrow"
+Picture = ExtResource("20")
+
+[node name="WateringCan" type="Node2D" parent="Map"]
+position = Vector2(629, 215.9)
+script = ExtResource("3")
+MarkerId = "WateringCan"
+Picture = ExtResource("19")
+
+[node name="Battery" type="Node2D" parent="Map"]
+position = Vector2(187, 557.6)
+script = ExtResource("3")
+MarkerId = "Battery"
+Picture = ExtResource("18")
+
+[node name="Lockbox" type="Node2D" parent="Map"]
+position = Vector2(44.88, 217.6)
+script = ExtResource("3")
+MarkerId = "Lockbox"
+Picture = ExtResource("17")

@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://cmarabrdgscn"]
+
+[ext_resource type="Script" uid="uid://cmarabrdg001" path="res://scripts/world/room6/BridgeRepair.cs" id="1"]
+[ext_resource type="Texture2D" uid="uid://cmarajroad001" path="res://assets/images/journeys/empty_road.png" id="bg_picture"]
+[ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
+
+[node name="BridgeRepair" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -1
+scale = Vector2(1, 1)
+texture = ExtResource("bg_picture")
+centered = false
+
+[node name="Areas" type="Node2D" parent="."]
+
+[node name="Leave" type="Node2D" parent="Areas"]
+position = Vector2(16, 468)
+script = ExtResource("room_area")
+AreaId = "Leave"
+Size = Vector2(216, 44)

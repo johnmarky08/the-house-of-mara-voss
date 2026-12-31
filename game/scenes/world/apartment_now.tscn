@@ -1,0 +1,51 @@
+[gd_scene format=4 uid="uid://cmaraaptsc001"]
+
+[ext_resource type="Script" uid="uid://cmaraapt00001" path="res://scripts/world/room5/ApartmentNow.cs" id="1_apt"]
+[ext_resource type="Texture2D" uid="uid://cmaraapart01" path="res://assets/images/rooms/apartment_now.png" id="bg_picture"]
+[ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
+
+[node name="ApartmentNow" type="Node2D" unique_id=1506000001]
+script = ExtResource("1_apt")
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -1
+scale = Vector2(1, 1)
+texture = ExtResource("bg_picture")
+centered = false
+
+[node name="Areas" type="Node2D" parent="."]
+
+[node name="SilentPhone" type="Node2D" parent="Areas"]
+position = Vector2(400, 355)
+script = ExtResource("room_area")
+AreaId = "SilentPhone"
+Size = Vector2(202, 224)
+DisplayName = "The Phone Table"
+
+[node name="UnopenedMail" type="Node2D" parent="Areas"]
+position = Vector2(634, 492)
+script = ExtResource("room_area")
+AreaId = "UnopenedMail"
+Size = Vector2(256, 82)
+DisplayName = "Mail Behind the Door"
+
+[node name="CornerChair" type="Node2D" parent="Areas"]
+position = Vector2(884, 338)
+script = ExtResource("room_area")
+AreaId = "CornerChair"
+Size = Vector2(244, 284)
+DisplayName = "The Chair in the Corner"
+
+[node name="UtilityCupboard" type="Node2D" parent="Areas"]
+position = Vector2(0, 458)
+script = ExtResource("room_area")
+AreaId = "UtilityCupboard"
+Size = Vector2(110, 106)
+DisplayName = "The Cupboard by the Wall"
+
+[node name="EntryDoor" type="Node2D" parent="Areas"]
+position = Vector2(604, 64)
+script = ExtResource("room_area")
+AreaId = "EntryDoor"
+Size = Vector2(206, 424)
+DisplayName = "The Entry Door"

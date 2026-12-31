@@ -8,7 +8,7 @@
             "preLaunchTask": "build",
             "program": "${env:GODOT4}",
             "args": [],
-            "cwd": "${workspaceFolder}",
+            "cwd": "${workspaceFolder}/game",
             "stopAtEntry": false,
         }
     ]

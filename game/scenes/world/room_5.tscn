@@ -1,0 +1,127 @@
+[gd_scene format=4 uid="uid://dj3ek1k8g6m6g"]
+
+[ext_resource type="Script" uid="uid://cmararoom5001" path="res://scripts/world/room5/Room5Final.cs" id="1_room5"]
+[ext_resource type="Texture2D" uid="uid://cmararoombg05" path="res://assets/images/rooms/maras_bedroom.png" id="bg_picture"]
+[ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
+
+[node name="Room5" type="Node2D" unique_id=1505000001]
+script = ExtResource("1_room5")
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -1
+scale = Vector2(0.8372, 0.8438)
+texture = ExtResource("bg_picture")
+centered = false
+
+[node name="Areas" type="Node2D" parent="."]
+
+[node name="RainWindow" type="Node2D" parent="Areas"]
+position = Vector2(44, 10)
+script = ExtResource("room_area")
+AreaId = "RainWindow"
+Size = Vector2(250, 392)
+DisplayName = "Rain Window"
+
+[node name="Bed" type="Node2D" parent="Areas"]
+position = Vector2(52, 298)
+script = ExtResource("room_area")
+AreaId = "Bed"
+Size = Vector2(458, 344)
+DisplayName = "Bed"
+
+[node name="Lamp" type="Node2D" parent="Areas"]
+position = Vector2(530, 282)
+script = ExtResource("room_area")
+AreaId = "Lamp"
+Size = Vector2(54, 102)
+DisplayName = "Bedside Lamp"
+
+[node name="Desk" type="Node2D" parent="Areas"]
+position = Vector2(612, 340)
+script = ExtResource("room_area")
+AreaId = "Desk"
+Size = Vector2(284, 192)
+DisplayName = "Writing Desk"
+
+[node name="DeskDrawerFinal" type="Node2D" parent="Areas"]
+position = Vector2(790, 389)
+script = ExtResource("room_area")
+AreaId = "DeskDrawerFinal"
+Size = Vector2(94, 40)
+DisplayName = "Desk Drawer"
+
+[node name="RotaryPhone" type="Node2D" parent="Areas"]
+position = Vector2(813, 313)
+script = ExtResource("room_area")
+AreaId = "RotaryPhone"
+Size = Vector2(84, 62)
+DisplayName = "Rotary Phone"
+
+[node name="Wardrobe" type="Node2D" parent="Areas"]
+position = Vector2(896, 74)
+script = ExtResource("room_area")
+AreaId = "Wardrobe"
+Size = Vector2(252, 472)
+DisplayName = "Wardrobe"
+
+[node name="AlarmClock" type="Node2D" parent="Areas"]
+position = Vector2(576, 332)
+script = ExtResource("room_area")
+AreaId = "AlarmClock"
+Size = Vector2(36, 54)
+DisplayName = "Alarm Clock"
+
+[node name="LowVent" type="Node2D" parent="Areas"]
+position = Vector2(798, 435)
+script = ExtResource("room_area")
+AreaId = "LowVent"
+Size = Vector2(78, 48)
+DisplayName = "Low Vent"
+
+[node name="FloorPhotographs" type="Node2D" parent="Areas"]
+position = Vector2(732, 522)
+script = ExtResource("room_area")
+AreaId = "FloorPhotographs"
+Size = Vector2(64, 36)
+DisplayName = "Photographs on the Floor"
+
+[node name="FloorPhotographs2" type="Node2D" parent="Areas"]
+position = Vector2(510, 555)
+script = ExtResource("room_area")
+AreaId = "FloorPhotographs"
+Size = Vector2(76, 46)
+DisplayName = "Photographs on the Floor"
+
+[node name="FloorPhotographs3" type="Node2D" parent="Areas"]
+position = Vector2(795, 553)
+script = ExtResource("room_area")
+AreaId = "FloorPhotographs"
+Size = Vector2(82, 44)
+DisplayName = "Photographs on the Floor"
+
+[node name="FloorPhotographs4" type="Node2D" parent="Areas"]
+position = Vector2(610, 576)
+script = ExtResource("room_area")
+AreaId = "FloorPhotographs"
+Size = Vector2(78, 50)
+DisplayName = "Photographs on the Floor"
+
+[node name="FloorPhotographs5" type="Node2D" parent="Areas"]
+position = Vector2(696, 580)
+script = ExtResource("room_area")
+AreaId = "FloorPhotographs"
+Size = Vector2(82, 48)
+DisplayName = "Photographs on the Floor"
+
+[node name="FloorPhotographs6" type="Node2D" parent="Areas"]
+position = Vector2(763, 618)
+script = ExtResource("room_area")
+AreaId = "FloorPhotographs"
+Size = Vector2(88, 30)
+DisplayName = "Photographs on the Floor"
+
+[node name="WardrobePortal" type="Node2D" parent="Areas"]
+position = Vector2(939, 102)
+script = ExtResource("room_area")
+AreaId = "WardrobePortal"
+Size = Vector2(130, 404)

@@ -1,0 +1,51 @@
+[gd_scene format=4 uid="uid://dum32rdsug028"]
+
+[ext_resource type="Script" uid="uid://cmararoom6001" path="res://scripts/world/room6/Room6Final.cs" id="1_room6"]
+[ext_resource type="Texture2D" uid="uid://cmararoombg06" path="res://assets/images/rooms/garden.png" id="bg_picture"]
+[ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
+
+[node name="Room6" type="Node2D" unique_id=1506000001]
+script = ExtResource("1_room6")
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -1
+scale = Vector2(0.8372, 0.8438)
+texture = ExtResource("bg_picture")
+centered = false
+
+[node name="Areas" type="Node2D" parent="."]
+
+[node name="AppleBasket" type="Node2D" parent="Areas"]
+position = Vector2(152, 452)
+script = ExtResource("room_area")
+AreaId = "AppleBasket"
+Size = Vector2(106, 122)
+DisplayName = "Apple Basket"
+
+[node name="Swing" type="Node2D" parent="Areas"]
+position = Vector2(444, 180)
+script = ExtResource("room_area")
+AreaId = "Swing"
+Size = Vector2(84, 204)
+DisplayName = "Swing"
+
+[node name="BrokenGate" type="Node2D" parent="Areas"]
+position = Vector2(756, 352)
+script = ExtResource("room_area")
+AreaId = "BrokenGate"
+Size = Vector2(140, 194)
+DisplayName = "Broken Garden Gate"
+
+[node name="LooseGateStone" type="Node2D" parent="Areas"]
+position = Vector2(1018, 478)
+script = ExtResource("room_area")
+AreaId = "LooseGateStone"
+Size = Vector2(80, 66)
+DisplayName = "A Loose Stone"
+
+[node name="EmptyRoad" type="Node2D" parent="Areas"]
+position = Vector2(930, 255)
+script = ExtResource("room_area")
+AreaId = "EmptyRoad"
+Size = Vector2(210, 145)
+DisplayName = "Empty Road"

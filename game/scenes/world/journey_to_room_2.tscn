@@ -1,0 +1,15 @@
+[gd_scene format=4 uid="uid://cmarajourn2sc"]
+
+[ext_resource type="Script" uid="uid://cmarajourn001" path="res://scripts/world/transitions/RoomJourney.cs" id="1_journey"]
+[ext_resource type="Texture2D" uid="uid://cmarajhall001" path="res://assets/images/journeys/hallway_door.png" id="bg_picture"]
+
+[node name="JourneyToRoom2" type="Node2D" unique_id=1502000002]
+script = ExtResource("1_journey")
+DestinationScenePath = "res://scenes/world/room_2.tscn"
+JourneyId = "Room1ToRoom2"
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -1
+scale = Vector2(1, 1)
+texture = ExtResource("bg_picture")
+centered = false

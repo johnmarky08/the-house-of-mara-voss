@@ -1,0 +1,72 @@
+[gd_scene format=3 uid="uid://cmarabasescn"]
+
+[ext_resource type="Script" uid="uid://cmarabase001" path="res://scripts/world/room5/Basement.cs" id="1"]
+[ext_resource type="Texture2D" uid="uid://dur2wr1xkjgxm" path="res://assets/images/rooms/basement.png" id="bg_picture"]
+[ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
+
+[node name="Basement" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -1
+scale = Vector2(0.8372, 0.8438)
+texture = ExtResource("bg_picture")
+centered = false
+
+[node name="Areas" type="Node2D" parent="."]
+
+[node name="Furnace" type="Node2D" parent="Areas"]
+position = Vector2(32, 140)
+script = ExtResource("room_area")
+AreaId = "Furnace"
+Size = Vector2(278, 468)
+DisplayName = "The Cold Furnace"
+
+[node name="PreserveShelves" type="Node2D" parent="Areas"]
+position = Vector2(302, 198)
+script = ExtResource("room_area")
+AreaId = "PreserveShelves"
+Size = Vector2(374, 284)
+DisplayName = "Preserve Shelves"
+
+[node name="PreserveShelves2" type="Node2D" parent="Areas"]
+position = Vector2(935, 112)
+script = ExtResource("room_area")
+AreaId = "PreserveShelves"
+Size = Vector2(214, 250)
+DisplayName = "Preserve Shelves"
+
+[node name="ToyCrate" type="Node2D" parent="Areas"]
+position = Vector2(745, 328)
+script = ExtResource("room_area")
+AreaId = "ToyCrate"
+Size = Vector2(198, 178)
+DisplayName = "The Toy Crate"
+
+[node name="ToolCabinet" type="Node2D" parent="Areas"]
+position = Vector2(699, 212)
+script = ExtResource("room_area")
+AreaId = "ToolCabinet"
+Size = Vector2(126, 109)
+DisplayName = "The Little Tool Cabinet"
+
+[node name="VentDuct" type="Node2D" parent="Areas"]
+position = Vector2(254, 96)
+script = ExtResource("room_area")
+AreaId = "VentDuct"
+Size = Vector2(144, 70)
+DisplayName = "The Vent Overhead"
+
+[node name="BreakerBox" type="Node2D" parent="Areas"]
+position = Vector2(492, 84)
+script = ExtResource("room_area")
+AreaId = "BreakerBox"
+Size = Vector2(150, 108)
+DisplayName = "The Breaker Box"
+
+[node name="LockedTrunk" type="Node2D" parent="Areas"]
+position = Vector2(882, 411)
+script = ExtResource("room_area")
+AreaId = "LockedTrunk"
+Size = Vector2(254, 224)
+DisplayName = "The Locked Trunk"

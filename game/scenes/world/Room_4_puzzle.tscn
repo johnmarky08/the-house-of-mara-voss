@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://crv2frnsynjh5"]
+
+[ext_resource type="Script" uid="uid://d3xgs740xotrw" path="res://scripts/world/room4/Room4Puzzle.cs" id="1_gp86n"]
+[ext_resource type="Texture2D" uid="uid://cpf8dj4tctfjb" path="res://assets/images/closeups/hallway_door.png" id="1_mmc3o"]
+[ext_resource type="Texture2D" uid="uid://cpf8dj4tctfjb" path="res://assets/images/closeups/hallway_door.png" id="bg_picture"]
+[ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
+
+[node name="Room4Puzzle" type="Node2D" unique_id=501404533]
+script = ExtResource("1_gp86n")
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -1
+scale = Vector2(1.0267, 1.0269)
+texture = ExtResource("bg_picture")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 410, 1122, 631)
+
+[node name="Areas" type="Node2D" parent="."]
+
+[node name="HallwayDoor" type="Node2D" parent="Areas"]
+position = Vector2(276, 88)
+script = ExtResource("room_area")
+AreaId = "HallwayDoor"
+Size = Vector2(602, 490)
+
+[node name="BridgePlate" type="Node2D" parent="Areas"]
+position = Vector2(286, 99)
+script = ExtResource("room_area")
+AreaId = "BridgePlate"
+Size = Vector2(175, 231)
+DisplayName = "Bridge Plate"
+
+[node name="DoorPlate" type="Node2D" parent="Areas"]
+position = Vector2(489, 99)
+script = ExtResource("room_area")
+AreaId = "DoorPlate"
+Size = Vector2(175, 231)
+DisplayName = "Little Door Plate"
+
+[node name="CirclePlate" type="Node2D" parent="Areas"]
+position = Vector2(692, 99)
+script = ExtResource("room_area")
+AreaId = "CirclePlate"
+Size = Vector2(177, 231)
+DisplayName = "Circle Plate"
+
+[node name="LeftKeyhole" type="Node2D" parent="Areas"]
+position = Vector2(322, 371)
+script = ExtResource("room_area")
+AreaId = "LeftKeyhole"
+Size = Vector2(112, 197)
+DisplayName = "Bridge Keyhole"
+
+[node name="CenterKeyhole" type="Node2D" parent="Areas"]
+position = Vector2(519, 371)
+script = ExtResource("room_area")
+AreaId = "CenterKeyhole"
+Size = Vector2(115, 197)
+DisplayName = "Little Door Keyhole"
+
+[node name="RightKeyhole" type="Node2D" parent="Areas"]
+position = Vector2(720, 371)
+script = ExtResource("room_area")
+AreaId = "RightKeyhole"
+Size = Vector2(114, 197)
+DisplayName = "Circle Keyhole"
+
+[node name="DoorCloseup2" type="Sprite2D" parent="." unique_id=1717513353]
+position = Vector2(585, 392)
+scale = Vector2(1.0178254, 0.8259629)
+texture = ExtResource("1_mmc3o")
+

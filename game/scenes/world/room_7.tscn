@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://bnjg857wvhmki"]
+
+[ext_resource type="Script" uid="uid://cmararoom7001" path="res://scripts/world/room7/Room7Final.cs" id="1_room7"]
+[ext_resource type="Texture2D" uid="uid://dpw8e2sg3j415" path="res://assets/images/rooms/last_room.png" id="bg_picture"]
+[ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
+
+[node name="Room7" type="Node2D" unique_id=1507000001]
+script = ExtResource("1_room7")
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -1
+scale = Vector2(0.6849, 0.693)
+texture = ExtResource("bg_picture")
+centered = false
+
+[node name="Areas" type="Node2D" parent="."]
+
+[node name="Panel" type="Node2D" parent="Areas"]
+position = Vector2(236, 96)
+script = ExtResource("room_area")
+AreaId = "Panel"
+Size = Vector2(680, 330)

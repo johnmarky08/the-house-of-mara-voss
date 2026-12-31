@@ -1,0 +1,94 @@
+[gd_scene format=4 uid="uid://cmarabedrmsc1"]
+
+[ext_resource type="Script" uid="uid://cmarabedrm001" path="res://scripts/world/prologue/BedroomPrologue.cs" id="1_bed"]
+[ext_resource type="Texture2D" uid="uid://cyluh8yqb8xuq" path="res://assets/images/rooms/childhood_bedroom.png" id="bg_picture"]
+[ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
+
+[node name="BedroomPrologue" type="Node2D" unique_id=1501000001]
+script = ExtResource("1_bed")
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -1
+scale = Vector2(1, 1)
+texture = ExtResource("bg_picture")
+centered = false
+
+[node name="Areas" type="Node2D" parent="."]
+
+[node name="Bed" type="Node2D" parent="Areas"]
+position = Vector2(68, 342)
+script = ExtResource("room_area")
+AreaId = "Bed"
+Size = Vector2(544, 256)
+DisplayName = "The Bed"
+
+[node name="Window" type="Node2D" parent="Areas"]
+position = Vector2(296, 84)
+script = ExtResource("room_area")
+AreaId = "Window"
+Size = Vector2(284, 322)
+DisplayName = "The Window"
+
+[node name="Nightstand" type="Node2D" parent="Areas"]
+position = Vector2(4, 440)
+script = ExtResource("room_area")
+AreaId = "Nightstand"
+Size = Vector2(144, 204)
+DisplayName = "The Nightstand"
+
+[node name="Drawing" type="Node2D" parent="Areas"]
+position = Vector2(606, 206)
+script = ExtResource("room_area")
+AreaId = "Drawing"
+Size = Vector2(148, 104)
+DisplayName = "A Child's Drawing"
+
+[node name="Wardrobe" type="Node2D" parent="Areas"]
+position = Vector2(784, 130)
+script = ExtResource("room_area")
+AreaId = "Wardrobe"
+Size = Vector2(188, 434)
+DisplayName = "The Wardrobe"
+
+[node name="Door" type="Node2D" parent="Areas"]
+position = Vector2(988, 62)
+script = ExtResource("room_area")
+AreaId = "Door"
+Size = Vector2(138, 584)
+DisplayName = "The Door"
+
+[node name="HairpinDraw" type="Node2D" parent="Areas"]
+position = Vector2(36, 452)
+script = ExtResource("room_area")
+AreaId = "HairpinDraw"
+Size = Vector2(86, 86)
+
+[node name="DrawerLeave" type="Node2D" parent="Areas"]
+position = Vector2(16, 468)
+script = ExtResource("room_area")
+AreaId = "DrawerLeave"
+Size = Vector2(216, 44)
+
+[node name="Knob" type="Node2D" parent="Areas"]
+position = Vector2(536, 296)
+script = ExtResource("room_area")
+AreaId = "Knob"
+Size = Vector2(80, 80)
+
+[node name="CloseupHairpin" type="Node2D" parent="Areas"]
+position = Vector2(501, 300)
+script = ExtResource("room_area")
+AreaId = "CloseupHairpin"
+Size = Vector2(150, 150)
+
+[node name="ChoiceYes" type="Node2D" parent="Areas"]
+position = Vector2(316, 508)
+script = ExtResource("room_area")
+AreaId = "ChoiceYes"
+Size = Vector2(250, 52)
+
+[node name="ChoiceNo" type="Node2D" parent="Areas"]
+position = Vector2(586, 508)
+script = ExtResource("room_area")
+AreaId = "ChoiceNo"
+Size = Vector2(250, 52)
