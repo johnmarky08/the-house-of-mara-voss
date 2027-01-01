@@ -24,7 +24,7 @@
 </footer>
 
 <style>
-	footer { position: relative; background: linear-gradient(#0a120dd9, #070b09f5), url('../art/s-hedge.webp') 50% 0 / 768px auto; margin-top: clamp(3rem, 8vw, 6rem); }
+	footer { position: relative; background: linear-gradient(#0a120dd9, #070b09f5), url('../art/s-hedge.webp') 50% 0 / 768px auto; }
 	.in { display: grid; grid-template-columns: auto 1fr auto; gap: 2rem clamp(1.5rem, 5vw, 4rem); padding-block: 3.5rem 1.75rem; align-items: center; }
 	.lamp { position: relative; align-self: end; margin-bottom: -2rem; }
 	.lamp::before { content: ''; position: absolute; left: 50%; top: 24px; width: 340px; height: 340px; max-width: 86vw; transform: translate(-50%, -50%); background: radial-gradient(#f5d58a55, #f5d58a1a 35%, transparent 68%); animation: breathe 3.4s steps(5) infinite alternate; }

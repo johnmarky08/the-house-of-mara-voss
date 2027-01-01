@@ -17,7 +17,7 @@
 </section>
 
 <style>
-	.lost { min-height: 100svh; --side: linear-gradient(270deg, #0b0f17e6, #0b0f1799 38%, #0b0f1700 62%); }
+	.lost { --foot: #0f141d59; min-height: 100svh; --side: linear-gradient(270deg, #0b0f17e6, #0b0f1799 38%, #0b0f1700 62%); }
 	.wrap { display: grid; justify-items: end; }
 	.card { width: min(100%, 30rem); }
 	@media (max-width: 48rem) { .lost { align-items: end; } .card { text-shadow: 0 2px 0 #0b0f17, 0 0 14px #0b0f17; } }

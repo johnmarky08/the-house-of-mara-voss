@@ -172,7 +172,8 @@
 
 <style>
 	.cover { position: relative; min-height: 100svh; display: grid; place-items: center; padding: calc(var(--bar) + 2.5rem) var(--gap) 3rem; overflow: hidden; isolation: isolate; }
-	.cover::after { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(#0f141d66, #0f141d33 50%, var(--night)); pointer-events: none; }
+	.cover::after { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(#0f141d66, #0f141d33 50%, var(--foot, var(--night))); pointer-events: none; }
+	.cover:not(.read) { --foot: #0f141d59; }
 	.warn { position: relative; z-index: 1; width: min(100%, 41rem); text-align: center; }
 	.warn .in { margin: -12px -10px -14px; }
 	.warn .plate { margin-top: -3.7rem; }
@@ -232,5 +233,5 @@
 	.alt { animation: in 0.6s steps(6); }
 	@keyframes in { from { opacity: 0; } }
 	.back { padding-top: 1.6rem; }
-	.fin { text-align: center; padding-block: clamp(4rem, 9vw, 7rem) 1rem; }
+	.fin { text-align: center; padding-block: clamp(4rem, 9vw, 7rem) clamp(4rem, 9vw, 7rem); }
 </style>

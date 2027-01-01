@@ -60,8 +60,8 @@ p { text-wrap: pretty; }
 /* A picture as wide as the page, with room for words on top of it */
 .scene { position: relative; display: grid; align-items: center; overflow: hidden; isolation: isolate; min-height: min(50rem, 100svh); padding-block: calc(var(--bar) + 2rem) 4rem; }
 .scene > .back { position: absolute; inset: 0; z-index: -1; }
-.scene > .back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f141d99, #0f141d00 22%, #0f141d00 74%, var(--night)), var(--side, linear-gradient(90deg, #0b0f17e6, #0b0f1799 36%, #0b0f1700 68%)); }
-@media (max-width: 48rem) { .scene > .back::after { background: linear-gradient(#0f141db3, #0f141d8c 45%, #0f141db3 75%, var(--night)); } }
+.scene > .back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f141d99, #0f141d00 22%, #0f141d00 74%, var(--foot, var(--night))), var(--side, linear-gradient(90deg, #0b0f17e6, #0b0f1799 36%, #0b0f1700 68%)); }
+@media (max-width: 48rem) { .scene > .back::after { background: linear-gradient(#0f141db3, #0f141d8c 45%, #0f141db3 75%, var(--foot, var(--night))); } }
 
 /* ------------------------------------------- walnut frame and brass plate */
 /* The colours behind the frame hide the hairlines browsers leave between its pieces on scaled screens. */

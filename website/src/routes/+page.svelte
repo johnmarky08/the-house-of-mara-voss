@@ -115,6 +115,7 @@
 	.letters .wrap { display: grid; justify-items: end; }
 	.letters .card { max-width: 37rem; }
 	.letters .card :global(.say) { margin-top: 3.2rem; }
+	.last { --foot: #0f141d59; padding-bottom: 6rem; }
 	.card { max-width: 32rem; }
 	@media (max-width: 48rem) { .last { align-items: end; } .last .card { text-shadow: 0 2px 0 #0b0f17, 0 0 14px #0b0f17; } }
 
