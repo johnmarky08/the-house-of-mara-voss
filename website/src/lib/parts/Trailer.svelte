@@ -1,16 +1,39 @@
 <script>
 	import { YOUTUBE_ID } from '#lib/site.js';
-	import { play } from '#lib/sound.svelte.js';
+	import { play, hush } from '#lib/sound.svelte.js';
 	import Img from './Img.svelte';
 	import Weather from './Weather.svelte';
 	// YouTube is only contacted after the visitor presses play.
 	let playing = $state(false);
+	const youtube = 'https://www.youtube-nocookie.com';
+
+	// The player reports what it is doing, if it is asked to. This needs no script from YouTube.
+	const PLAYING = 1, LOADING = 3;
+	function listen(frame) {
+		let started = false;
+		const ask = () => frame.contentWindow?.postMessage('{"event":"listening","id":"trailer","channel":"widget"}', youtube);
+		const hear = (e) => {
+			if (e.origin !== youtube || e.source !== frame.contentWindow) return;
+			let state;
+			try { state = JSON.parse(e.data).info?.playerState; } catch { return; }
+			if (typeof state !== 'number') return;
+			if (state === PLAYING) started = true;
+			if (state === PLAYING || state === LOADING) hush(true);
+			else if (started) hush(false);
+		};
+		addEventListener('message', hear);
+		frame.addEventListener('load', ask);
+		// Some phones wait for a second tap before they play. Don't stay silent for that.
+		const waited = setTimeout(() => started || hush(false), 8000);
+		hush(true);
+		return () => { removeEventListener('message', hear); clearTimeout(waited); hush(false); };
+	}
 </script>
 
 <div class="frame set">
 	<div class="in screen">
 		{#if playing}
-			<iframe src="https://www.youtube-nocookie.com/embed/{YOUTUBE_ID}?autoplay=1&rel=0" title="The House of Mara Voss, trailer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+			<iframe {@attach listen} src="{youtube}/embed/{YOUTUBE_ID}?autoplay=1&rel=0&enablejsapi=1" title="The House of Mara Voss, trailer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
 		{:else}
 			<Img name="lost" fill />
 			<Weather kind="fireflies" />

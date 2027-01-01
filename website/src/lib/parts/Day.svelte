@@ -181,15 +181,15 @@
 	.time { position: absolute; left: 50%; bottom: max(1.2rem, 2.4svh); transform: translateX(-50%); display: flex; align-items: center; gap: 1.1rem; width: max-content; max-width: calc(100% - 2 * var(--gap)); }
 	.dial { flex: none; width: 81px; height: 81px; }
 	.time p { line-height: 1.2; margin-bottom: 0.45rem; text-shadow: 0 2px 0 #0b0f17, 0 0 12px #0b0f17; }
-	.tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-	.tabs button { min-height: 2.75rem; filter: brightness(0.72) saturate(0.8); transition: filter 0.15s, transform 0.12s steps(2); }
+	.tabs { display: flex; gap: 0.3rem; }
+	.tabs button { min-height: 2.75rem; white-space: nowrap; filter: brightness(0.72) saturate(0.8); transition: filter 0.15s, transform 0.12s steps(2); }
 	.tabs button:hover { filter: none; }
 	.tabs .on { filter: brightness(1.12); transform: translateY(-3px); }
 	@media (max-aspect-ratio: 13 / 10) {
 		.words { right: 0; left: 0; width: auto; padding-inline: var(--gap); top: calc(var(--bar) + 1svh); }
 	}
-	@media (max-width: 30rem) { .time { gap: 0.7rem; } .dial { width: 54px; height: 54px; } .tabs button { padding-inline: 0.3rem; } .time p { min-height: 2.4em; display: flex; align-items: end; } }
-	@media (max-width: 22rem) { .dial { display: none; } .tabs { justify-content: center; flex-wrap: nowrap; } .time p { min-height: 0; justify-content: center; } }
+	@media (max-width: 30rem) { .time { gap: 0.7rem; } .dial { width: 54px; height: 54px; } .tabs { gap: 0.2rem; } .tabs button { padding-inline: 0; font-size: 0.9rem; } .tabs button::before { --rivet: linear-gradient(#0000 0 0); } .time p { min-height: 2.4em; display: flex; align-items: end; } }
+	@media (max-width: 22rem) { .dial { display: none; } .tabs { justify-content: center; } .time p { min-height: 0; justify-content: center; } }
 	@media (max-width: 19rem) { .tabs { gap: 0.15rem; } .tabs button { padding-inline: 0; font-size: 0.85rem; } }
 	@media (max-height: 32rem) and (orientation: landscape) { .day { min-height: 19rem; } .words { top: 3.4rem; width: 40vw; right: var(--gap); } .time { left: var(--gap); transform: none; } .dial { width: 54px; height: 54px; } .time p { font-size: 1.05rem; } }
 </style>

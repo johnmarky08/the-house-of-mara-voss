@@ -64,7 +64,7 @@
 			<h1>Light the Rooms</h1>
 			<div class="wood view">{#key room}<div class="swap"><Img name={room[0]} eager sizes="(max-width: 60rem) 100vw, 38rem" alt={room[1]} /><Weather kind={room[3]} /></div>{/key}</div>
 			<div class="label" aria-live="polite"><span class="plate">{room[1]}</span><p>{room[2]}</p></div>
-			<div class="row out"><span class="small">Outside:</span>{#each outside as r (r[0])}<button class:on={room === r} aria-pressed={room === r} onclick={() => visit(r)}>{r[1]}</button>{/each}</div>
+			<div class="out"><span class="small">Outside:</span>{#each outside as r (r[0])}<button class:on={room === r} aria-pressed={room === r} onclick={() => visit(r)} aria-label={r[1]}><span class="the">The </span>{r[1].slice(4)}</button>{/each}</div>
 		</div>
 		<div class="house">
 			<Sprite name="openhouse" size={3} lazy={false} alt="The house with its front taken off" />
@@ -101,15 +101,21 @@
 	.label { text-align: center; margin-top: -8px; position: relative; }
 	.label .plate { font-size: 1.15rem; }
 	.label p { margin-top: 0.5rem; line-height: 1.3; min-height: 2.6em; }
-	.out { align-items: center; gap: 0.5rem; justify-content: center; }
-	.out button { font: 400 1rem/1 var(--pixel); padding: 0 0.9rem; min-height: 2.75rem; border: 3px solid #6a3619; background: #120c0cb3; color: var(--dim); }
+	.out { display: flex; align-items: center; gap: 0.5rem; justify-content: center; margin-top: 0.7rem; }
+	.out button { font: 400 1rem/1 var(--pixel); padding: 0 0.9rem; min-height: 2.75rem; white-space: nowrap; border: 3px solid #6a3619; background: #120c0cb3; color: var(--dim); }
+	.the { white-space: pre; }
+	/* One row on a phone, too: smaller, and without the "The" */
+	@media (max-width: 34rem) { .out { gap: 0.3rem; } .out button { padding: 0 0.5rem; font-size: 0.9rem; } .the { display: none; } }
+	@media (max-width: 24.5rem) { .out { gap: 0.25rem; } .out button { padding: 0 0.3rem; font-size: 0.85rem; } }
+	@media (max-width: 21.5rem) { .out .small { display: none; } }
+	@media (max-width: 18.5rem) { .out button { padding: 0 0.1rem; } }
 	.out button:hover, .out .on { border-color: var(--lamp); color: #fff0c9; }
 	.house { position: relative; justify-self: center; width: 100%; max-width: min(36rem, 92svh * 320 / 372); }
 	.house :global(img) { width: 100%; height: auto; filter: brightness(0.62) saturate(0.75); }
 	.house button { position: absolute; image-rendering: pixelated; opacity: 0; transition: opacity 0.25s steps(3); }
 	.house button:hover, .house button:focus-visible { opacity: 0.8; }
 	.house .on { opacity: 1; box-shadow: 0 0 0 3px var(--lamp), 0 0 34px 4px #ffc86a66; z-index: 1; }
-	@media (max-width: 60rem) { .inside { grid-template-columns: 1fr; gap: 1.2rem; } .side { width: min(100%, 38rem); margin-inline: auto; } .side h1 { text-align: center; margin-bottom: 0.9rem; } .house { max-width: 30rem; } }
+	@media (max-width: 60rem) { .inside { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } .side { width: min(100%, 38rem); margin-inline: auto; } .side h1 { text-align: center; margin-bottom: 0.9rem; } .house { max-width: 30rem; } }
 
 	.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1.5rem; margin-bottom: 1rem; }
 	.count { font: 400 1.05rem/1 var(--pixel); color: var(--dim); }
