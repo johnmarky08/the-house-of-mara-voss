@@ -1,11 +1,11 @@
 // Everything that may change after launch is here.
 
 /** The trailer. Paste only the video's code: for youtu.be/AbCdEf12345 it is 'AbCdEf12345'. */
-export const YOUTUBE_ID = '';
+export const YOUTUBE_ID = 'rqCfX0XBtVo';
 
 /** The game's zip on GitHub Releases. Empty means "Coming Soon". */
-export const DOWNLOAD_URL = '';
-export const DOWNLOAD_SIZE = '';
+export const DOWNLOAD_URL = 'https://github.com/johnmarky08/the-house-of-mara-voss/releases/download/v1.0/TheHouseOfMaraVoss-Windows.zip';
+export const DOWNLOAD_SIZE = '120 MB';
 export const GAME_VERSION = '1.0';
 
 export const SITE_URL = 'https://the-house-of-mara-voss.pages.dev';
