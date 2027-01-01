@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://the-house-of-mara-voss.pages.dev/sitemap.xml

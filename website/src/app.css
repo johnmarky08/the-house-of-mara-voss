@@ -1,0 +1,125 @@
+@font-face { font-family: 'Mara Pixel'; src: url('./lib/fonts/mara-pixel.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Cormorant'; src: url('./lib/fonts/cormorant.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+
+/* The colours, lettering, walnut frames and brass plates are the game's own. */
+:root {
+	--night: #0f141d; --night-2: #17202e; --ink: #120c0c; --paper: #1b1518;
+	--wood: #6a3619; --wood-lit: #a05a2b; --brass: #ba8a3e; --lamp: #e8be68;
+	--cream: #f2e6cc; --dim: #c9b998; --plum: #5b1837; --coat: #e3a72f; --boots: #c2303a;
+	--pixel: 'Mara Pixel', ui-monospace, monospace;
+	--body: 'Cormorant', 'Cormorant Garamond', Georgia, serif;
+	--gap: clamp(1rem, 4vw, 2.5rem);
+	--bar: 3.75rem;
+	--box: url('./lib/art/f-box.webp');
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--night); color: var(--cream); scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 1rem); -webkit-text-size-adjust: 100%; scrollbar-color: var(--wood-lit) var(--ink); }
+body { font: 600 clamp(1.2rem, 1.1rem + 0.35vw, 1.4rem) / 1.5 var(--body); overflow-x: clip; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; font-variant-numeric: lining-nums; background: url('./lib/art/wall-night.png') 50% 0 / 96px; }
+img, canvas, svg { display: block; max-width: 100%; }
+img { height: auto; }
+a { color: var(--lamp); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: #fff3cf; }
+button { font: inherit; color: inherit; background: none; border: 0; }
+ul, ol { list-style: none; }
+h1, h2 { font: 700 clamp(2.4rem, 1.5rem + 3.8vw, 4.4rem) / 1 var(--body); letter-spacing: -0.015em; color: #f7dfae; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 1.4rem + 2.8vw, 3.3rem); }
+h3 { font: 700 clamp(1.45rem, 1.3rem + 0.6vw, 1.8rem) / 1.15 var(--body); color: #f7dfae; text-wrap: balance; }
+p { text-wrap: pretty; }
+::selection { background: #8a4d22; color: #fff3cf; text-shadow: none; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.px { image-rendering: pixelated; }
+
+/* ---------------------------------------------------------------- cursors
+   An arrow to begin with, a hand for what can be pressed, a magnifying glass for what can
+   be looked at, a marker for reading, a padlock for what is shut, and a light in the dark. */
+@media (hover: hover) and (pointer: fine) {
+	:root { --arrow: url('./lib/art/cursor-arrow.png') 1 1, default; --hand: url('./lib/art/cursor-hand.png') 3 1, pointer; --glass: url('./lib/art/cursor-glass.png') 8 7, zoom-in; --text: url('./lib/art/cursor-text.png') 12 12, text; --lock: url('./lib/art/cursor-lock.png') 12 12, not-allowed; --light: url('./lib/art/cursor-light.png') 4 4, default; }
+	@supports (cursor: image-set(url('a.png') 1x) 1 1, auto) {
+		:root { --arrow: image-set(url('./lib/art/cursor-arrow.png') 1x, url('./lib/art/cursor-arrow@2.png') 2x) 1 1, default; --hand: image-set(url('./lib/art/cursor-hand.png') 1x, url('./lib/art/cursor-hand@2.png') 2x) 3 1, pointer; --glass: image-set(url('./lib/art/cursor-glass.png') 1x, url('./lib/art/cursor-glass@2.png') 2x) 8 7, zoom-in; --text: image-set(url('./lib/art/cursor-text.png') 1x, url('./lib/art/cursor-text@2.png') 2x) 12 12, text; --lock: image-set(url('./lib/art/cursor-lock.png') 1x, url('./lib/art/cursor-lock@2.png') 2x) 12 12, not-allowed; --light: image-set(url('./lib/art/cursor-light.png') 1x, url('./lib/art/cursor-light@2.png') 2x) 4 4, default; }
+	}
+	html { cursor: var(--arrow); }
+	p, blockquote, dd, dt, .prose { cursor: var(--text); }
+	a, button, summary, label, [role='button'] { cursor: var(--hand); }
+	.look { cursor: var(--glass); }
+	[aria-disabled='true'], :disabled { cursor: var(--lock); }
+	.dark-out { cursor: var(--light); }
+	:is(a, button, .look, .dark-out) :is(p, span, img, h3) { cursor: inherit; }
+}
+
+/* ---------------------------------------------------------------- layout */
+.wrap { width: min(100% - 2 * var(--gap), 72rem); margin-inline: auto; }
+.slim { width: min(100% - 2 * var(--gap), 44rem); margin-inline: auto; }
+.band { padding-block: clamp(3.5rem, 9vw, 7rem); position: relative; }
+.stack > * + * { margin-top: 1rem; }
+.lead { font-size: 1.15em; color: var(--dim); }
+.small { font-size: 0.88em; color: var(--dim); }
+.row { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+
+/* A picture as wide as the page, with room for words on top of it */
+.scene { position: relative; display: grid; align-items: center; overflow: hidden; isolation: isolate; min-height: min(50rem, 100svh); padding-block: calc(var(--bar) + 2rem) 4rem; }
+.scene > .back { position: absolute; inset: 0; z-index: -1; }
+.scene > .back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f141d99, #0f141d00 22%, #0f141d00 74%, var(--night)), var(--side, linear-gradient(90deg, #0b0f17e6, #0b0f1799 36%, #0b0f1700 68%)); }
+@media (max-width: 48rem) { .scene > .back::after { background: linear-gradient(#0f141db3, #0f141d8c 45%, #0f141db3 75%, var(--night)); } }
+
+/* ------------------------------------------- walnut frame and brass plate */
+/* The colours behind the frame hide the hairlines browsers leave between its pieces on scaled screens. */
+.frame { --u: 3px; border: 42px solid transparent; border-image: var(--box) 42 / 42px / 0 round; background: linear-gradient(#1b1518 0 0) 50% / calc(100% - 12 * var(--u)) calc(100% - 12 * var(--u)) no-repeat border-box, linear-gradient(#73604a 0 0) 50% / calc(100% - 10 * var(--u)) calc(100% - 10 * var(--u)) no-repeat border-box, linear-gradient(#120c0c 0 0) 50% / calc(100% - 8 * var(--u)) calc(100% - 8 * var(--u)) no-repeat border-box, linear-gradient(#32190e 0 0) 50% / calc(100% - 6 * var(--u)) calc(100% - 6 * var(--u)) no-repeat border-box, linear-gradient(#5f2d12 0 0) 50% / calc(100% - 4 * var(--u)) calc(100% - 4 * var(--u)) no-repeat border-box, linear-gradient(#713a1b 0 0) 50% / calc(100% - 2 * var(--u)) calc(100% - 2 * var(--u)) no-repeat border-box; }
+.frame > .in { margin: -16px; }
+.wood { border: 9px solid; border-color: #8a4a22 #5d2f16 #4a240f #7a4020; box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--ink); }
+.plate { display: inline-block; font: 400 1rem/1.1 var(--pixel); color: #24130a; padding: 0 0.65rem; border: 11px solid transparent; text-decoration: none; position: relative; isolation: isolate; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.7em; position: relative; font: 400 1.25rem/1 var(--pixel); color: #24130a; text-decoration: none; text-align: center; padding: 0.15rem 1rem; min-height: 3.3rem; border: 15px solid transparent; isolation: isolate; transition: transform 0.12s steps(2), filter 0.15s; }
+/* Brass, drawn in one piece so it has no joints: dark line, lit edge, worn edge, two rows of rivets. */
+.plate::before, .btn:not(.dark)::before { content: ''; position: absolute; z-index: -1; inset: var(--edge, -11px); clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
+	background: var(--rivet) 9px 50% / 3px calc(100% - 24px) no-repeat, var(--rivet) calc(100% - 9px) 50% / 3px calc(100% - 24px) no-repeat, linear-gradient(#ba8a3e 0 0) 50% / calc(100% - 5px) calc(100% - 5px) no-repeat, #120c0c;
+	--rivet: repeating-linear-gradient(#2a170c 0 3px, #8a6128 3px 6px);
+	box-shadow: inset 0 0 0 3px #120c0c, inset 6px 6px 0 #e8be68, inset -6px -6px 0 #684a1e, inset 0 -12px 0 #9e7030; }
+.btn { --edge: -15px; }
+.btn:hover { transform: translateY(-3px); filter: brightness(1.16); color: #24130a; }
+.btn:active { transform: translateY(3px); filter: brightness(0.92); }
+.btn.dark { color: var(--cream); border: 3px solid #e8be6866; background: #120c0cd9; padding: 0.9rem 1.75rem; }
+.btn.dark:hover { color: #fff3cf; border-color: var(--lamp); background: #3a1d12; }
+.btn[aria-disabled='true'] { filter: saturate(0.35) brightness(0.8); }
+.btn[aria-disabled='true']:hover { transform: none; }
+
+/* -------------------------------------------------- appearing on scroll */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+	[data-rv] { opacity: 0; transform: translateY(24px); transition: opacity 0.5s steps(6) var(--rv, 0ms), transform 0.5s steps(6) var(--rv, 0ms); }
+	[data-rv='left'] { transform: translateX(-28px); }
+	[data-rv='hang'] { transform: rotate(-7deg); transform-origin: 50% -12px; transition: opacity 0.3s steps(3) var(--rv, 0ms), transform 1s cubic-bezier(0.3, 2.4, 0.5, 0.8) var(--rv, 0ms); }
+	[data-rv].seen { opacity: 1; transform: none; }
+}
+
+/* ------------------------------------------------------- Mara's eyelids */
+#lids { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
+#lids > i { position: absolute; left: -2%; right: -2%; height: 51%; background: #05060a; transition: transform 0.42s cubic-bezier(0.6, 0, 0.35, 1); }
+#lids > i:first-child { top: 0; transform: translateY(-102%); }
+#lids > i:nth-child(2) { bottom: 0; transform: translateY(102%); }
+#lids.shut > i, #lids.boot > i { transform: none; }
+#lids.shut > i { transition-duration: 0.2s; }
+#lids.boot > i { transition: none; animation: lid-up 0.5s 4s forwards; }
+#lids.boot > i:nth-child(2) { animation-name: lid-down; }
+@keyframes lid-up { to { transform: translateY(-102%); } }
+@keyframes lid-down { to { transform: translateY(102%); } }
+.waking { position: absolute; inset: 0; display: none; place-content: center; justify-items: center; gap: 1.2rem; }
+/* Only people who really have to wait see the little house light up. */
+.boot .waking { display: grid; animation: lamp-in 0.3s 0.35s both steps(3), lamp-out 0.2s 4s forwards; }
+.waking p { font: 400 1.1rem/1 var(--pixel); color: var(--lamp); }
+.little-house { width: 132px; height: 96px; background: #2a2725; position: relative; box-shadow: 0 -6px 0 #10131a, 0 6px 0 #10131a; }
+.little-house::before { content: ''; position: absolute; left: -12px; right: -12px; top: -36px; height: 36px; background: #1c2a3a; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+.little-house b { position: absolute; width: 18px; height: 21px; background: #2c3442; animation: lamp-lit 0.01s both; }
+.little-house b:nth-child(1) { left: 57px; top: -27px; animation-delay: 0.5s; z-index: 1; height: 15px; }
+.little-house b:nth-child(2) { left: 15px; top: 15px; animation-delay: 0.9s; }
+.little-house b:nth-child(3) { left: 57px; top: 15px; animation-delay: 1.3s; }
+.little-house b:nth-child(4) { right: 15px; top: 15px; animation-delay: 1.8s; }
+.little-house b:nth-child(5) { left: 15px; bottom: 15px; animation-delay: 2.4s; }
+.little-house b:nth-child(6) { right: 15px; bottom: 15px; animation-delay: 3s; }
+@keyframes lamp-lit { to { background: var(--lamp); box-shadow: 0 0 18px #e8be6888; } }
+@keyframes lamp-in { from { opacity: 0; } }
+@keyframes lamp-out { to { opacity: 0; } }
+@media (scripting: none) { #lids { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

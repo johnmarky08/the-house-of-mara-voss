@@ -79,7 +79,8 @@ Tab to see them again.
 
 ## Where things are
 
-Everything is in `game`:
+The website is in `website`; [SETUP.md](website/SETUP.md) says how to put it
+online. Everything else is in `game`:
 
 | Folder | What is in it |
 |---|---|
@@ -125,3 +126,9 @@ in all of them:
 - Carlos James Alanano ([cjalanano-dev](https://github.com/cjalanano-dev))
 
 The door sound is from Kenney's *RPG sounds* (CC0).
+
+## License
+
+The code is under the [MIT License](LICENSE). The story, art and sound are under
+[CC BY-NC 4.0](LICENSE-ASSETS.md): share and change them, credit us, and don't
+sell them.

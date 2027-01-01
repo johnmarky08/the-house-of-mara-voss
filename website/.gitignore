@@ -1,0 +1,5 @@
+node_modules/
+.svelte-kit/
+build/
+# copied from the repository root by tools/copy-guide.mjs
+static/player-guide.pdf
