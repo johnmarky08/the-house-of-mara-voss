@@ -8,7 +8,6 @@
 </script>
 
 <footer>
-	<div class="hedge" aria-hidden="true"></div>
 	<div class="in wrap">
 		<div class="lamp" aria-hidden="true"><Sprite name="s-lamp-post-lit" size={0.8} /><span class="moth"></span><span class="moth two"></span></div>
 		<div class="star stack">
@@ -26,7 +25,6 @@
 
 <style>
 	footer { position: relative; background: linear-gradient(#0a120dd9, #070b09f5), url('../art/s-hedge.webp') 50% 0 / 768px auto; margin-top: clamp(3rem, 8vw, 6rem); }
-	.hedge { position: absolute; inset: -22px 0 auto; height: 24px; background: url('../art/s-hedge.webp') 50% 0 / 768px auto; filter: brightness(0.35); clip-path: polygon(0 40%, 4% 12%, 9% 45%, 15% 8%, 22% 42%, 28% 15%, 35% 48%, 42% 6%, 49% 38%, 55% 12%, 62% 46%, 69% 10%, 76% 44%, 82% 14%, 89% 40%, 95% 8%, 100% 38%, 100% 100%, 0 100%); }
 	.in { display: grid; grid-template-columns: auto 1fr auto; gap: 2rem clamp(1.5rem, 5vw, 4rem); padding-block: 3.5rem 1.75rem; align-items: center; }
 	.lamp { position: relative; align-self: end; margin-bottom: -2rem; }
 	.lamp::before { content: ''; position: absolute; left: 50%; top: 24px; width: 340px; height: 340px; max-width: 86vw; transform: translate(-50%, -50%); background: radial-gradient(#f5d58a55, #f5d58a1a 35%, transparent 68%); animation: breathe 3.4s steps(5) infinite alternate; }
@@ -39,7 +37,7 @@
 	nav { display: grid; gap: 0.1rem; }
 	nav a { font: 400 1rem/1 var(--pixel); color: var(--dim); text-decoration: none; padding: 0.55rem 0; }
 	nav a:hover { color: var(--lamp); }
-	.copy { grid-column: 1 / -1; font-size: 1rem; color: var(--dim); border-top: 3px solid #ffffff14; padding-top: 1.1rem; }
+	.copy { grid-column: 1 / -1; text-align: center; font-size: 1rem; color: var(--dim); border-top: 3px solid #ffffff14; padding-top: 1.1rem; }
 	@media (max-width: 48rem) {
 		.in { grid-template-columns: auto 1fr; gap: 1.5rem; }
 		nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; column-gap: 1.3rem; }
