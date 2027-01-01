@@ -38,14 +38,13 @@ public partial class JarCloseup : Node2D
     private const string JarOpenedFlag = "jar_opened";
     private const string BareAttemptFlag = "jar_attempted_barehanded";
 
-    private static readonly Vector2 JarCenter = new(576, 372);
     private static readonly Vector2 SealCenter = new(576, 236);
     private const float SealRadius = 98f;
     private const int TapsNeeded = 7;
     private const float TapWindowDegrees = 10f;
 
     private Rect2 JarRect => this.Area("Jar", new Rect2(468, 220, 216, 330));
-    private Rect2 TapeRect => this.Area("Tape", new Rect2(526, 292, 100, 44));
+    private Rect2 TapeRect => this.Area("Tape", new Rect2(522, 194, 108, 45));
     private Rect2 KeyRect => this.Area("Key", new Rect2(534, 288, 84, 84));
     private Rect2 LeaveRect => this.Area("Leave", new Rect2(16, 468, 216, 44));
 
@@ -84,10 +83,12 @@ public partial class JarCloseup : Node2D
     private float _targetAngle;
     private float _tapFlash;
     private float _missShake;
-    private int _missCount;
     private float _crackProgress;
     private float _lidLift;
     private bool _lidPopped;
+    private float _tapeOut;
+    private const float TapeInsideY = 300f;
+    private const float RimY = 236f;
     private bool _cursorOwned;
 
     private bool TapeTaken => GameState.Instance?.IsShardRecovered(2) ?? false;
@@ -129,6 +130,7 @@ public partial class JarCloseup : Node2D
         {
             _lidPopped = true;
             _lidLift = 1f;
+            _tapeOut = 1f;
             _state = JarState.Open;
         }
 
@@ -139,13 +141,13 @@ public partial class JarCloseup : Node2D
 
     private void BuildLabels()
     {
-        MakeLabel("The last jar",
+        MakeLabel("The Last Jar",
             new Vector2(492, 22), new Vector2(426, 38), 29,
             new Color(0.96f, 0.9f, 0.76f, 0.97f));
         _helpLabel = MakeLabel(string.Empty,
             new Vector2(196, 565), new Vector2(760, 26), 20,
             new Color(0.9f, 0.86f, 0.76f, 0.94f));
-        _leaveLabel = MakeLabel("Step away from the jars",
+        _leaveLabel = MakeLabel("Leave the Jars",
             LeaveRect.Position, LeaveRect.Size, 20,
             new Color(0.95f, 0.88f, 0.72f, 0.97f));
         UpdateHelp();
@@ -184,11 +186,11 @@ public partial class JarCloseup : Node2D
             return;
         _helpLabel.Text = _state switch
         {
-            JarState.Sealed when _hasHairpin => $"Tap as the hairpin crosses the red give in the seal.  ·  {_tapsLanded} of {TapsNeeded} true",
-            JarState.Sealed => "The seal is twelve years stubborn. Fingernails are what she has. Click the jar to try.",
-            JarState.Open when !TapeTaken => "Something folded sleeps on top. Take it gently.",
-            JarState.Open when !KeyTaken => "Under where the tape lay, something cold catches the light.",
-            JarState.Open => "Empty glass, honestly empty.",
+            JarState.Sealed when _hasHairpin => $"Click when the hairpin crosses the red part.  ·  {_tapsLanded} of {TapsNeeded}",
+            JarState.Sealed => "The jar is sealed tight. Click it to try to open it.",
+            JarState.Open when !TapeTaken => "There is a name tape on top. Click it.",
+            JarState.Open when !KeyTaken => "There is something else in the jar. Click it.",
+            JarState.Open => "The jar is empty.",
             _ => string.Empty,
         };
     }
@@ -206,38 +208,38 @@ public partial class JarCloseup : Node2D
             if (_state == JarState.Open)
             {
                 if (!TapeTaken)
-                    await Say("The jar stands open where I left it. Patient as everything in this room.");
+                    await Say("The jar is still open.");
                 else if (!KeyTaken)
-                    await Say("The open jar. Still keeping its second secret at the bottom.");
+                    await Say("The jar is open. There's still something in there.");
                 else
-                    await Say("Empty glass. What it was keeping, I am keeping now.");
+                    await Say("The jar is empty. I have everything now.");
                 return;
             }
 
             _state = JarState.Sealed;
             if (_hasHairpin)
             {
-                await Say("The last jar. Its seal has had twelve years to become one with the glass. But I watched Mum do this a hundred times — hairpin under the rubber, worked round and round, tapped true every time it crossed where the rubber gives. Seven of those, usually. She counted under her breath.");
+                await Say("The last jar. It hasn't been opened in twelve years. Mum used a hairpin for this. She pushed it around the seal, a little at a time. About seven times, and it popped open.");
                 if (!StillHere())
                     return;
-                await Say("Wait — under the folded paper. Is that—? Something round. Metal. A ring, sitting in the dark beneath the tape like it was put there to be found second. All right. Whatever you are, you're why this jar stayed sealed.");
+                await Say("Wait, there's something under the tape. Something round, made of metal. I need to get this open.");
                 if (!StillHere())
                     return;
                 // Physically out of the bag before anything starts:
                 // her line, then the pin travelling up to the seal.
                 AudioManager.Play(Sfx.PhotoPickup, -12f, 0.9f);
-                await Say("Right. Out of the bag, then — quietly does it. Show me again how this goes, Mum.");
+                await Say("Okay, I have the hairpin. Show me how it's done, Mum.");
             }
             else if (gs?.HasFlag(BareAttemptFlag) == true)
             {
-                await Say("The crack is still there, exactly where my impatience left it. Glass remembers being forced. So do I, now.");
+                await Say("I cracked the glass last time. I have to be more careful.");
             }
             else
             {
-                await Say("The last jar. Whichever of Ida's spiders this one held, the seal has had twelve years to become one with the glass.");
+                await Say("The last jar. It hasn't been opened in twelve years.");
                 if (!StillHere())
                     return;
-                await Say("Wait — under the folded paper. Is that—? Something round. Metal. A ring, sitting in the dark beneath the tape like it was put there to be found second. All right, jar. Let's see how stubborn twelve years made you.");
+                await Say("Wait, there's something under the tape. Something round, made of metal. I need to get this open.");
             }
             if (!StillHere())
                 return;
@@ -273,7 +275,7 @@ public partial class JarCloseup : Node2D
         // Out of the bag first — visibly. The pin travels up to the
         // seal before the counting starts.
         _pinIntro = 0f;
-        GameState.Instance?.Toast("Out of the bag: Mum's hairpin.");
+        GameState.Instance?.Toast("Mara takes out Mum's hairpin.");
         _tapsLanded = 0;
         _needleAngle = -Mathf.Pi / 2f;
         // Counter-clockwise first, the way she started every jar.
@@ -331,7 +333,9 @@ public partial class JarCloseup : Node2D
 
     private void MissTap()
     {
-        _missCount++;
+        // Past the red part already, or not there yet? That depends on which
+        // way the pin is travelling.
+        float ahead = Mathf.Wrap((_targetAngle - _needleAngle) * Mathf.Sign(_needleSpeed), -Mathf.Pi, Mathf.Pi);
         _missShake = 0.35f;
         AudioManager.Play(Sfx.LockRattle, -8f, 0.75f);
         AudioManager.Play(Sfx.Denied, -13f, 0.9f);
@@ -341,13 +345,9 @@ public partial class JarCloseup : Node2D
         _needleSpeed = -SpeedForTap(0);
         NewTarget();
 
-        string[] lines =
-        [
-            "Slipped. The seal takes its whole patience back. From the top.",
-            "Missed the give. Slow is smooth. Again.",
-            "Too eager. Mum never hurried a jar in her life.",
-        ];
-        GameState.Instance?.Toast(lines[Mathf.Min(_missCount - 1, lines.Length - 1)]);
+        GameState.Instance?.Toast(ahead > 0f
+            ? "Too early! Start again from the first one."
+            : "Too late! Start again from the first one.");
         UpdateHelp();
         QueueRedraw();
     }
@@ -398,7 +398,7 @@ public partial class JarCloseup : Node2D
                 break;
 
             case JarState.Open:
-                if (!TapeTaken && TapeRect.HasPoint(pos))
+                if (!TapeTaken && _tapeOut >= 1f && TapeRect.HasPoint(pos))
                 {
                     GetViewport().SetInputAsHandled();
                     _ = TakeTapeAsync();
@@ -424,6 +424,14 @@ public partial class JarCloseup : Node2D
 
         if (_lidPopped && _lidLift < 1f)
             _lidLift = Mathf.MoveToward(_lidLift, 1f, dt / 0.5f);
+        else if (_lidPopped && _tapeOut < 1f)
+        {
+            // The tape was folded tight in there. With the lid gone it
+            // slides up and out, and comes to rest across the opening.
+            if (_tapeOut == 0f)
+                AudioManager.Play(Sfx.PageTurn, -8f, 0.9f);
+            _tapeOut = Mathf.MoveToward(_tapeOut, 1f, dt / 1.1f);
+        }
 
         if (_pinIntro < 1f)
             _pinIntro = Mathf.MoveToward(_pinIntro, 1f, dt / 2.1f);
@@ -451,7 +459,7 @@ public partial class JarCloseup : Node2D
             bool firstAttempt = gs?.HasFlag(BareAttemptFlag) != true;
 
             AudioManager.Play(Sfx.LockRattle, -8f, 0.8f);
-            await Say("All right. Fingernails, then. It's only a seal. It's only—");
+            await Say("Okay. I'll try to open it with my hands.");
 
             if (firstAttempt)
             {
@@ -465,13 +473,13 @@ public partial class JarCloseup : Node2D
                 gs?.SetFlag(BareAttemptFlag, save: false);
             }
 
-            await Say("Okay. Okay — stop. Stop. Not like this. One more pull like that and I'll break it, and whatever she kept in it. Glass doesn't forgive being forced. It just keeps the shape of it forever.");
+            await Say("Stop, stop. The glass is cracking. If I pull any harder, I'll break it.");
             if (!StillHere())
                 return;
-            await Say("Maybe I need something to open this. Something thin. ...I remember back then, when Mom opened this with just a hairpin. Worried it round the seal, patient as anything, until the lid just — sighed. Never forced. Not once.");
+            await Say("I need something thin. Mum used to open jars like this with a hairpin.");
             if (!StillHere())
                 return;
-            await Say("A hairpin, then. There's one where there's always been one — the little drawer in my old nightstand. Where I woke up. Everything useful in this house is back the way I came.");
+            await Say("There was always a hairpin in the drawer beside my old bed. That's the room where I woke up. I'll go back and get it.");
             if (!StillHere())
                 return;
 
@@ -505,10 +513,10 @@ public partial class JarCloseup : Node2D
             UpdateHelp();
             QueueRedraw();
 
-            await WaitSeconds(0.55f);
+            await WaitSeconds(1.75f);
             if (!StillHere())
                 return;
-            await Say("There. The sigh. Twelve years of seal, undone by a hairpin and not hurrying. She made it look like nothing. It was never nothing. It was the whole technique: don't break what you're opening.");
+            await Say("It's open! Just like Mum used to do it. And something is sliding out.");
             if (!StillHere())
                 return;
             GameState.Instance?.SaveGame("jar opened");
@@ -538,27 +546,27 @@ public partial class JarCloseup : Node2D
 
             if (firstFragment)
             {
-                await Say("At the bottom of the last jar is a folded square of name tape. IDA, in careful block letters. The one label Mara could never throw away.");
+                await Say("It's a name tape. It says IDA. It was on her clothes, so they wouldn't get lost at school.");
                 if (!StillHere())
                     return;
-                await Say("Ida named the spiders so she could say them aloud without flinching. Mara used to repeat the names after her, in the order Ida gave them, until fear sounded smaller than the voice holding it.");
+                await Say("Ida gave her spiders names so she wouldn't be scared of them. She made me say the names with her, one after another.");
                 if (!StillHere())
                     return;
-                await Say("The first one she ever brought home, she held out at arm's length for Mara to meet. \"His name is Gerald, and he's scared of you.\"");
+                await Say("I remember the first one. She held it right up to my face and said, \"His name is Gerald, and he's scared of you.\"");
                 if (!StillHere())
                     return;
-                await Say("That is the first new way this memory gives back: Echo — her sister's old courage, turned into listening. From here, remembering has verbs.");
+                await Say("I can almost hear her voice, every word in the right order. Echo. That's what I'll call it.");
                 if (!StillHere())
                     return;
             }
 
-            await Say("She kept everything. That's what love does when it doesn't know what else to do — it keeps everything exactly where it was and calls it waiting.");
+            await Say("I kept everything of hers. I didn't know what else to do.");
             if (!StillHere())
                 return;
-            await Say("The jars, the bag, the drawings on the wall. She kept the spiders. She kept the names.");
+            await Say("Her jars. Her bag. Her drawings on the wall. I even kept the names.");
             if (!StillHere())
                 return;
-            await Say("She kept a note she meant to give someone. Everything in here was preserved, and preservation is not the same as keeping someone. But the heart does what it can.");
+            await Say("Nothing in this room has changed since she left. But keeping her things isn't the same as keeping her.");
         }
         finally
         {
@@ -580,13 +588,13 @@ public partial class JarCloseup : Node2D
                 return;
 
             AudioManager.Play(Sfx.KeyType, -10f, 1.05f);
-            await Say("Under the folded tape, something cold moves against the glass. A key. Its bow is a perfect circle — no beginning, no end, preserved with everything else she couldn't let go.");
+            await Say("There's a key at the bottom. The top is just a plain circle.");
             if (!StillHere())
                 return;
 
             gs.SetFlag(CircleKeyFlag, save: false);
             gs.UnlockClue("hall_key_circle");
-            gs.Toast("Circle key — kept in Mara's bag (B).");
+            gs.Toast("You got the Circle Key. It is in your bag (B).");
             gs.SaveGame("circle key taken");
             UpdateHelp();
         }
@@ -629,9 +637,16 @@ public partial class JarCloseup : Node2D
     {
         Vector2 pos = GetGlobalMousePosition();
         bool over = InputFree() && (LeaveRect.HasPoint(pos) ||
-            (_state == JarState.Open && !TapeTaken && TapeRect.HasPoint(pos)) ||
+            (_state == JarState.Open && !TapeTaken && _tapeOut >= 1f && TapeRect.HasPoint(pos)) ||
             (_state == JarState.Open && TapeTaken && !KeyTaken && KeyRect.HasPoint(pos)) ||
             (_state == JarState.Sealed && JarRect.Grow(70f).HasPoint(pos)));
+        if (InputFree() && _state == JarState.Open && !TapeTaken && _tapeOut >= 1f && TapeRect.HasPoint(pos))
+            HoverFrame.Show(this, TapeRect.Grow(4f), "Name Tape");
+        else if (InputFree() && _state == JarState.Open && TapeTaken && !KeyTaken && KeyRect.HasPoint(pos))
+            HoverFrame.Show(this, KeyRect, "Key");
+        else
+            HoverFrame.Hide(this);
+
         if (over && !_cursorOwned)
         {
             CursorHelper.BeginHover(this, PointerCursorPath);
@@ -655,7 +670,7 @@ public partial class JarCloseup : Node2D
 
     private async Task Say(string line)
     {
-        await Dialogue.ShowText(this, line, 6f, 576f, 324f, fontSize: 23);
+        await Dialogue.ShowText(this, line, 6f, fontSize: 23);
     }
 
     private async Task WaitSeconds(float seconds)
@@ -780,21 +795,7 @@ public partial class JarCloseup : Node2D
                 DrawTextureRect(_circleKeyTexture, new Rect2(590, 300, 60, 60), false,
                     new Color(0.82f, 0.8f, 0.74f, 0.92f));
             }
-            // The folded name tape, pale on top of the dark.
-            var tape = TapeRect;
-            DrawRect(tape, new Color(0.9f, 0.85f, 0.7f, 0.98f), true);
-            DrawRect(tape, new Color(0.45f, 0.38f, 0.26f, 0.95f), false, 2f);
-            DrawRect(new Rect2(tape.Position + new Vector2(8, 8), new Vector2(34, 5)),
-                new Color(0.3f, 0.26f, 0.2f, 0.85f), true);
-            DrawRect(new Rect2(tape.Position + new Vector2(8, 20), new Vector2(52, 5)),
-                new Color(0.3f, 0.26f, 0.2f, 0.6f), true);
-            DrawRect(new Rect2(tape.Position + new Vector2(8, 32), new Vector2(26, 5)),
-                new Color(0.3f, 0.26f, 0.2f, 0.6f), true);
-            if (_font != null)
-            {
-                DrawString(_font, tape.Position + new Vector2(58, 26), "IDA",
-                    HorizontalAlignment.Left, -1, 20, new Color(0.25f, 0.2f, 0.16f));
-            }
+            DrawNameTape();
         }
         else if (!KeyTaken && _circleKeyTexture != null)
         {
@@ -805,6 +806,29 @@ public partial class JarCloseup : Node2D
                 new Color(1f, 0.85f, 0.5f, pulse * 0.6f), 2f, true);
             DrawTextureRect(_circleKeyTexture, KeyRect, false);
         }
+    }
+
+    private readonly Texture2D _tapeTexture = GD.Load<Texture2D>("res://assets/images/closeups/name_tape.png");
+
+    private void DrawNameTape()
+    {
+        Rect2 rest = TapeRect;
+        float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp(_tapeOut / 0.7f, 0f, 1f));
+        float settle = Mathf.SmoothStep(0f, 1f, Mathf.Clamp((_tapeOut - 0.7f) / 0.3f, 0f, 1f));
+        float y = Mathf.Lerp(Mathf.Lerp(TapeInsideY, rest.Position.Y - 46f, up), rest.Position.Y, settle);
+        Vector2 texel = _tapeTexture.GetSize() / rest.Size;
+
+        // Above the rim it is out in the air; below, it is behind glass.
+        float outside = settle > 0f ? rest.Size.Y : Mathf.Clamp(RimY - y, 0f, rest.Size.Y);
+        if (outside < rest.Size.Y)
+            DrawTextureRectRegion(_tapeTexture,
+                new Rect2(rest.Position.X, y + outside, rest.Size.X, rest.Size.Y - outside),
+                new Rect2(0f, outside * texel.Y, _tapeTexture.GetWidth(), (rest.Size.Y - outside) * texel.Y),
+                new Color(0.62f, 0.82f, 0.74f, 0.8f));
+        if (outside > 0f)
+            DrawTextureRectRegion(_tapeTexture,
+                new Rect2(rest.Position.X, y, rest.Size.X, outside),
+                new Rect2(0f, 0f, _tapeTexture.GetWidth(), outside * texel.Y));
     }
 
     /// <summary>She has her bag at her hip the whole evening; for the

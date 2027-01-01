@@ -81,11 +81,16 @@ public partial class LittleDoorKeyPickup : Node2D
             _sprite.Modulate = new Color(pulse, pulse, pulse);
         }
 
-        bool hovering = !Dialogue.IsInputBlocked && !Dialogue.IsShowing &&
+        bool hovering = GameState.Instance?.TooDarkToSee != true && !Dialogue.IsInputBlocked && !Dialogue.IsShowing &&
             ContainsGlobalPoint(GetGlobalMousePosition());
+        if (hovering)
+            HoverFrame.Show(this, new Rect2(GlobalPosition - Vector2.One * 40f, Vector2.One * 80f), "Little Key");
+        else
+            HoverFrame.Hide(this);
+
         if (hovering && !_hovering)
         {
-            CursorHelper.BeginHover(this, PointerCursorPath, 32, 32);
+            CursorHelper.BeginHover(this, PointerCursorPath);
             _hovering = true;
             AudioManager.Play(Sfx.UiHover, -12f);
         }

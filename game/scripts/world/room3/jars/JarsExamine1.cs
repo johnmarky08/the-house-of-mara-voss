@@ -30,12 +30,14 @@ public partial class JarsExamine1 : ExamineHandler
         if (!clicked && !useKey)
             return;
 
-        Vector2 globalMouse = GetGlobalMousePosition();
-        Vector2 localMouse = ToLocal(globalMouse);
-        Vector2I cell = LocalToMap(localMouse);
-
-        if (GetCellSourceId(cell) == -1)
+        if (UnderMouse() != this)
             return;
+
+        if (GameState.Instance?.BlockedByDark() == true)
+        {
+            GetTree().Root.SetInputAsHandled();
+            return;
+        }
 
         var gs = GameState.Instance;
         if (gs?.IsRoomSealed("Room3") == true &&
@@ -51,8 +53,8 @@ public partial class JarsExamine1 : ExamineHandler
             AudioManager.Play(Sfx.Denied, -8f);
             GetTree().Root.SetInputAsHandled();
             await Dialogue.ShowText(this,
-                "The jars can wait. Everything in this room was kept for a reason.",
-                3.5f, GetGlobalPosition().X, GetGlobalPosition().Y, fontSize: 24);
+                "I'll open the jars later. First I want to look at the rest of the room.",
+                3.5f, fontSize: 24);
             return;
         }
 

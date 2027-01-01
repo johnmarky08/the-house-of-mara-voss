@@ -5,6 +5,7 @@
 [ext_resource type="FontFile" uid="uid://03rc7jgbslnc" path="res://assets/fonts/CormorantGaramond-VariableFont_wght.ttf" id="2_5nq8d"]
 [ext_resource type="Script" uid="uid://dgesbhyqktr2w" path="res://scripts/ui/InfoModal.cs" id="2_infomodal"]
 [ext_resource type="Texture2D" uid="uid://cdgyewk63gkc7" path="res://assets/images/ui/main_menu_words.png" id="3_9fkkv"]
+[ext_resource type="Texture2D" path="res://assets/images/ui/title_words_menu.png" id="title_words"]
 
 [sub_resource type="StyleBoxLine" id="StyleBoxLine_1g8jr"]
 color = Color(0, 0, 0, 0)
@@ -65,6 +66,14 @@ region = Rect2(0, 216, 69, 36)
 atlas = ExtResource("3_9fkkv")
 region = Rect2(240, 216, 117, 36)
 
+[sub_resource type="AtlasTexture" id="LoadButton_rest"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(0, 252, 159, 36)
+
+[sub_resource type="AtlasTexture" id="LoadButton_hover"]
+atlas = ExtResource("3_9fkkv")
+region = Rect2(240, 252, 207, 36)
+
 [sub_resource type="Gradient" id="Gradient_shade"]
 offsets = PackedFloat32Array(0, 0.55, 1)
 colors = PackedColorArray(0.03, 0.03, 0.05, 0.86, 0.03, 0.03, 0.05, 0.6, 0.03, 0.03, 0.05, 0)
@@ -85,33 +94,33 @@ ContinueButtonPath = NodePath("SubViewportContainer/SubViewport/Center/MarginCon
 FullStoryButtonPath = NodePath("SubViewportContainer/SubViewport/Center/MarginContainer/VBox/FullStoryButton")
 AboutButtonPath = NodePath("SubViewportContainer/SubViewport/Center/MarginContainer/VBox/AboutButton")
 QuitButtonPath = NodePath("SubViewportContainer/SubViewport/Center/MarginContainer/VBox/QuitButton")
-AboutBody = "The game
+AboutBody = "The Game
 
-Mara Voss is back in the house she grew up in. Something about it is wrong, and it changes when she looks at it properly.
+Mara Voss is back in the house she grew up in. Something about it is wrong.
 
-This is a quiet psychological mystery. You walk through its rooms, look closely at what is there, solve what is locked, and put one day back in order.
+This is a quiet mystery. You walk through the rooms, look closely at things, open locks, and find out what happened on one day.
 
-There are no monsters and no jump scares. The only thing to be afraid of is not being sure.
+There are no monsters and no jump scares.
 
-How it plays
+How to Play
 
-Look at everything. A second look at the same thing is not always the same as the first.
+Click on things to look at them. When you have seen everything in a room, you can open its lock.
 
-Clarity shows one thing as it truly is. You only have a little, so choose what is worth it.
+Look at things more than once. Mara often sees the truth the second or third time.
 
-Carelessness costs. The more roughly you treat a room, the less steady it becomes.
+Be careful. Clicking on nothing makes Mara's memory drop. If it runs out, you can retry, but every retry takes her further back.
 
-New ways of remembering come to Mara as she goes. Each one opens something the others cannot.
+Mara learns four powers on the way. The game tells you when to use them.
 
-What you choose, and what you lose on the way, decides how the night ends. There are five endings.
+What you do in the hedge maze and in the last room decides the ending. There are five endings.
 
-The idea behind it
+The Idea
 
 “We don’t see things as they are. We see them as we remember them.”
 
-A note before you play
+A Note Before You Play
 
-The game deals with grief, guilt and the loss of a family member.
+This game is about grief, guilt, and losing someone in your family.
 
 Game by:
 Carlos James Alanano
@@ -181,16 +190,16 @@ layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Title" type="Label" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=201665591]
+[node name="Title" type="TextureRect" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=201665591]
+texture_filter = 1
 layout_mode = 2
-theme_override_fonts/font = ExtResource("2_5nq8d")
-theme_override_font_sizes/font_size = 42
-text = "THE HOUSE OF MARA VOSS"
-horizontal_alignment = 1
+size_flags_horizontal = 0
+mouse_filter = 2
+texture = ExtResource("title_words")
 
 [node name="HSeparator" type="HSeparator" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=186054672]
 layout_mode = 2
-theme_override_constants/separation = 40
+theme_override_constants/separation = 22
 theme_override_styles/separator = SubResource("StyleBoxLine_1g8jr")
 
 [node name="ContinueButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=987654321]
@@ -208,6 +217,14 @@ size_flags_horizontal = 0
 texture_normal = SubResource("StartButton_rest")
 texture_pressed = SubResource("StartButton_hover")
 texture_hover = SubResource("StartButton_hover")
+
+[node name="LoadButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox"]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 0
+texture_normal = SubResource("LoadButton_rest")
+texture_pressed = SubResource("LoadButton_hover")
+texture_hover = SubResource("LoadButton_hover")
 
 [node name="FullStoryButton" type="TextureButton" parent="SubViewportContainer/SubViewport/Center/MarginContainer/VBox" unique_id=1085748213]
 texture_filter = 1

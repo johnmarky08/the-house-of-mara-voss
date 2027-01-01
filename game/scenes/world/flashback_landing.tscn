@@ -20,7 +20,7 @@ position = Vector2(330, 462)
 script = ExtResource("room_area")
 AreaId = "CarpetRunner"
 Size = Vector2(480, 158)
-DisplayName = "Carpet Runner"
+DisplayName = "The Carpet"
 
 [node name="LastPhotograph" type="Node2D" parent="Areas"]
 position = Vector2(14, 44)
@@ -34,11 +34,11 @@ position = Vector2(692, 112)
 script = ExtResource("room_area")
 AreaId = "WallLight"
 Size = Vector2(84, 72)
-DisplayName = "Wall Light"
+DisplayName = "The Wall Light"
 
 [node name="HallEnd" type="Node2D" parent="Areas"]
 position = Vector2(428, 132)
 script = ExtResource("room_area")
 AreaId = "HallEnd"
 Size = Vector2(236, 254)
-DisplayName = "The Far End of the Hall"
+DisplayName = "The End of the Hall"

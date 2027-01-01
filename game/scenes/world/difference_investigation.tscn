@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cmaradiffscn"]
 
 [ext_resource type="Script" uid="uid://cmaradiff001" path="res://scripts/world/room2/Puzzle/DifferenceInvestigation.cs" id="1"]
-[ext_resource type="Texture2D" uid="uid://djgsbqdnqdygg" path="res://assets/images/rooms/sitting_room_remembered.png" id="bg_picture"]
+[ext_resource type="Texture2D" path="res://assets/images/rooms/sitting_room_crumbling.png" id="bg_picture"]
 [ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
 
 [node name="DifferenceInvestigation" type="Node2D"]

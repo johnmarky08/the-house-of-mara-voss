@@ -36,7 +36,7 @@ public partial class BridgeRepair : Node2D
 
     private const int PlankCount = 7;
     private const int FirstBrokenPlank = 2; // planks 2,3,4 are down
-    private const int StrikesPerNail = 2;
+    private const int StrikesPerNail = 1;
     private const float DeckTop = 452f;
     private const float DeckBottom = 486f;
     private const float SpanLeft = 121f;
@@ -56,10 +56,10 @@ public partial class BridgeRepair : Node2D
 
     private static readonly string[] FallLines =
     [
-        "—! The plank tips— the rail— got it. Got it. Heart, behave.",
-        "The whole span argues. Down there is October water and I am NOT— just— breathe.",
-        "Again. Slower. He'd say: let the hammer fall, Mara. Don't throw it.",
-        "My hands are shaking worse than the bridge. Which is saying something.",
+        "Whoa! The board moved! I'm okay. I caught the rail.",
+        "The whole bridge is shaking. Don't look down. Just breathe.",
+        "Slower. Wait for the right moment, Mara.",
+        "My hands are shaking. Slow down.",
     ];
 
     private Texture2D _background;
@@ -120,12 +120,19 @@ public partial class BridgeRepair : Node2D
             : new Vector2(cx + 36f, DeckTop + 23f);
     }
 
-    private float Glint(int nail)
+    // The timing bar: a marker runs from end to end, and the middle is green.
+    private const float GreenZone = 0.3f;
+
+    /// <summary>Where the marker is, -1 at the left end, 1 at the right.</summary>
+    private float Marker(int nail)
     {
-        float freq = 0.85f + 0.13f * NailsDone;
+        float freq = 0.38f + 0.035f * NailsDone;
         double seconds = Time.GetTicksMsec() / 1000.0;
-        return 0.5f + 0.5f * (float)Math.Sin(2.0 * Math.PI * freq * seconds + nail * 1.7);
+        return (float)Math.Sin(2.0 * Math.PI * freq * seconds + nail * 1.7);
     }
+
+    /// <summary>How good a hit would be now: 1 in the middle of the green.</summary>
+    private float Glint(int nail) => 1f - 0.18f * Mathf.Abs(Marker(nail)) / GreenZone;
 
     private Texture2D _plankTexture;
     private Texture2D _plankBrokenTexture;
@@ -153,14 +160,14 @@ public partial class BridgeRepair : Node2D
 
     private void BuildLabels()
     {
-        _titleLabel = MakeLabel("The bridge, on the empty road",
+        _titleLabel = MakeLabel("The Broken Bridge",
             new Vector2(492, 22), new Vector2(426, 38), 29,
             new Color(0.96f, 0.9f, 0.76f, 0.97f));
         _helpLabel = MakeLabel(string.Empty,
             new Vector2(196, 565), new Vector2(760, 26), 20,
             new Color(0.9f, 0.86f, 0.76f, 0.94f));
         _leaveLabel = MakeLabel(
-            BridgeFixed ? "Cross the bridge" : "Back to the garden",
+            BridgeFixed ? "Cross the Bridge" : "Back to the Garden",
             LeaveRect.Position, LeaveRect.Size, 20,
             new Color(0.95f, 0.88f, 0.72f, 0.97f));
         UpdateHelp();
@@ -199,9 +206,9 @@ public partial class BridgeRepair : Node2D
             return;
         _helpLabel.Text = _state switch
         {
-            BridgeState.NoTools => "Bare hands won't mend this. Somewhere below the house, her father's tools are waiting.",
-            BridgeState.Hammering => $"Strike as the glint crosses the gold — two true strikes a nail.  ·  {NailsDone} of 6 nails home",
-            BridgeState.Crossable => "It holds. Click the far side to cross.",
+            BridgeState.NoTools => "You can't fix this with bare hands. Dad's hammer is in the basement.",
+            BridgeState.Hammering => $"Click When the Marker Is in the Green  ·  Nails: {NailsDone} of 6  ·  Slips: {_falls} of 3",
+            BridgeState.Crossable => "The bridge is fixed. Click to cross it.",
             _ => string.Empty,
         };
     }
@@ -218,33 +225,32 @@ public partial class BridgeRepair : Node2D
             if (BridgeFixed)
             {
                 _state = BridgeState.Crossable;
-                await Say("The bridge. Nailed true, holding quiet. It is only a bridge now. That's allowed to be enough.");
+                await Say("The bridge is fixed. It's just a bridge now.");
                 return;
             }
 
-            await Say("The road goes down to the water here. It always did. Stones. A wooden span. A railing—");
+            await Say("The road ends at the water. Here's the bridge. And the railing...");
             if (!StillHere())
                 return;
-            await Say("Stop. Breathe. I know where I am. I have always known where I am; that's rather the problem.");
+            await Say("Stop. Breathe. I know this place. This is where it happened.");
             if (!StillHere())
                 return;
-            await Say("It's broken. Planks gone to kindling, one hanging by its nails. In this memory it's broken the way it broke— no. The way it broke her. The way it broke everything after.");
+            await Say("It's broken, just like it was that day. She was crossing it, and the railing broke.");
             if (!StillHere())
                 return;
 
             if (!_hasTools)
             {
                 _state = BridgeState.NoTools;
-                await Say("I am not crossing that on wishes. Dad mended every crossing in this parish twice over. His tools are below the house, in his little cabinet — the iron key's lock. That's where mending lives.");
+                await Say("I can't cross that. I need Dad's hammer. He kept it in the basement, in his tool cabinet.");
                 if (!StillHere())
                     return;
-                GameState.Instance?.Toast("Something of her father's could mend this: his tool cabinet, under the house. Step Back to the garden when ready.");
                 UpdateHelp();
                 return;
             }
 
             _state = BridgeState.Hammering;
-            await Say("Hammer. Nails. Her father's hands, borrowed. …Okay. One plank at a time. I am not thinking about the water. I am thinking about nails.");
+            await Say("I have Dad's hammer and the nails. Six nails, one at a time. Don't think about the water. Just think about the nails.");
             if (!StillHere())
                 return;
             UpdateHelp();
@@ -310,13 +316,14 @@ public partial class BridgeRepair : Node2D
             return;
 
         Vector2 target = NailPosition(nail);
-        if (pos.DistanceTo(target) > 48f)
+        _swing = 1f;
+        if (pos.DistanceTo(target) > 100f)
         {
             AudioManager.Play(Sfx.HammerHit, -16f, 0.6f);
             if (!_hintedAim)
             {
                 _hintedAim = true;
-                GameState.Instance?.Toast("Wood, not nail. The next nail is the one glinting inside the gold ring.");
+                GameState.Instance?.Toast("You hit the wood. Click on the nail with the yellow arrow above it.");
             }
             return;
         }
@@ -378,6 +385,7 @@ public partial class BridgeRepair : Node2D
                 Dialogue.EndInputBlock(this);
             }
             GameState.Instance?.AddCorruption(2);
+            UpdateHelp();
         }
         finally
         {
@@ -398,7 +406,7 @@ public partial class BridgeRepair : Node2D
         {
             AudioManager.Play(Sfx.HammerGlance, -5f);
             AudioManager.Play(Sfx.BridgeCreak, -3f, 0.75f);
-            await Say("The plank goes— the whole world tips— the rail isn't—");
+            await Say("The board is slipping! I'm falling! The railing...");
             if (!StillHere())
                 return;
 
@@ -409,7 +417,7 @@ public partial class BridgeRepair : Node2D
 
             AudioManager.Play(Sfx.TruthWaterSplash, -3f);
             AudioManager.Play(Sfx.ScreenCrack1, -4f, 0.85f);
-            await Say("Cold. October cold, all the way down. And the memory—");
+            await Say("It's so cold. I can't...");
             if (!StillHere())
                 return;
 
@@ -433,7 +441,7 @@ public partial class BridgeRepair : Node2D
         try
         {
             AudioManager.Play(Sfx.BridgeCreak, -10f, 0.8f);
-            await Say("No. Not on that. Not on a plank hanging by one nail and twelve years of weather. Tools first. Like he taught every fence in Eldfin.");
+            await Say("No. It would break under me. I need Dad's hammer first.");
         }
         finally
         {
@@ -453,17 +461,16 @@ public partial class BridgeRepair : Node2D
             AudioManager.Play(Sfx.BridgeCreak, -9f, 1.15f);
             AudioManager.Play(Sfx.PuzzleSolve, -9f, 0.95f);
             var gs = GameState.Instance;
-            gs?.NotifyPuzzleSolved();
             gs?.SetFlag(FixedFlag, save: false);
             gs?.SaveGame("bridge mended");
             if (_leaveLabel != null)
-                _leaveLabel.Text = "Cross the bridge";
+                _leaveLabel.Text = "Cross the Bridge";
             QueueRedraw();
 
-            await Say("Last nail. …It holds. It just— holds. Like it was only ever a bridge.");
+            await Say("That's the last nail. It holds. It's just a bridge now.");
             if (!StillHere())
                 return;
-            await Say("I can't mend the other one. The real one. Nobody can mend a railing twelve years after. But this one, in here, will carry me. That's— that's allowed to matter.");
+            await Say("I can't fix the real one. It's too late for that. But I fixed this one. That still matters.");
             if (!StillHere())
                 return;
             _state = BridgeState.Crossable;
@@ -556,7 +563,7 @@ public partial class BridgeRepair : Node2D
             await WaitSeconds(1.1f);
             if (!StillHere())
                 return;
-            await Say("Across. It holds under me. It holds—");
+            await Say("I'm walking on it, and it's holding.");
             if (!StillHere())
                 return;
 
@@ -564,7 +571,7 @@ public partial class BridgeRepair : Node2D
             await WaitSeconds(1.4f);
             if (!StillHere())
                 return;
-            await Say("The sky. Look at the sky. It's going dark too fast — like someone is taking the light down hand over hand.");
+            await Say("Look at the sky. It's getting dark so fast.");
             if (!StillHere())
                 return;
 
@@ -573,14 +580,14 @@ public partial class BridgeRepair : Node2D
             await WaitSeconds(1.3f);
             if (!StillHere())
                 return;
-            await Say("My head— okay. Okay. Too many rooms. Too much remembering all at once. Everything is tilting.");
+            await Say("My head... I feel dizzy. Everything is spinning.");
             if (!StillHere())
                 return;
 
             await WaitSeconds(1.6f);
             if (!StillHere())
                 return;
-            await Say("Just— sit down before I fall down. One second. Only until the ground remembers which way is—");
+            await Say("I'll just sit down for a second. Just for one second...");
             if (!StillHere())
                 return;
 
@@ -626,23 +633,30 @@ public partial class BridgeRepair : Node2D
             _plunge = Mathf.MoveToward(_plunge, 1f, (float)delta / 0.85f);
         if (_nightfallActive)
             _nightfall = Mathf.MoveToward(_nightfall, 1f, (float)delta / 16f);
+        _swing = Mathf.MoveToward(_swing, 0f, (float)delta / 0.24f);
         UpdateCursor();
         QueueRedraw();
     }
 
+    private float _swing;
+
+    private bool HammerInHand => _state == BridgeState.Hammering && InputFree() &&
+        !LeaveRect.HasPoint(GetGlobalMousePosition()) &&
+        GameUI.Instance?.IsPointOverInteractiveHud(GetGlobalMousePosition()) != true;
+
     private void UpdateCursor()
     {
         Vector2 pos = GetGlobalMousePosition();
-        bool over = InputFree() && (LeaveRect.HasPoint(pos) ||
-            _state == BridgeState.Crossable ||
-            (_state == BridgeState.Hammering && CurrentNail >= 0 &&
-             pos.DistanceTo(NailPosition(CurrentNail)) <= 52f));
-        if (over && !_cursorOwned)
+        // One thing in her hand at a time: while she holds the hammer, the
+        // pointer is put away.
+        bool hammer = HammerInHand;
+        bool over = hammer || InputFree() && (LeaveRect.HasPoint(pos) || _state == BridgeState.Crossable);
+        if (over)
         {
-            CursorHelper.BeginHover(this, PointerCursorPath);
+            CursorHelper.BeginHover(this, hammer ? CursorHelper.Nothing : PointerCursorPath);
             _cursorOwned = true;
         }
-        else if (!over && _cursorOwned)
+        else if (_cursorOwned)
         {
             CursorHelper.EndHover(this);
             _cursorOwned = false;
@@ -660,7 +674,7 @@ public partial class BridgeRepair : Node2D
 
     private async Task Say(string line)
     {
-        await Dialogue.ShowText(this, line, 6f, 576f, 324f, fontSize: 23);
+        await Dialogue.ShowText(this, line, 6f, fontSize: 23);
     }
 
     private async Task WaitSeconds(float seconds)
@@ -698,7 +712,10 @@ public partial class BridgeRepair : Node2D
         DrawRoad();
         DrawBridge();
         if (_state == BridgeState.Hammering)
+        {
+            DrawTimingBar();
             DrawHammer();
+        }
 
         if (lurching)
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
@@ -818,36 +835,59 @@ public partial class BridgeRepair : Node2D
                 continue;
             }
 
-            bool isCurrent = nail == current;
-            float partial = isCurrent && _strikesOnCurrent > 0 ? 0.45f : 0f;
-            float r = 5.5f - 1.6f * partial;
-            DrawCircle(pos, r + 1.5f, new Color(0.05f, 0.045f, 0.04f, 0.85f));
-            DrawCircle(pos, r, new Color(0.78f, 0.77f, 0.72f, 0.98f));
-
-            if (!isCurrent || _state != BridgeState.Hammering)
-                continue;
-
-            // The glint travels; the gold waits. Strike as they cross.
-            float g = Glint(nail);
-            float ringR = 26f - (1f - g) * 12f;
-            DrawArc(pos, 14f, 0f, Mathf.Tau, 32,
-                new Color(1f, 0.84f, 0.45f, 0.75f), 2.5f, true);
-            DrawArc(pos, ringR, 0f, Mathf.Tau, 40,
-                new Color(0.9f, 0.88f, 0.82f, 0.35f + 0.5f * g), 2.5f, true);
-            if (g >= 0.82f)
-                DrawCircle(pos, 3f, new Color(1f, 0.92f, 0.6f, 0.95f));
+            // Not driven yet: it stands up out of the plank.
+            bool isCurrent = nail == current && _state == BridgeState.Hammering;
+            bool ready = isCurrent && Mathf.Abs(Marker(nail)) <= GreenZone;
+            Color steel = ready ? new Color(1f, 0.9f, 0.55f)
+                : isCurrent ? new Color(0.88f, 0.87f, 0.82f) : new Color(0.55f, 0.54f, 0.5f);
+            DrawRect(new Rect2(pos + new Vector2(-3f, -24f), new Vector2(6f, 27f)), new Color(0.05f, 0.045f, 0.04f), true);
+            DrawRect(new Rect2(pos + new Vector2(-1.5f, -24f), new Vector2(3f, 25f)), steel, true);
+            DrawRect(new Rect2(pos + new Vector2(-9f, -30f), new Vector2(18f, 9f)), new Color(0.05f, 0.045f, 0.04f), true);
+            DrawRect(new Rect2(pos + new Vector2(-7.5f, -28.5f), new Vector2(15f, 6f)), steel, true);
         }
+    }
+
+    /// <summary>When to hit, kept well above the nail and the hammer.</summary>
+    private void DrawTimingBar()
+    {
+        int nail = CurrentNail;
+        if (nail < 0)
+            return;
+        Vector2 at = NailPosition(nail);
+        var bar = new Rect2(at.X - 120f, 266f, 240f, 24f);
+        float marker = Marker(nail);
+        bool ready = Mathf.Abs(marker) <= GreenZone;
+        DrawRect(bar.Grow(6f), new Color(0.04f, 0.03f, 0.025f, 0.9f), true);
+        DrawRect(bar.Grow(6f), new Color(0.78f, 0.63f, 0.36f, 0.9f), false, 2f);
+        DrawRect(bar, new Color(0.36f, 0.13f, 0.1f), true);
+        float half = bar.Size.X / 2f * GreenZone;
+        DrawRect(new Rect2(at.X - half, bar.Position.Y, half * 2f, bar.Size.Y),
+            ready ? new Color(0.5f, 0.86f, 0.36f) : new Color(0.24f, 0.5f, 0.2f), true);
+        float x = at.X + marker * (bar.Size.X / 2f - 4f);
+        DrawRect(new Rect2(x - 4f, bar.Position.Y - 6f, 8f, bar.Size.Y + 12f), new Color(0.04f, 0.03f, 0.025f), true);
+        DrawRect(new Rect2(x - 2.5f, bar.Position.Y - 4.5f, 5f, bar.Size.Y + 9f), new Color(1f, 0.96f, 0.82f), true);
+
+        // An arrow from the bar to the nail it is about.
+        float bob = Settings.ReduceMotionOrDefault() ? 0f : Mathf.Sin(Time.GetTicksMsec() / 220f) * 3f;
+        var tip = new Vector2(at.X, at.Y - 44f + bob);
+        Vector2[] arrow = [tip, tip + new Vector2(-9f, -13f), tip + new Vector2(9f, -13f)];
+        DrawColoredPolygon(arrow, new Color(1f, 0.86f, 0.46f));
     }
 
     private void DrawHammer()
     {
         Vector2 mouse = GetGlobalMousePosition();
-        if (!new Rect2(Vector2.Zero, new Vector2(1152, 648)).HasPoint(mouse))
+        if (!HammerInHand && _swing <= 0f)
             return;
 
-        // Her father's hammer, in her hand, its head where she points.
-        Vector2 size = _hammerTexture.GetSize();
-        DrawTextureRect(_hammerTexture, new Rect2(mouse - new Vector2(size.X * 0.45f, 12f), size), false);
+        // Her father's hammer, held from the right and raised, so the nail
+        // stays in view. A click brings the face of it down on the spot.
+        var grip = new Vector2(10f, 100f);
+        Vector2 hand = mouse + new Vector2(88f, -14f);
+        float down = Settings.ReduceMotionOrDefault() ? 0f : Mathf.Sin(_swing * Mathf.Pi);
+        DrawSetTransform(hand, Mathf.DegToRad(Mathf.Lerp(-38f, -92f, down)), Vector2.One);
+        DrawTextureRect(_hammerTexture, new Rect2(-grip, _hammerTexture.GetSize()), false);
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     private void DrawLeaveControl()

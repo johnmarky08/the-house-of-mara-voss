@@ -37,24 +37,24 @@ public partial class SceneManager : Node
 		// hallway. It relents for one small reason: a hairpin sleeping
 		// in a nightstand drawer is allowed to be fetched.
 		["room_1.tscn"] = ("res://scenes/world/bedroom_prologue.tscn", "← Previous Room"),
-		["room_1_puzzle.tscn"] = ("res://scenes/world/room_1.tscn", "← Step Back"),
+		["room_1_puzzle.tscn"] = ("res://scenes/world/room_1.tscn", "← Go Back"),
 		["room_2.tscn"] = ("res://scenes/world/room_1.tscn", "← Previous Room"),
-		["kitchen_cabinet.tscn"] = ("res://scenes/world/room_1.tscn", "← Step Back"),
-		["room_2_puzzle.tscn"] = ("res://scenes/world/room_2.tscn", "← Step Back"),
-		["difference_investigation.tscn"] = ("res://scenes/world/room_2_puzzle.tscn", "← Step Back"),
+		["kitchen_cabinet.tscn"] = ("res://scenes/world/room_1.tscn", "← Go Back"),
+		["room_2_puzzle.tscn"] = ("res://scenes/world/room_2.tscn", "← Go Back"),
+		["difference_investigation.tscn"] = ("res://scenes/world/room_2_puzzle.tscn", "← Go Back"),
 		["room_3.tscn"] = ("res://scenes/world/room_2.tscn", "← Previous Room"),
-		["jar_closeup.tscn"] = ("res://scenes/world/room_3.tscn", "← Step Back"),
+		["jar_closeup.tscn"] = ("res://scenes/world/room_3.tscn", "← Go Back"),
 		["room_4.tscn"] = ("res://scenes/world/room_3.tscn", "← Previous Room"),
-		["Room_4_puzzle.tscn"] = ("res://scenes/world/room_4.tscn", "← Step Back"),
-		["flashback_landing.tscn"] = ("res://scenes/world/room_4.tscn", "← Step Back"),
+		["Room_4_puzzle.tscn"] = ("res://scenes/world/room_4.tscn", "← Go Back"),
+		["flashback_landing.tscn"] = ("res://scenes/world/room_4.tscn", "← Go Back"),
 		["room_5.tscn"] = ("res://scenes/world/room_4.tscn", "← Previous Room"),
-		["apartment_now.tscn"] = ("res://scenes/world/room_5.tscn", "← Step Back"),
-		["vent_crawl.tscn"] = ("res://scenes/world/room_5.tscn", "← Back Out"),
-		["basement.tscn"] = ("res://scenes/world/room_5.tscn", "← Climb Back"),
-		["breaker_box.tscn"] = ("res://scenes/world/basement.tscn", "← Step Back"),
+		["apartment_now.tscn"] = ("res://scenes/world/room_5.tscn", "← Go Back"),
+		["vent_crawl.tscn"] = ("res://scenes/world/room_5.tscn", "← Go Back"),
+		["basement.tscn"] = ("res://scenes/world/room_5.tscn", "← Go Back Up"),
+		["breaker_box.tscn"] = ("res://scenes/world/basement.tscn", "← Go Back"),
 		["room_6.tscn"] = ("res://scenes/world/room_5.tscn", "← Previous Room"),
 		["bridge_repair.tscn"] = ("res://scenes/world/room_6.tscn", "← Back to the Garden"),
-		["room_7.tscn"] = ("res://scenes/world/hedge_maze.tscn", "← Back into the hedge walls"),
+		["room_7.tscn"] = ("res://scenes/world/hedge_maze.tscn", "← Back to the Maze"),
 	};
 
 	/// <summary>Where "step back" leads from <paramref name="scenePath"/>, if anywhere.</summary>
@@ -130,22 +130,22 @@ public partial class SceneManager : Node
 		CurrentScene = null;
 	}
 
-	/// <summary>Neighbouring rooms are walked, not cut: every trip
-	/// along a leg that has a journey scene is made on Mara's own
-	/// feet (hold W; she sets the pace now), forwards and back. The
+	/// <summary>Going on to the next room is walked (hold W). Going back is
+	/// not: the walk only ever shows the way forward, so the way back is a
+	/// few footsteps in the dark between two rooms. The
 	/// seen flags reserve spoken lines for first forward crossings
 	/// and shorten the road. Centralised here so that *how* she leaves — Leave
 	/// button, Step Back, an in-world arrow, a door — no longer
-	/// decides whether the walk happens. The blackout is no
-	/// exception: the flashlight trek is walked too, both ways,
-	/// in the dark (the hallway journeys are in the blackout
-	/// overlay's scope, silhouettes outbound, beam homeward).</summary>
+	/// decides whether the walk happens.</summary>
+	private static bool _walkingBack;
+
 	private static string ApplyFirstDepartureJourney(string scenePath)
 	{
 		var gs = GameState.Instance;
 		if (gs == null)
 			return scenePath;
 
+		_walkingBack = false;
 		string from = FileNameOf(CurrentScenePath);
 		string to = FileNameOf(scenePath);
 
@@ -193,28 +193,10 @@ public partial class SceneManager : Node
 		// through at once, in either direction, blackout included.
 		// An already-unlocked door therefore never replays a walk.
 
-		// And the way back is walked too. Neighbouring rooms borrow
-		// the forward leg's scene with a pending reverse id, so
-		// going back for a forgotten thing has feet in it again.
-		// There are no longer returns anymore — no button carries
-		// her farther than one room, so every road home is a chain
-		// of these walked legs.
-		(string Shell, string Id) back = (from, to) switch
-		{
-			("room_2.tscn" or "room_2_puzzle.tscn", "room_1.tscn" or "room_1_puzzle.tscn")
-				=> ("journey_to_room_2.tscn", "Room2ToRoom1"),
-			("room_3.tscn", "room_2.tscn" or "room_2_puzzle.tscn")
-				=> ("journey_to_room_3.tscn", "Room3ToRoom2"),
-			("room_4.tscn", "room_3.tscn")
-				=> ("journey_to_room_4.tscn", "Room4ToRoom3"),
-			_ => (null, null),
-		};
-		if (back.Shell != null)
-		{
-			RoomJourney.PendingJourneyId = back.Id;
-			RoomJourney.PendingDestination = scenePath;
-			return "res://scenes/world/" + back.Shell;
-		}
+		_walkingBack = (from, to) is
+			("room_2.tscn" or "room_2_puzzle.tscn", "room_1.tscn" or "room_1_puzzle.tscn") or
+			("room_3.tscn", "room_2.tscn" or "room_2_puzzle.tscn") or
+			("room_4.tscn", "room_3.tscn");
 		return scenePath;
 	}
 
@@ -335,21 +317,6 @@ public partial class SceneManager : Node
 		ChangeScene(next);
 	}
 
-	public static void ChangeSceneFromTileMapLayer(TileMapLayer layer)
-	{
-		if (layer == null)
-			return;
-
-		string targetScene = layer.GetMeta("target_scene_path", "").AsString();
-		if (string.IsNullOrWhiteSpace(targetScene))
-		{
-			Logger.Error("TileMapLayer does not define metadata key 'target_scene_path': ", layer.Name);
-			return;
-		}
-
-		ChangeScene(targetScene);
-	}
-
 	private async Task LoadScene(string scenePath)
 	{
 		if (_sceneRoot == null)
@@ -358,22 +325,39 @@ public partial class SceneManager : Node
 		if (CurrentScene != null)
 		{
 			await FadeOut();
+			if (_walkingBack)
+				await WalkBackSteps();
 			_sceneRoot.RemoveChild(CurrentScene);
 			CurrentScene.QueueFree();
 			CurrentScene = null;
 		}
 
-		var packedScene = GD.Load<PackedScene>(scenePath);
-		if (packedScene == null)
-			throw new Exception("Could not load scene at path: " + scenePath);
-
-
-		CurrentScene = packedScene.Instantiate<Node>();
+		CurrentScene = await BuildScene(scenePath);
 		_sceneRoot.AddChild(CurrentScene);
 		CurrentScenePath = scenePath;
 		if (_directScenePath == scenePath)
 			_directScenePath = null;
 		SceneChanged?.Invoke(scenePath);
+	}
+
+	/// <summary>Godot 4.8 can, very rarely, fail to hand a loaded room to C#
+	/// (godotengine/godot#112067). Asking again a frame later works.</summary>
+	private async Task<Node> BuildScene(string scenePath)
+	{
+		for (int tries = 0; tries < 3; tries++)
+		{
+			try
+			{
+				if (GD.Load<PackedScene>(scenePath)?.Instantiate() is { } scene)
+					return scene;
+			}
+			catch (InvalidOperationException e)
+			{
+				Logger.Warning("Room did not load, trying again: " + e.Message);
+			}
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		}
+		throw new Exception("Could not load scene at path: " + scenePath);
 	}
 
 	private async Task FadeOut()
@@ -384,6 +368,17 @@ public partial class SceneManager : Node
 		Tween tween = CreateTween();
 		tween.TweenProperty(_fadeRect, "color:a", 1.0f, FadeDuration);
 		await ToSignal(tween, Tween.SignalName.Finished);
+	}
+
+	/// <summary>The way back to an earlier room: heard, not shown.</summary>
+	private async Task WalkBackSteps()
+	{
+		_walkingBack = false;
+		for (int i = 0; i < 3; i++)
+		{
+			AudioManager.PlayVaried(i % 2 == 0 ? Sfx.FootstepCarpetA : Sfx.FootstepCarpetB, -11f, 1f, 0.04f);
+			await ToSignal(GetTree().CreateTimer(0.3f), SceneTreeTimer.SignalName.Timeout);
+		}
 	}
 
 	private async Task FadeIn()

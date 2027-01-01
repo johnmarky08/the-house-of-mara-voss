@@ -9,8 +9,6 @@ using Godot;
 public partial class Room2Puzzle : Area2D
 {
 	private const string TargetWord = "HOME";
-	private const string NextScenePath = "res://scenes/world/room_3.tscn";
-	private const float LetterInputLeftShift = 16f;
 
 	private Node2D _padlock;
 	private LineEdit[] _letterBoxes;
@@ -29,7 +27,6 @@ public partial class Room2Puzzle : Area2D
 
 	private Button _unlockButton;
 	private bool _readyToUnlock;
-	private int _wrongAttempts;
 
 	/// <summary>Clears remembered letters (new game / fresh load / wrong word).</summary>
 	public static void ResetSavedState()
@@ -168,7 +165,7 @@ public partial class Room2Puzzle : Area2D
 		else if (new string(_savedLetters) == TargetWord)
 		{
 			// Word already spelled from before stepping away — offer Unlock.
-			SetReadyToUnlock(true);
+			_readyToUnlock = true;
 		}
 	}
 
@@ -254,7 +251,7 @@ public partial class Room2Puzzle : Area2D
 			string text = box.Text?.Trim() ?? string.Empty;
 			if (text.Length != 1)
 			{
-				SetReadyToUnlock(false);
+				_readyToUnlock = false;
 				return;
 			}
 
@@ -263,26 +260,7 @@ public partial class Room2Puzzle : Area2D
 
 		string attempt = new string(chars);
 		// Typing is never punished: the word is judged when Unlock is pressed.
-		SetReadyToUnlock(string.Equals(attempt, TargetWord, StringComparison.Ordinal));
-	}
-
-	private void SetReadyToUnlock(bool ready)
-	{
-		bool wasReady = _readyToUnlock;
-		_readyToUnlock = ready;
-		if (_unlockButton != null)
-		{
-			// Always visible, always pressable. Bright when the word feels
-			// right, dimmer when it doesn't — never gone.
-			_unlockButton.Visible = true;
-			_unlockButton.Modulate = ready ? Colors.White : new Color(0.78f, 0.74f, 0.68f, 0.92f);
-		}
-
-		if (ready && !wasReady)
-		{
-			AudioManager.Play(Sfx.WordChime, -9f);
-			GameState.Instance?.Toast("That feels right. Now unlock it.");
-		}
+		_readyToUnlock = string.Equals(attempt, TargetWord, StringComparison.Ordinal);
 	}
 
 	private void OnUnlockPressed()
@@ -308,7 +286,7 @@ public partial class Room2Puzzle : Area2D
 			if (filled < 4)
 			{
 				AudioManager.Play(Sfx.LockRattle, -7f);
-				GameState.Instance?.Toast("It wants a whole word — four letters. What this room has told you is kept in your Journal (J) → Notes & Clues.");
+				GameState.Instance?.Toast("It needs four letters.");
 			}
 			else
 			{
@@ -323,7 +301,6 @@ public partial class Room2Puzzle : Area2D
 		if (_unlockButton != null)
 			_unlockButton.Visible = false;
 
-		GameState.Instance?.NotifyPuzzleSolved();
 		SolveAsync();
 	}
 
@@ -375,15 +352,7 @@ public partial class Room2Puzzle : Area2D
 			return;
 		_feedbackPlaying = true;
 
-		// Repeated wrong words mean a stuck player: point at the journal's
-		// clue cards first, then at the H hint.
-		_wrongAttempts++;
-		if (_wrongAttempts == 1)
-			GameState.Instance?.Toast("The lock doesn't turn — that word isn't right. Something in this room has been saying the true one; your Journal (J) → Notes & Clues keeps it.");
-		else if (_wrongAttempts == 2)
-			GameState.Instance?.Toast("Still not right. Read her parents' letter again — J, then Notes & Clues.");
-		else if (_wrongAttempts == 4)
-			GameState.Instance?.Toast("Press H and the house will nudge you closer.");
+		GameState.Instance?.Toast("That's not the word. Press H if you need a hint.");
 
 		AudioManager.Play(Sfx.LockRattle, -5f);
 		AudioManager.Play(Sfx.Denied, -11f);
@@ -426,8 +395,8 @@ public partial class Room2Puzzle : Area2D
 		_padlock?.SetDeferred("visible", false);
 		AudioManager.Play(Sfx.PuzzleSolve, -6f);
 		GameState.Instance?.Toast(photoWaiting
-			? "Inside: a photograph, face-down all these years."
-			: "The drawer is empty where the photograph lay — it's in Mara's bag now.");
+			? "There's a photograph in here, lying face down."
+			: "The drawer is empty. The photograph is in your bag.");
 	}
 
 	private bool RevealPhotoReward()

@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 
 /// <summary>
-/// Layer bookkeeping for the examine/clarify system.
-/// State changes (charge spend, cursors, sounds) are delegated to
-/// ClaritySystem/GameState so this class only moves TileMapLayers around.
+/// Layer bookkeeping for looking at things: what is seen first, what is seen
+/// on looking again, and the truth of it, which is always the last layer.
 /// </summary>
 public static class ExamineHelper
 {
@@ -47,7 +46,8 @@ public static class ExamineHelper
             return;
         }
 
-        // Advance to next.
+        // Advance to next. The old look melts into the new one.
+        FadeAway(examineLayers[currentIndex]);
         HideLayer(examineLayers[currentIndex]);
         ShowLayer(examineLayers[currentIndex + 1]);
 
@@ -93,76 +93,6 @@ public static class ExamineHelper
     }
 
     // -------------------------------------------------------------------------
-    // CLARIFY
-    // There is exactly one Clarify1 layer per object.
-    // When triggered: hide/free all sibling Examine layers, then show Clarify1.
-    // -------------------------------------------------------------------------
-
-    /// <summary>True when the clicked object actually has something to reveal.</summary>
-    public static bool HasClarifyLayer(TileMapLayer clicked)
-    {
-        if (clicked == null)
-            return false;
-
-        var parent = clicked.GetParent();
-        return (parent != null && FindClarifyLayer(parent) != null) || FindClarifyLayer(clicked) != null;
-    }
-
-    public static void TriggerClarify(TileMapLayer clicked)
-    {
-        RevealClarifyLayer(clicked, spendCharge: true);
-    }
-
-    /// <summary>
-    /// Apply exactly the visual change a single Clarity reveal would cause,
-    /// without spending another charge or granting corruption relief. Used by
-    /// Recollection (which has already spent every charge) and by room
-    /// re-entry so a revealed object does not revert to its Examine art.
-    /// Returns the now-visible Clarify layer, or null when none exists.
-    /// </summary>
-    public static TileMapLayer ApplyClarifyVisual(TileMapLayer clicked)
-    {
-        return RevealClarifyLayer(clicked, spendCharge: false);
-    }
-
-    private static TileMapLayer RevealClarifyLayer(TileMapLayer clicked, bool spendCharge)
-    {
-        if (clicked == null)
-            return null;
-
-        var parent = clicked.GetParent();
-        if (parent == null)
-            return null;
-
-        // Find Clarify1 among siblings or children of clicked.
-        TileMapLayer clarifyLayer = FindClarifyLayer(parent) ?? FindClarifyLayer(clicked);
-
-        if (clarifyLayer == null)
-        {
-            // No Clarify layer found — leave Clarity ARMED (ClaritySystem owns
-            // the mode now; a stray click must not silently eat the arm).
-            Logger.Info("[ExamineHelper] No Clarify1 found; clarity stays armed.");
-            return null;
-        }
-
-        // Hide and free all sibling Examine layers.
-        var examineLayers = GetSortedExamineLayers(parent);
-        foreach (var layer in examineLayers)
-            FreeExamineLayer(layer);
-
-        ShowLayer(clarifyLayer);
-        if (spendCharge)
-        {
-            // Remember the reveal itself (it is not an examine, and must not
-            // count as one) so re-entry and Continue show the true form.
-            GameState.Instance?.MarkClarified(
-                RoomExamineTracker.ResolveRoomName(clarifyLayer), parent.Name.ToString());
-            ClaritySystem.ConsumeCharge();
-        }
-        return clarifyLayer;
-    }
-
-    // -------------------------------------------------------------------------
     // HELPERS
     // -------------------------------------------------------------------------
 
@@ -179,14 +109,49 @@ public static class ExamineHelper
             .ToList();
     }
 
-    /// <summary>
-    /// Finds the first TileMapLayer child of <paramref name="parent"/> named "Clarify1".
-    /// </summary>
-    private static TileMapLayer FindClarifyLayer(Node parent)
+    /// <summary>Leave a picture of this layer standing where it was, and
+    /// let it fade, so an examined thing changes instead of being swapped.
+    /// The copy has no script: it cannot be clicked or examined.</summary>
+    private static void FadeAway(TileMapLayer layer)
     {
-        return parent.GetChildren()
-            .OfType<TileMapLayer>()
-            .FirstOrDefault(t => t.Name.ToString() == "Clarify1");
+        if (layer?.GetParent() is not { } parent || !layer.IsInsideTree())
+            return;
+        var ghost = Picture(layer);
+        ghost.Name = "Fading";
+        ghost.ZIndex = layer.ZIndex + 1;
+        parent.AddChild(ghost);
+        var tween = ghost.CreateTween();
+        tween.TweenProperty(ghost, "modulate:a", 0f, Settings.ReduceMotionOrDefault() ? 0.15f : 0.6f);
+        tween.TweenCallback(Callable.From(ghost.QueueFree));
+    }
+
+    private static TileMapLayer Picture(TileMapLayer layer) => new()
+    {
+        TileSet = layer.TileSet,
+        TileMapData = layer.TileMapData,
+        Position = layer.Position,
+        Scale = layer.Scale,
+        TextureFilter = layer.TextureFilter,
+    };
+
+    /// <summary>A soft shadow under a painted thing, so it sits in the room
+    /// instead of on top of it. It is a child of the layer, so it comes and
+    /// goes with it. The offset is in screen pixels.</summary>
+    public static void CastShadow(TileMapLayer layer, Vector2 offset, float strength)
+    {
+        if (layer == null || layer.GetUsedRect().Size == Vector2I.Zero)
+            return;
+        Vector2 scale = layer.GlobalTransform.Scale;
+        for (int i = 1; i <= 2; i++)
+        {
+            var shadow = Picture(layer);
+            shadow.Name = $"Shadow{i}";
+            shadow.Scale = Vector2.One;
+            shadow.Position = offset * (i / 2f) / scale;
+            shadow.ShowBehindParent = true;
+            shadow.SelfModulate = new Color(0.06f, 0.03f, 0.02f, strength * 0.55f);
+            layer.AddChild(shadow);
+        }
     }
 
     private static int FindVisibleIndex(List<TileMapLayer> layers)
@@ -206,8 +171,9 @@ public static class ExamineHelper
 
         SetAlpha(layer, 1.0f);
 
-        // Special case: showing Clarify1 on Toast removes Cup2 from the scene.
-        if (layer.Name.ToString() == "Clarify1" &&
+        // The last look at the toast: the table is set for one person, and the
+        // second cup was never there.
+        if (layer.Name.ToString() == "Examine4" &&
             layer.GetParent()?.Name.ToString() == "Toast")
         {
             var cup2 = SceneManager.Instance?.CurrentScene?.GetNodeOrNull<TileMapLayer>("Objects/Cup2");
@@ -252,8 +218,6 @@ public static class ExamineHelper
 
     /// <summary>
     /// Extracts the trailing integer from an "ExamineN" layer name.
-    /// Always parses from the literal prefix "Examine" regardless of IS_CLARIFYING,
-    /// so sorting is never corrupted by global clarify state.
     /// </summary>
     public static int ExtractExamineNumber(string layerName)
     {

@@ -6,10 +6,9 @@ using System.Threading.Tasks;
 
 /// <summary>
 /// Base class for every clickable examine layer.
-/// Left-click cycles Examine1 → Examine2 → … and plays the layer's dialogue;
-/// while Clarity is armed, left-click reveals instead; right-click releases
-/// Clarity for free. Examining past the first layer corrupts the memory —
-/// routed through GameState so tiers, audio and HUD react.
+/// Left-click cycles Examine1 → Examine2 → … and plays the layer's dialogue.
+/// The last layer is the truth of the thing. Looking again at a layer that has
+/// been seen already wears the memory down.
 /// </summary>
 public partial class ExamineHandler : TileMapLayer
 {
@@ -20,8 +19,6 @@ public partial class ExamineHandler : TileMapLayer
     [ExportCategory("Hover Cursor")]
     [Export(PropertyHint.File, "*.png,*.webp,*.jpg")] public string UnlockedCursorTexturePath = "res://assets/images/ui/cursor_magnifier.png";
     [Export(PropertyHint.File, "*.png,*.webp,*.jpg")] public string LockedCursorTexturePath = "res://assets/images/ui/cursor_magnifier_locked.png";
-    [Export] public int CursorWidth = 30;
-    [Export] public int CursorHeight = 30;
     [Export] public bool HoverEnabled = true;
     [ExportCategory("Audio")]
     [Export] public string ExamineSfxId = Sfx.Examine;
@@ -35,18 +32,140 @@ public partial class ExamineHandler : TileMapLayer
     private bool _cachedRoomReady;
     private static ulong _lastHoverTickMsec;
 
+    // Painted things overlap: the letter lies on the desk, a chair stands in
+    // front of the shelf. Only the front one may answer the mouse, both to
+    // the hover and to the click, or two of them fight over the cursor.
+    private static readonly List<ExamineHandler> Live = new();
+    private static ulong _frontFrame = ulong.MaxValue;
+    private static ExamineHandler _front;
+    private static Vector2 _frontAt;
+
+    private bool ShownNow => Modulate.A > 0.5f || (GetParent()?.Name.ToString().EndsWith("Final") ?? false);
+
+    /// <summary>The one examine layer the mouse is really on, or null.</summary>
+    protected ExamineHandler UnderMouse()
+    {
+        ulong frame = Engine.GetProcessFrames();
+        Vector2 mouse = GetGlobalMousePosition();
+        if (_frontFrame == frame && _frontAt == mouse && (_front == null || IsInstanceValid(_front)))
+            return _front;
+        _frontFrame = frame;
+        _frontAt = mouse;
+        _front = null;
+        foreach (var layer in Live)
+        {
+            if (!IsInstanceValid(layer) || !layer.IsInsideTree() || layer.IsQueuedForDeletion() ||
+                !layer.HoverEnabled || !layer.ShownNow || !layer.MouseOnTile(out _))
+                continue;
+            if (_front == null || layer.IsGreaterThan(_front))
+                _front = layer;
+        }
+        if (_front != null && GameUI.Instance?.IsPointOverInteractiveHud(mouse) == true)
+            _front = null;
+        return _front;
+    }
+
+    /// <summary>What to call this thing on its name tag.</summary>
+    private string TagName()
+    {
+        string room = _roomNameCache ??= RoomExamineTracker.ResolveRoomName(this);
+        return (GetParent()?.Name.ToString()) switch
+        {
+            "CupExclude" => "Left Cup",
+            "Cup2" => "Right Cup",
+            "Toast" => "Toast",
+            "Window" => "Window",
+            "Note" => room == "Room3" ? "Note on the Board" : "Note on the Fridge",
+            "Clock" => "Clock",
+            "Calendar" => "Calendar",
+            "Drawing" => "Drawing",
+            "DrawerFinal" => "Locked Cabinet",
+            "Bookshelf" => "Bookshelf",
+            "Phone" => "Telephone",
+            "Painting" => "Drawing",
+            "LeftChair" => "Green Chair",
+            "RightChair" => "Brown Chair",
+            "TableFinal" => "Desk Drawer",
+            "Letter" => "Letter",
+            "Globe" => "Globe",
+            "Bag" => "School Bag",
+            "Bed" => "Bed",
+            "JarsFinal" => "Jars",
+            _ => string.Empty,
+        };
+    }
+
+    private Rect2 _artRect;
+
+    /// <summary>The painted part of this layer, in screen coordinates. Tiles
+    /// are padded with nothing, so the picture itself is measured, once.</summary>
+    private Rect2 FrameRect()
+    {
+        if (_artRect.Size == Vector2.Zero)
+            _artRect = MeasureArt();
+        return (GlobalTransform * _artRect).Grow(5f);
+    }
+
+    private Rect2 MeasureArt()
+    {
+        Vector2 tile = TileSet?.TileSize ?? new Vector2I(16, 16);
+        var pictures = new Dictionary<int, (TileSetAtlasSource Source, Image Image)>();
+        Rect2? all = null;
+        foreach (Vector2I cell in GetUsedCells())
+        {
+            int id = GetCellSourceId(cell);
+            if (!pictures.TryGetValue(id, out var atlas))
+            {
+                var source = TileSet?.GetSource(id) as TileSetAtlasSource;
+                var image = source?.Texture?.GetImage();
+                if (image?.IsCompressed() == true)
+                    image.Decompress();
+                pictures[id] = atlas = (source, image);
+            }
+            var part = new Rect2(MapToLocal(cell) - tile / 2f, tile);
+            if (atlas.Image != null)
+            {
+                Rect2I region = atlas.Source.GetTileTextureRegion(GetCellAtlasCoords(cell));
+                Rect2I solid = atlas.Image.GetRegion(region).GetUsedRect();
+                if (solid.Size.X == 0 || solid.Size.Y == 0)
+                    continue;
+                part = new Rect2(part.Position + (Vector2)solid.Position * tile / region.Size,
+                    (Vector2)solid.Size * tile / region.Size);
+            }
+            all = all?.Merge(part) ?? part;
+        }
+        return all ?? new Rect2(MapToLocal(_usedRect.Position) - tile / 2f, (Vector2)_usedRect.Size * tile);
+    }
+
+
     public override void _Ready()
     {
         SetProcess(true);
         SetProcessInput(true);
+        Live.Add(this);
 
         // Cache the tile bounds once: the per-frame hover test then only pays
         // for a rect check on the ~one layer actually under the mouse.
         _usedRect = GetUsedRect();
         _hasUsedRect = _usedRect.Size.X > 0 && _usedRect.Size.Y > 0;
 
+        var (offset, strength) = ShadowFor(GetParent()?.Name.ToString());
+        if (strength > 0f)
+            ExamineHelper.CastShadow(this, offset, strength);
         RestoreExaminedState();
     }
+
+    /// <summary>Things on a wall throw a small shadow down and to the side;
+    /// things on a table or the floor, a flatter one underneath.</summary>
+    private static (Vector2 Offset, float Strength) ShadowFor(string thing) => thing switch
+    {
+        "Clock" or "Calendar" or "Drawing" or "Note" or "Phone" or "Painting" => (new Vector2(5, 7), 0.5f),
+        "DrawerFinal" => (new Vector2(7, 12), 0.45f),
+        "CupExclude" or "Cup2" or "Toast" or "Letter" or "Globe" => (new Vector2(6, 5), 0.5f),
+        "Bag" => (new Vector2(9, 5), 0.5f),
+        "Bed" => (new Vector2(-8, 9), 0.4f),
+        _ => (Vector2.Zero, 0f),
+    };
 
     /// <summary>
     /// Rooms can be left and re-entered now (step-back navigation, Continue):
@@ -72,16 +191,6 @@ public partial class ExamineHandler : TileMapLayer
         string roomName = RoomExamineTracker.ResolveRoomName(this);
         var clicked = RoomExamineTracker.GetClickedLayers(roomName, objectName);
 
-        // Once Clarity has shown this object's true form, that is its resting
-        // visual, whether or not the true form was then examined as well;
-        // RestoreLayers only understands numbered Examine layers.
-        if (clicked?.Contains("Clarify1") == true ||
-            GameState.Instance?.IsClarified(roomName, objectName) == true)
-        {
-            ExamineHelper.ApplyClarifyVisual(this);
-            return;
-        }
-
         if (clicked == null || clicked.Count == 0)
             return;
 
@@ -90,10 +199,14 @@ public partial class ExamineHandler : TileMapLayer
 
     public override void _ExitTree()
     {
+        Live.Remove(this);
+        if (_front == this)
+            _front = null;
         // Always clean up cursor on removal, regardless of any state flags.
         if (_isHovering)
         {
             CursorHelper.EndHover(this);
+            HoverFrame.Hide(this);
             _isHovering = false;
             _currentHoverCursorTexturePath = string.Empty;
         }
@@ -135,15 +248,6 @@ public partial class ExamineHandler : TileMapLayer
         };
     }
 
-    /// <summary>Per-object cue used while Recollection changes the room one
-    /// object at a time: the object's own sound, with Clarity underneath.</summary>
-    public void PlayRecollectionCue()
-    {
-        var (sfxId, sfxPitch) = ResolveExamineSound();
-        AudioManager.PlayVaried(sfxId, -6f, sfxPitch, 0.03f);
-        AudioManager.Play(Sfx.ClarifyReveal, -12f, 1.04f);
-    }
-
     /// <summary>Faint paper-brush tick on hover-enter, throttled so sweeping
     /// the mouse across a crowded shelf doesn't machine-gun.</summary>
     private static void PlayHoverTick()
@@ -157,15 +261,6 @@ public partial class ExamineHandler : TileMapLayer
 
     public override void _Input(InputEvent @event)
     {
-        // Right-click anywhere on an examine layer releases Clarity for free.
-        if (@event is InputEventMouseButton rightClick && rightClick.Pressed &&
-            rightClick.ButtonIndex == MouseButton.Right && ClaritySystem.IsArmed)
-        {
-            ClaritySystem.Disarm();
-            GetTree().Root.SetInputAsHandled();
-            return;
-        }
-
         if (Dialogue.IsInputBlocked)
             return;
 
@@ -186,8 +281,14 @@ public partial class ExamineHandler : TileMapLayer
         if (this is not Room2 && Room2.ShouldYieldToDoorKey(GetGlobalMousePosition()))
             return;
 
-        if (!MouseOnTile(out _))
+        if (UnderMouse() != this)
             return;
+
+        if (GameState.Instance?.BlockedByDark() == true)
+        {
+            GetTree().Root.SetInputAsHandled();
+            return;
+        }
 
         // A finished room, revisited from further on, has gone quiet.
         if (GameState.Instance?.IsRoomSealed(_roomNameCache ??= RoomExamineTracker.ResolveRoomName(this)) == true)
@@ -197,29 +298,22 @@ public partial class ExamineHandler : TileMapLayer
             return;
         }
 
-        // If clarifying, delegate entirely to clarify logic and return.
-        // ClaritySystem keeps the mode armed when there's nothing to reveal.
-        if (ClaritySystem.IsArmed)
-        {
-            ClaritySystem.TryReveal(this);
-            GetTree().Root.SetInputAsHandled();
-            return;
-        }
-
         var (sfxId, sfxPitch) = ResolveExamineSound();
         AudioManager.PlayVaried(sfxId, -3f, sfxPitch, 0.05f);
         Hotspots.SpawnRipple(GetGlobalMousePosition());
 
+        // Looking again is free while there is something new to see. Staring at
+        // what she has already seen wears the memory down.
+        if (SeenBefore)
+            GameState.Instance?.RegisterRepeatExaminePenalty();
         ExamineHelper.CycleExamine(this);
         RoomExamineTracker.OnExamineClicked(this);
         OnExamineClicked();
-        OnAnyExamineClicked();
         CheckRoomCompletion();
 
         var dialogueSegments = GetDialogueSegments();
         var dialogueDurations = GetDialogueDurations();
-        var globalPos = GetGlobalPosition();
-        _ = ShowDialogueSequenceAsync(dialogueSegments, dialogueDurations, globalPos);
+        _ = ShowDialogueSequenceAsync(dialogueSegments, dialogueDurations);
 
         GetTree().Root.SetInputAsHandled();
     }
@@ -277,7 +371,7 @@ public partial class ExamineHandler : TileMapLayer
         return durations;
     }
 
-    private async Task ShowDialogueSequenceAsync(List<string> segments, List<float> durations, Vector2 globalPos)
+    private async Task ShowDialogueSequenceAsync(List<string> segments, List<float> durations)
     {
         Dialogue.BeginInputBlock(this);
 
@@ -286,6 +380,7 @@ public partial class ExamineHandler : TileMapLayer
         if (_isHovering)
         {
             CursorHelper.EndHover(this);
+            HoverFrame.Hide(this);
             _isHovering = false;
             _currentHoverCursorTexturePath = string.Empty;
         }
@@ -299,7 +394,7 @@ public partial class ExamineHandler : TileMapLayer
                     continue;
 
                 float duration = durations[Math.Min(i, durations.Count - 1)];
-                await Dialogue.ShowText(this, text, duration, globalPos.X, globalPos.Y, fontSize: DialogueFontSize);
+                await Dialogue.ShowText(this, text, duration, fontSize: DialogueFontSize);
             }
         }
         finally
@@ -308,17 +403,18 @@ public partial class ExamineHandler : TileMapLayer
         }
     }
 
-    private void OnAnyExamineClicked()
+    private string ObjectName => GetParent()?.Name.ToString();
+    private bool SeenBefore => RoomExamineTracker.WasLayerClicked(
+        _roomNameCache ??= RoomExamineTracker.ResolveRoomName(this), ObjectName, Name.ToString());
+
+    /// <summary>Its name, and a word when Mara has looked at it but has not
+    /// seen all of it yet.</summary>
+    private string HoverName()
     {
-        // Only looking *deeper* than the first layer destabilises the
-        // memory. A deliberate second look now costs 3.0× the old unit.
-        if (ExamineHelper.ExtractExamineNumber(Name.ToString()) != 1)
-        {
-            if (GameState.Instance != null)
-                GameState.Instance.RegisterRepeatExaminePenalty();
-            else if (Globals.Instance != null)
-                Globals.Instance.CORRUPTION_COUNT += 3;
-        }
+        string tag = TagName();
+        bool more = tag.Length > 0 && !SeenBefore &&
+            RoomExamineTracker.GetClickedLayers(_roomNameCache ??= RoomExamineTracker.ResolveRoomName(this), ObjectName) != null;
+        return more ? $"{tag} (Look Again)" : tag;
     }
 
     private void CheckRoomCompletion()
@@ -332,6 +428,9 @@ public partial class ExamineHandler : TileMapLayer
     {
     }
 
+    /// <summary>Whether Mara can find this in a dark room without a light.</summary>
+    protected virtual bool FoundByTouch => false;
+
     public override void _Process(double delta)
     {
         // While input is blocked (dialogue playing), forcibly end any hover so
@@ -342,21 +441,25 @@ public partial class ExamineHandler : TileMapLayer
         bool yieldHoverToDoorKey = this is not Room2 &&
             Room2.ShouldYieldToDoorKey(GetGlobalMousePosition());
         if (Dialogue.IsInputBlocked || !HoverEnabled || yieldHoverToDoorKey
-            || GameState.Instance?.IsRoomSealed(_roomNameCache ??= RoomExamineTracker.ResolveRoomName(this)) == true)
+            || GameState.Instance?.IsRoomSealed(_roomNameCache ??= RoomExamineTracker.ResolveRoomName(this)) == true
+            || (!FoundByTouch && GameState.Instance?.TooDarkToSee == true))
         {
             if (_isHovering)
             {
                 CursorHelper.EndHover(this);
+                HoverFrame.Hide(this);
                 _isHovering = false;
                 _currentHoverCursorTexturePath = string.Empty;
             }
             return;
         }
 
-        bool hasTile = MouseOnTile(out _);
+        bool hasTile = UnderMouse() == this;
 
         if (hasTile)
         {
+            HoverFrame.Show(this, FrameRect(), HoverName());
+
             // Determine which cursor to show.
             string desiredCursor = UnlockedCursorTexturePath;
 
@@ -378,7 +481,7 @@ public partial class ExamineHandler : TileMapLayer
             if (!_isHovering || _currentHoverCursorTexturePath != desiredCursor)
             {
                 bool entering = !_isHovering;
-                CursorHelper.BeginHover(this, desiredCursor, CursorWidth, CursorHeight);
+                CursorHelper.BeginHover(this, desiredCursor);
                 if (entering)
                     PlayHoverTick();
                 _currentHoverCursorTexturePath = desiredCursor;
@@ -390,6 +493,7 @@ public partial class ExamineHandler : TileMapLayer
             if (_isHovering)
             {
                 CursorHelper.EndHover(this);
+                HoverFrame.Hide(this);
                 _isHovering = false;
                 _currentHoverCursorTexturePath = string.Empty;
             }

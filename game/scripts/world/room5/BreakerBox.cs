@@ -1,4 +1,3 @@
-using System;
 using System.Threading.Tasks;
 using Godot;
 
@@ -69,15 +68,15 @@ public partial class BreakerBox : Node2D
         _switchOff = GD.Load<Texture2D>("res://assets/images/closeups/breaker_switch_off.png");
         _font = GD.Load<FontFile>(FontPath);
 
-        string[] labels = ["KITCHEN", "PANTRY", "HALL", "IDA'S ROOM", "SITTING ROOM", "SPARE ROOM"];
+        string[] labels = ["Kitchen", "Pantry", "Hall", "Ida's Room", "Sitting Room", "Spare Room"];
         string[] notes =
         [
-            "kettle, radio, toast",
-            "jars, keeping",
-            "the way through",
-            "kept exactly",
-            "Mum's chair, the fire",
-            "nobody's — yet",
+            "kettle, toaster, radio",
+            "jars of food",
+            "to the other rooms",
+            "just as she left it",
+            "chairs, fireplace",
+            "nobody uses it",
         ];
         bool[] livedIn = [true, false, true, false, true, false];
 
@@ -103,21 +102,21 @@ public partial class BreakerBox : Node2D
             };
         }
 
-        MakeLabel("The breaker box",
+        MakeLabel("The Breaker Box",
             new Vector2(492, 22), new Vector2(426, 38), 29,
             new Color(0.96f, 0.9f, 0.76f, 0.97f));
         _noteLabel = MakeLabel(
-            "Backup's only a little heart.\nThree thumps in it, no more.\nGive them to the rooms that\nget up in the morning.\n— D.",
+            "Backup power is weak.\nIt can only light 3 rooms:\nKitchen, Hall and\nSitting Room.\n— Dad",
             NoteRect.Position + new Vector2(10, 12), NoteRect.Size - new Vector2(20, 20), 17,
             new Color(0.3f, 0.26f, 0.2f, 0.98f));
         _noteLabel.HorizontalAlignment = HorizontalAlignment.Left;
-        _helpLabel = MakeLabel("Click a switch to flip it. Set his pattern, then throw the big handle.",
+        _helpLabel = MakeLabel("Click a switch to flip it. Then pull the big handle.",
             new Vector2(196, 562), new Vector2(760, 28), 20,
             new Color(0.9f, 0.86f, 0.76f, 0.94f));
-        _throwLabel = MakeLabel("EMERGENCY — THROW",
+        _throwLabel = MakeLabel("EMERGENCY: PULL",
             ThrowRect.Position, ThrowRect.Size, 20,
             new Color(0.98f, 0.9f, 0.72f, 0.98f));
-        _leaveLabel = MakeLabel("Back to the dark",
+        _leaveLabel = MakeLabel("Back to the Basement",
             LeaveRect.Position, LeaveRect.Size, 20,
             new Color(0.95f, 0.88f, 0.72f, 0.97f));
 
@@ -126,8 +125,8 @@ public partial class BreakerBox : Node2D
             for (int i = 0; i < 6; i++)
                 _on[i] = _switches[i].LivedIn;
             _thrown = true;
-            _helpLabel.Text = "Set, thrown, holding. Three rooms have their mornings back.";
-            _leaveLabel.Text = "Back under the house";
+            _helpLabel.Text = "The power is on.";
+            _leaveLabel.Text = "Back to the Basement";
         }
 
         QueueRedraw();
@@ -172,14 +171,14 @@ public partial class BreakerBox : Node2D
 
             if (PowerOn)
             {
-                await Say("Still humming. Still his pattern. Three green eyes keeping the house's mornings warm.");
+                await Say("It's still humming. Three green lights.");
                 return;
             }
 
-            await Say("The door's inside is all pencil. His handwriting, the careful kind, the kind for things other people will have to do one day without him.");
+            await Say("Dad's handwriting, on the inside of the door. He left a note for anyone who had to do this without him.");
             if (!StillHere())
                 return;
-            await Say("\"Backup's only a little heart. Three thumps in it, no more. Give them to the rooms that get up in the morning.\" ...All right, Dad. Which rooms get up in the morning?");
+            await Say("\"Backup power is weak. It can only light three rooms: kitchen, hall and sitting room.\" Okay, Dad. I can do that.");
         }
         finally
         {
@@ -272,7 +271,7 @@ public partial class BreakerBox : Node2D
                     _on[i] = false;
                 QueueRedraw();
                 _fails++;
-                await Say("POP — somewhere small, a fuse gives up on the spot. Too much asked. \"Three thumps in it, no more.\" He did write it down for me. He wrote everything down for me.");
+                await Say("Pop! A fuse blew. That was too many switches. Dad's note says only three.");
                 return;
             }
 
@@ -285,21 +284,20 @@ public partial class BreakerBox : Node2D
                     return;
                 AudioManager.Play(Sfx.WordChime, -4f, 0.8f);
                 gs.SetFlag(PowerFlag, save: false);
-                gs.ClearFlag(GameState.RewoundBackupPowerResetFlag, save: false);
                 gs.ClearFlag("blackout_active", save: false);
-                await Say("THUMP. And then — a hum, low and certain, rising through the soles of my shoes. Three small green eyes open in the box. Kettle. The way through. Mum's chair, and the fire.");
+                await Say("Clunk. And then a hum. Three green lights. It worked!");
                 if (!StillHere())
                     return;
-                await Say("That's his pattern. Not the whole house lit like a festival — just the rooms that get up in the morning, given back their mornings. Somewhere over my head, right now, a lamp has come back on without being asked.");
+                await Say("Kitchen, hall, sitting room. Just like his note says. The lamp in my room should be back on now.");
                 if (!StillHere())
                     return;
-                gs.Toast("Backup power. The house breathes again — and somewhere above, October is showing through the coats.");
+                gs.Toast("The lights are back on! Go back up to Mara's room. The wardrobe leads to the garden again.");
                 gs.SaveGame("backup power on");
                 AudioManager.Instance?.PlayAmbienceForScene(BasementScenePath);
                 if (_helpLabel != null)
-                    _helpLabel.Text = "Set, thrown, holding. Up the duct, and mind the lamp on your way past it.";
+                    _helpLabel.Text = "The lights are on. I should go back up to my room.";
                 if (_leaveLabel != null)
-                    _leaveLabel.Text = "Back under the house";
+                    _leaveLabel.Text = "Back to the Basement";
                 return;
             }
 
@@ -310,17 +308,17 @@ public partial class BreakerBox : Node2D
             AudioManager.Play(Sfx.Denied, -5f, 0.65f);
             if (anyKeptOn)
             {
-                await Say("The hum starts — and labours, and sags into nothing. Power's running to a room that doesn't want mornings. A room that's only kept. The little heart can hear the difference even if I keep pretending I can't.");
+                await Say("It hums, and then it stops. One of the switches I turned on is for the wrong room.");
             }
             else
             {
-                await Say("The hum starts — and sags. Something that gets up in the morning is still sitting in the dark, waiting for its share. Three thumps, and all of them spoken for.");
+                await Say("It hums, and then it stops. One of the rooms in the note is still off.");
             }
             if (!StillHere())
                 return;
             if (_fails >= 2)
             {
-                await Say("Say it plainly, then. Kettle, radio, toast — that gets up. The way through — that gets up. Mum's chair and the fire — that gets up. Everything else in that house is kept, or nobody's. Okay, Dad. Okay.");
+                await Say("The note says kitchen, hall and sitting room. Those three on. The rest off.");
             }
         }
         finally
@@ -387,7 +385,7 @@ public partial class BreakerBox : Node2D
 
     private async Task Say(string line)
     {
-        await Dialogue.ShowText(this, line, 6f, 576f, 324f, fontSize: 23);
+        await Dialogue.ShowText(this, line, 6f, fontSize: 23);
     }
 
     private async Task WaitSeconds(float seconds)
@@ -463,7 +461,7 @@ public partial class BreakerBox : Node2D
             ? new Color(0.45f, 0.9f, 0.48f, 0.9f)
             : new Color(0.78f, 0.55f, 0.3f, hover ? 0.95f : 0.7f), false, 2f);
         if (_throwLabel != null)
-            _throwLabel.Text = _thrown ? "EMERGENCY — HOLDING" : "EMERGENCY — THROW";
+            _throwLabel.Text = _thrown ? "EMERGENCY: ON" : "EMERGENCY: PULL";
     }
 
     private void DrawLeaveControl()

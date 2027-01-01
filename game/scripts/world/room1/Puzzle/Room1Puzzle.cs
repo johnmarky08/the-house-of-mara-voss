@@ -30,8 +30,6 @@ public partial class Room1Puzzle : Area2D
 	private Label _dialStatusLabel;
 	private int _selectedDial;
 	private bool _readyToUnlock;
-	private int _dialTicks;
-	private int _wrongUnlocks;
 
 	/// <summary>Clears remembered dial positions (new game / fresh load).</summary>
 	public static void ResetSavedState()
@@ -151,7 +149,7 @@ public partial class Room1Puzzle : Area2D
 
 		if (_currentHoverCursorPath != desiredCursor)
 		{
-			CursorHelper.BeginHover(this, desiredCursor, 32, 32);
+			CursorHelper.BeginHover(this, desiredCursor);
 			_currentHoverCursorPath = desiredCursor;
 		}
 	}
@@ -302,7 +300,7 @@ public partial class Room1Puzzle : Area2D
 
 		if (title != null)
 		{
-			title.Text = "Sometimes… you just need to pay attention";
+			title.Text = "Five numbers. They are all in the kitchen.";
 			title.Position = new Vector2(290, 112);
 			title.Size = new Vector2(580, 36);
 			title.CustomMinimumSize = Vector2.Zero;
@@ -426,7 +424,6 @@ public partial class Room1Puzzle : Area2D
 			_dialValueLabels[index].Text = _savedDialValues[index].ToString();
 		SetSelectedDial(index);
 		AudioManager.Play(Sfx.DialTick, -5f, 0.88f + _savedDialValues[index] * 0.035f);
-		RegisterDialAttempt();
 		CheckPadlockSolution();
 	}
 
@@ -434,7 +431,7 @@ public partial class Room1Puzzle : Area2D
 	{
 		_selectedDial = (index + 5) % 5;
 		if (_dialStatusLabel != null)
-			_dialStatusLabel.Text = $"DIAL {_selectedDial + 1}/5  ·  +/− OR SCROLL  ·  ←/→ SELECT  ·  ↑/↓ TURN";
+			_dialStatusLabel.Text = $"Dial {_selectedDial + 1} of 5  ·  Scroll or +/−: Turn  ·  ←/→: Next Dial";
 		for (int i = 0; i < _dialValueLabels.Length; i++)
 		{
 			var label = _dialValueLabels[i];
@@ -461,40 +458,7 @@ public partial class Room1Puzzle : Area2D
 			}
 		}
 
-		SetReadyToUnlock(isCorrect);
-	}
-
-	/// <summary>Lots of turning without opening means a stuck player: point
-	/// them at the journal's clue cards first, then at the H hint.</summary>
-	private void RegisterDialAttempt()
-	{
-		if (_isSolved || _readyToUnlock)
-			return;
-
-		_dialTicks++;
-		if (_dialTicks == 30)
-			GameState.Instance?.Toast("The numbers you've seen are kept in your journal — J, then Notes & Clues.");
-		else if (_dialTicks == 70)
-			GameState.Instance?.Toast("Still turning? Press H — the hint names what's missing, then the order.");
-	}
-
-	private void SetReadyToUnlock(bool ready)
-	{
-		bool wasReady = _readyToUnlock;
-		_readyToUnlock = ready;
-		if (_unlockButton != null)
-		{
-			// Always visible, always pressable. Bright when the dials feel
-			// right, dimmer when they don't — never gone.
-			_unlockButton.Visible = true;
-			_unlockButton.Modulate = ready ? Colors.White : new Color(0.78f, 0.74f, 0.68f, 0.92f);
-		}
-
-		if (ready && !wasReady)
-		{
-			AudioManager.Play(Sfx.WordChime, -9f);
-			GameState.Instance?.Toast("That feels right. Now unlock it.");
-		}
+		_readyToUnlock = isCorrect;
 	}
 
 	private void OnUnlockPressed()
@@ -513,12 +477,9 @@ public partial class Room1Puzzle : Area2D
 		{
 			// A real attempt, honestly answered: it doesn't turn, and the
 			// way to the truth is the journal, not more guessing.
-			_wrongUnlocks++;
 			AudioManager.Play(Sfx.LockRattle, -5f);
 			AudioManager.Play(Sfx.Denied, -11f);
-			GameState.Instance?.Toast(_wrongUnlocks >= 2
-				? "Still not right. Your Journal (J) keeps the clues under Notes & Clues — or press H and the house will nudge you."
-				: "It doesn't turn — that isn't right. The combination is hidden in this room; what you've seen is kept in your Journal (J) → Notes & Clues.");
+			GameState.Instance?.Toast("That's not it. Press H if you need a hint.");
 			return;
 		}
 
@@ -532,7 +493,6 @@ public partial class Room1Puzzle : Area2D
 		if (_unlockButton != null)
 			_unlockButton.Visible = false;
 
-		GameState.Instance?.NotifyPuzzleSolved();
 		AudioManager.Play(Sfx.LockOpen, -4f);
 		PlayDrawerAnimation();
 	}
@@ -610,6 +570,6 @@ public partial class Room1Puzzle : Area2D
 			brassKey1.Visible = true;
 
 		AudioManager.Play(Sfx.PuzzleSolve, -6f);
-		GameState.Instance?.Toast("Something small and brass, kept all this time — and the drawer was never only keeping one thing.");
+		GameState.Instance?.Toast("A brass key. And there's something else in here too.");
 	}
 }

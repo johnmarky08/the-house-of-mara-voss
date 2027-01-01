@@ -83,23 +83,23 @@ public partial class Room4Puzzle : MemoryRoomBase
         // any overlap; once unlocked, a click anywhere opens it.
         yield return new Hotspot("HallwayDoor", string.Empty,
             new Rect2(276, 88, 602, 490), new Vector2(588, 325),
-            Sfx.DoorCreak, 0.9f, PointerCursorPath, false);
-        yield return new Hotspot("BridgePlate", "Bridge Plate",
+            Sfx.DoorOpen, 0.9f, PointerCursorPath, false);
+        yield return new Hotspot("BridgePlate", "Picture of a Bridge",
             new Rect2(286, 99, 175, 231), new Vector2(382, 212),
-            Sfx.DoorCreak, 0.9f, PointerCursorPath, false);
-        yield return new Hotspot("DoorPlate", "Little Door Plate",
+            Sfx.DoorOpen, 0.9f, PointerCursorPath, false);
+        yield return new Hotspot("DoorPlate", "Picture of a Door",
             new Rect2(489, 99, 175, 231), new Vector2(578, 212),
-            Sfx.DoorCreak, 1f, PointerCursorPath, false);
-        yield return new Hotspot("CirclePlate", "Circle Plate",
+            Sfx.DoorOpen, 1f, PointerCursorPath, false);
+        yield return new Hotspot("CirclePlate", "Picture of a Circle",
             new Rect2(692, 99, 177, 231), new Vector2(780, 212),
-            Sfx.DoorCreak, 1.1f, PointerCursorPath, false);
-        yield return new Hotspot("LeftKeyhole", "Bridge Keyhole",
+            Sfx.DoorOpen, 1.1f, PointerCursorPath, false);
+        yield return new Hotspot("LeftKeyhole", "Left Keyhole",
             new Rect2(322, 371, 112, 197), new Vector2(377, 465),
             Sfx.LockRattle, 0.9f, PointerCursorPath, false);
-        yield return new Hotspot("CenterKeyhole", "Little Door Keyhole",
+        yield return new Hotspot("CenterKeyhole", "Middle Keyhole",
             new Rect2(519, 371, 115, 197), new Vector2(575, 465),
             Sfx.LockRattle, 1f, PointerCursorPath, false);
-        yield return new Hotspot("RightKeyhole", "Circle Keyhole",
+        yield return new Hotspot("RightKeyhole", "Right Keyhole",
             new Rect2(720, 371, 114, 197), new Vector2(775, 465),
             Sfx.LockRattle, 1.1f, PointerCursorPath, false);
     }
@@ -121,7 +121,7 @@ public partial class Room4Puzzle : MemoryRoomBase
         _statusLabel = CreateLabel(string.Empty,
             new Vector2(492, 26), 21,
             new Color(1f, 0.9f, 0.62f, 0.92f), new Vector2(426, 62));
-        _trayLabel = CreateLabel("Mara's keys",
+        _trayLabel = CreateLabel("Mara's Keys",
             new Vector2(78, 164), 18,
             new Color(1f, 0.9f, 0.62f, 0.85f), new Vector2(144, 28));
         RefreshTray();
@@ -130,7 +130,7 @@ public partial class Room4Puzzle : MemoryRoomBase
         if (!_opened)
         {
             _ = PlayStoryLessonOnceAsync("story_lesson_room4_door_keys",
-                "Up close, it isn't a pattern at all. Three keyholes. Three ordinary keys, if this house has ever given me anything ordinary to carry.");
+                "Three keyholes, with a little picture over each one. I have some keys in my bag.");
         }
     }
 
@@ -274,7 +274,7 @@ public partial class Room4Puzzle : MemoryRoomBase
             if (KeyInHole(id) != null)
             {
                 AudioManager.Play(Sfx.LockRattle, -11f, 0.9f);
-                GameState.Instance?.Toast("That hole already has a key standing in it. Click it to lift it back out.");
+                GameState.Instance?.Toast("There is already a key in that hole. Click it to take it out.");
                 QueueRedraw();
                 return;
             }
@@ -326,11 +326,11 @@ public partial class Room4Puzzle : MemoryRoomBase
             if (!_removedOnce)
             {
                 _removedOnce = true;
-                await Say("Out it comes. No harm done — a key can be wrong without being stuck. The plates again: bridge, little door, circle.", 4.2f, 23);
+                await Say("I can take it out again. The pictures show where each key goes: bridge, door, circle.", 4.2f, 23);
             }
             else
             {
-                gs.Toast($"The {key.ShortName} goes back on its peg.");
+                gs.Toast($"You took out the {key.ShortName}.");
             }
         }
         finally
@@ -353,7 +353,7 @@ public partial class Room4Puzzle : MemoryRoomBase
         try
         {
             AudioManager.Play(Sfx.LockRattle, -10f, hotspot.SfxPitch);
-            await Say("Empty — and the key that belongs here is standing over there, in somebody else's bed. Click it and it will come back out.", 4.2f, 23);
+            await Say("This hole is empty. The right key is in one of the other holes. Click it to take it out.", 4.2f, 23);
         }
         finally
         {
@@ -370,17 +370,17 @@ public partial class Room4Puzzle : MemoryRoomBase
     private async Task SayMixedUpAsync()
     {
         AudioManager.Play(Sfx.LockRattle, -6f, 0.8f);
-        AudioManager.Play(Sfx.DoorCreak, -11f, 0.7f);
+        AudioManager.Play(Sfx.DoorOpen, -11f, 0.7f);
         if (_mixedUpCount == 0)
         {
             await SaySequence(
-                "Three keys in. The sentence whole. And the door just… refuses. Quietly. Like it isn't even a door.",
-                "Maybe I mixed them up. The plates were never decoration, Mara. Bridge. Little door. Circle. Look at who is actually standing where.");
-            GameState.Instance?.Toast("Click a placed key to lift it back out, then try its own bed.");
+                "All three keys are in, but the door won't open.",
+                "I must have mixed them up. The pictures show where they go: bridge, door, circle.");
+            GameState.Instance?.Toast("Click a key to take it out. Then put it under the right picture.");
         }
         else
         {
-            await Say("Still nothing. Somebody is still in the wrong bed.", 3.6f, 23);
+            await Say("It still won't open. At least one key is in the wrong hole.", 3.6f, 23);
         }
         _mixedUpCount++;
     }
@@ -579,14 +579,6 @@ public partial class Room4Puzzle : MemoryRoomBase
         _ => string.Empty,
     };
 
-    private static string InsertedFlagFor(string keyholeId) => keyholeId switch
-    {
-        "LeftKeyhole" => BridgeInsertedFlag,
-        "CenterKeyhole" => DoorInsertedFlag,
-        "RightKeyhole" => CircleInsertedFlag,
-        _ => string.Empty,
-    };
-
     private bool HasKeyFor(string keyholeId)
     {
         var gs = GameState.Instance;
@@ -705,8 +697,8 @@ public partial class Room4Puzzle : MemoryRoomBase
         try
         {
             AudioManager.Play(Sfx.LockRattle, -10f, hotspot.SfxPitch);
-            await Say("By hand, this one. The keys I've carried here are on the ledge — drag one up and put it in properly. The brass pictures say which bed is whose.", 4.2f, 23);
-            GameState.Instance?.Toast("Drag a key from Mara's ledge (left) into a keyhole, and let go. Click a placed key to lift it back out.");
+            await Say("I need to put the keys in one at a time. The picture above each hole shows which one goes there.", 4.2f, 23);
+            GameState.Instance?.Toast("Drag a key from the left into a keyhole. Click a key in a hole to take it out.");
         }
         finally
         {
@@ -747,7 +739,7 @@ public partial class Room4Puzzle : MemoryRoomBase
             {
                 if (!SentenceIsComplete())
                 {
-                    await Say("Three keys, all turned partway — and the door still holds. Not out of cruelty. The hall behind me hasn't finished what it was saying.", 5f, 23);
+                    await Say("All three keys are in, but it still won't open. I think I need to finish the sentence in the hallway first.", 5f, 23);
                 }
                 else if (AllPlacedRight())
                 {
@@ -760,7 +752,7 @@ public partial class Room4Puzzle : MemoryRoomBase
             }
             else
             {
-                gs.Toast($"A key turns ({PlacedCount()}/3 in). It stays where Mara put it — click it to lift it out.");
+                gs.Toast($"A key is in ({PlacedCount()}/3). Click it if you want to take it out.");
             }
 
             if (judgeNow && GodotObject.IsInstanceValid(this))
@@ -781,18 +773,18 @@ public partial class Room4Puzzle : MemoryRoomBase
 
     private static string InsertLine(string id) => id switch
     {
-        "LeftKeyhole" => "The copper bridge key goes in under the bridge. It turns with a small, wet, river-mud click.",
-        "CenterKeyhole" => "The little door key goes in under the little door. For one absurd second, Mara half expects its tiny knob to turn first.",
-        "RightKeyhole" => "The circle key goes in under the circle. coldest last. It turns all the way round before it catches.",
+        "LeftKeyhole" => "The bridge key fits. It turns with a click.",
+        "CenterKeyhole" => "The little door key fits. It turns with a click.",
+        "RightKeyhole" => "The circle key fits. It turns with a click.",
         _ => "The key turns.",
     };
 
     private static string WrongBedLine(string shortId) => shortId switch
     {
-        "bridge" => "The copper key goes in… and turns. Partway. It stands a little crooked, like a guest in the wrong chair.",
-        "door" => "The little door key goes in… and turns. Partway. Its tiny knob points the way knobs don't.",
-        "circle" => "The circle key goes in… and turns. Partway. A ring looks wrong at any angle, and somehow this is wronger.",
-        _ => "The key goes in, and turns partway.",
+        "bridge" => "The bridge key goes in, but it only turns halfway. That's not right.",
+        "door" => "The little door key goes in, but it only turns halfway. That's not right.",
+        "circle" => "The circle key goes in, but it only turns halfway. That's not right.",
+        _ => "The key goes in, but it only turns halfway.",
     };
 
     private async Task MissingKeyAsync(Hotspot hotspot)
@@ -806,7 +798,7 @@ public partial class Room4Puzzle : MemoryRoomBase
             AudioManager.Play(Sfx.LockRattle, -8f, 0.82f);
             AudioManager.Play(Sfx.Denied, -11f, 0.9f);
             await SaySequence(MissingLines(hotspot.Id));
-            GameState.Instance?.Toast("That key is not in Mara's bag yet (B). Press H and the house will say where its keeping-place was.");
+            GameState.Instance?.Toast("You don't have that key yet. Press H to find out where it is.");
         }
         finally
         {
@@ -822,18 +814,18 @@ public partial class Room4Puzzle : MemoryRoomBase
     {
         "LeftKeyhole" =>
         [
-            "Empty. The bridge keyhole smells faintly of river mud and green copper.",
-            "Whatever belongs here was kept with a morning, not with a memory trick. A copper key, in a kitchen drawer, beside a brass one — if I left it lying there, it's lying there still.",
+            "The left keyhole, under the bridge. It's empty.",
+            "This one needs the copper key. It was in the kitchen cabinet, next to the brass key. I can go back for it.",
         ],
         "CenterKeyhole" =>
         [
-            "Empty. Behind the little-door keyhole: photograph paper, old tape, somebody breathing in a quiet room.",
-            "The key for this one is taped behind a photograph, under a father's pencil: for when you remember it right. The sitting room keeps it — if I only took the picture and left its backing unexamined.",
+            "The middle keyhole, under the little door. It's empty.",
+            "This one needs the little door key. Dad taped it behind the photograph from the sitting room. I can go back for it.",
         ],
         "RightKeyhole" =>
         [
-            "Empty, and cold all the way through. Preserves. Glass. A name folded small enough to keep.",
-            "The circle wants the key that was kept the way everything in that room was kept: sealed in the last jar, under the name tape. If I took the tape and never reached deeper, it's still down there in the dark glass.",
+            "The right keyhole, under the circle. It's empty.",
+            "This one needs the circle key. It's in the last jar in Ida's room, under the name tape. I can go back for it.",
         ],
         _ => ["Empty."],
     };
@@ -875,15 +867,15 @@ public partial class Room4Puzzle : MemoryRoomBase
             return standing switch
             {
                 "bridge" => [home
-                    ? "The copper bridge key stands in its hole, green at the edges, turned as far as one lock alone will let it."
-                    : "The copper bridge key stands here, in somebody else's bed, a little crooked from its partway turn."],
+                    ? "The bridge key is in the right hole."
+                    : "The bridge key is in the wrong hole."],
                 "door" => [home
-                    ? "The little door key stands in the middle hole. Its tiny knob has not turned. Mara checked. Twice."
-                    : "The little door key stands here, in somebody else's bed. Its tiny knob points the way knobs don't."],
+                    ? "The little door key is in the right hole."
+                    : "The little door key is in the wrong hole."],
                 "circle" => [home
-                    ? "The circle key stands in the final hole, its ring catching what light the hall allows."
-                    : "The circle key stands here, in somebody else's bed. A ring looks wrong at any angle, and somehow this is wronger."],
-                _ => ["The key stands where Mara put it."],
+                    ? "The circle key is in the right hole."
+                    : "The circle key is in the wrong hole."],
+                _ => ["The key is still in the hole."],
             };
         }
 
@@ -891,47 +883,47 @@ public partial class Room4Puzzle : MemoryRoomBase
         {
             "BridgePlate" =>
             [
-                "A bridge stamped in brass, water moving underneath whether anyone crosses or not.",
-                "Directly below it waits a keyhole, polished bright by thumbs. Not a symbol to solve. A shape to match.",
+                "A picture of a bridge, made of brass.",
+                "There's a keyhole right under it. The key should match the picture.",
             ],
             "LeftKeyhole" =>
             [
-                "The keyhole beneath the bridge. Its brass is polished brighter than the others.",
-                "From inside, the faintest smell of river mud.",
+                "The keyhole under the bridge.",
+                "I need a key that looks like a bridge.",
             ],
             "DoorPlate" =>
             [
-                "A little door set into the door, complete with its own impossible knob.",
-                "Below the little door waits the middle keyhole.",
+                "A picture of a little door, made of brass.",
+                "There's a keyhole right under it.",
             ],
             "CenterKeyhole" =>
             [
-                "The middle keyhole sits exactly beneath the little door. From inside comes the faintest smell of rain on a bedroom curtain.",
-                "Something on the other side is holding very still, listening back.",
+                "The keyhole under the little door.",
+                "I need a key that looks like a door.",
             ],
             "CirclePlate" =>
             [
-                "An empty brass circle. No face, no landscape, no way through except around again.",
-                "One keyhole remains beneath the circle.",
+                "A plain brass circle.",
+                "There's a keyhole right under it.",
             ],
             "RightKeyhole" =>
             [
-                "The final keyhole, under the circle. Something behind it shifts — not a lock giving way, but a room deciding which year to be.",
-                "It is the coldest of the three.",
+                "The keyhole under the circle.",
+                "I need a key with a circle on it.",
             ],
-            _ => ["cold brass, patient under my fingers."],
+            _ => ["It's cold."],
         };
     }
 
     private static string RepeatLine(string id) => id switch
     {
-        "BridgePlate" => "Water underneath, whether anyone crosses or not.",
-        "LeftKeyhole" => "Brass, polished by thumbs.",
-        "DoorPlate" => "A little door, complete with its own impossible knob.",
-        "CenterKeyhole" => "Rain on a bedroom curtain, from inside.",
-        "CirclePlate" => "No way through except around again.",
-        "RightKeyhole" => "The coldest of the three.",
-        _ => "cold brass.",
+        "BridgePlate" => "A bridge.",
+        "LeftKeyhole" => "A keyhole.",
+        "DoorPlate" => "A little door.",
+        "CenterKeyhole" => "A keyhole.",
+        "CirclePlate" => "A circle.",
+        "RightKeyhole" => "A keyhole.",
+        _ => "It's cold.",
     };
 
     private async Task WrongVerbAsync(MemoryVerb verb)
@@ -944,11 +936,11 @@ public partial class Room4Puzzle : MemoryRoomBase
             AudioManager.Play(Sfx.Denied, -9f, 0.92f);
             string line = verb switch
             {
-                MemoryVerb.Echo => "Echo can make the brass sound. It cannot put a key in Mara's hand, and this door has stopped pretending otherwise.",
-                MemoryVerb.Anchor => "You could hold this door still forever and it would only become a better-kept wall. It wants metal, carried here.",
-                MemoryVerb.Trace => "There is no chain of causes to trace in the brass — only three keeping-places behind her and the keys they held.",
-                MemoryVerb.Release => "There is nothing whole enough here to release.",
-                _ => "That way of remembering does not fit a keyhole.",
+                MemoryVerb.Echo => "Echo doesn't help here. This door just needs three keys.",
+                MemoryVerb.Anchor => "Anchor doesn't help here. This door just needs three keys.",
+                MemoryVerb.Trace => "Trace doesn't help here. This door just needs three keys.",
+                MemoryVerb.Release => "Release doesn't help here. This door just needs three keys.",
+                _ => "That doesn't help here. This door just needs three keys.",
             };
             await Say(line, 4f, 23);
         }
@@ -974,20 +966,20 @@ public partial class Room4Puzzle : MemoryRoomBase
             else if (AllKeysInserted())
             {
                 await SaySequence(
-                    "All three keys turn partway and stop, together, like they are waiting for a word.",
-                    "The hall behind me hasn't finished its sentence. Metal alone won't bully this door.");
+                    "All three keys turn halfway, and then they stop.",
+                    "I have to finish the sentence in the hallway first.");
             }
             else if (!SentenceIsComplete())
             {
                 await SaySequence(
-                    "The door gives back three separate rattles and nothing else.",
-                    $"It wants the sentence whole — and {3 - PlacedCount()} more of its keys actually in their holes. Patterns won't substitute for either.");
+                    "It's locked.",
+                    $"I need to finish the sentence in the hallway, and I need {3 - PlacedCount()} more keys in the holes.");
             }
             else
             {
                 await SaySequence(
-                    "The sentence is whole. The door knows it. It still gives back only the rattle of empty keyholes.",
-                    "Three ordinary keys. In my bag or still in their keeping-places — that is the whole of what stands here now.");
+                    "The sentence is finished, but the keyholes are empty.",
+                    "I need three keys. Some may be in my bag already.");
             }
         }
         finally
@@ -1014,10 +1006,10 @@ public partial class Room4Puzzle : MemoryRoomBase
             QueueRedraw();
 
             await SaySequence(
-                "Bridge. Little door. Circle. Three keys I carried here in my own bag, out of three rooms that made me earn them.",
-                "At the last turn all three locks go together — no echo, no trick of memory. Just metal remembering what hands are for. Beyond them, a bedroom cannot decide which year it is.");
+                "Bridge, little door, circle. I found all of them.",
+                "The last one turns, and all three locks open together. That's my bedroom behind the door.");
 
-            GameState.Instance?.Toast("All three keys have turned. Click the door to open it.");
+            GameState.Instance?.Toast("All three keys are in. Click the door to open it.");
         }
         finally
         {
@@ -1031,7 +1023,7 @@ public partial class Room4Puzzle : MemoryRoomBase
         if (Busy)
             return;
         Busy = true;
-        AudioManager.Play(Sfx.DoorCreak, -6f, 0.98f);
+        AudioManager.Play(Sfx.DoorOpen, -6f, 0.98f);
         await WaitSeconds(0.2f);
         SceneManager.ChangeScene(Room5ScenePath);
         Busy = false;
@@ -1044,7 +1036,7 @@ public partial class Room4Puzzle : MemoryRoomBase
 
         if (_opened)
         {
-            _statusLabel.Text = "all three keys have turned — click the door";
+            _statusLabel.Text = "All Three Keys Are In: Click the Door";
             return;
         }
 
@@ -1052,10 +1044,10 @@ public partial class Room4Puzzle : MemoryRoomBase
         if (inserted >= 3)
         {
             _statusLabel.Text = !SentenceIsComplete()
-                ? "three keys in — the sentence is not whole yet"
+                ? "All Three Keys Are In: First Finish the Sentence in the Hallway"
                 : AllPlacedRight()
-                    ? "three keys in — click the door"
-                    : "three keys in — and the door hasn't answered. Click a key to lift it out.";
+                    ? "All Three Keys Are In: Click the Door"
+                    : "One of the Keys Is in the Wrong Hole. Click It to Take It Out.";
             return;
         }
 
@@ -1068,7 +1060,7 @@ public partial class Room4Puzzle : MemoryRoomBase
             if (gs.HasFlag(CircleKeyFlag)) carried++;
         }
         _statusLabel.Text = carried > inserted
-            ? $"keys in: {inserted} of 3 — drag a carried key into a keyhole"
-            : $"keys in: {inserted} of 3 — the rest are still in their keeping-places";
+            ? $"Keys In: {inserted} of 3  ·  Drag a Key Into a Keyhole"
+            : $"Keys In: {inserted} of 3  ·  You Still Have to Find the Rest";
     }
 }

@@ -37,7 +37,6 @@ public partial class VentCrawl : Node2D
     }
 
     private static readonly Vector2 ScreenCenter = new(576, 324);
-    private Rect2 GrateClickRect => this.Area("GrateClick", new Rect2(412, 204, 328, 226));
 
     private Texture2D _background;
     private FontFile _font;
@@ -47,7 +46,6 @@ public partial class VentCrawl : Node2D
     private float _duration = 14f;
     private float _elapsed;
     private float _progress;
-    private float _crawlSoundTimer;
     private float _gratePromptTimer;
     private float _fade;
     private bool _left;
@@ -80,9 +78,10 @@ public partial class VentCrawl : Node2D
         _background = this.TakeBackground(BackgroundPath);
         // Only there for the editor: GameUI draws the real one, lit by the beam.
         GetNodeOrNull<CanvasItem>("FlashlightHandPreview")?.Hide();
+        TextureFilter = TextureFilterEnum.Nearest;
         _font = GD.Load<FontFile>(FontPath);
         _repeat = GameState.Instance?.HasFlag("basement_entered") ?? false;
-        _duration = _repeat ? 6f : 14f;
+        _duration = _repeat ? 3.5f : 7f;
         _rng.Randomize();
         BuildPrompt();
         QueueRedraw();
@@ -93,7 +92,7 @@ public partial class VentCrawl : Node2D
     {
         _promptLabel = new Label
         {
-            Text = "Hold W to crawl · mouse aims the light",
+            Text = "Hold W to Crawl  ·  Move the Mouse to Aim the Light",
             Position = new Vector2(296, 468),
             Size = new Vector2(560, 38),
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -124,7 +123,7 @@ public partial class VentCrawl : Node2D
             var gs = GameState.Instance;
             if (gs != null && !gs.HasFlag("item_flashlight"))
             {
-                await Say("No. Not blind. Not in the walls of this house.");
+                await Say("No. I'm not going in there without a light.");
                 if (StillHere())
                     SceneManager.ChangeScene(Room5ScenePath);
                 return;
@@ -137,7 +136,6 @@ public partial class VentCrawl : Node2D
                 (gs.DevToolsEnabled && gs.DevFreeFlashlight))
                 AudioManager.Play(Sfx.FlashlightClick, -5f);
             _stage = CrawlStage.Crawling;
-            _crawlSoundTimer = 0.1f;
         }
         finally
         {
@@ -162,7 +160,8 @@ public partial class VentCrawl : Node2D
         if (!kick)
             return;
         GetViewport().SetInputAsHandled();
-        TryKick();
+        if (GameState.Instance?.BlockedByDark() != true)
+            TryKick();
     }
 
     // Each kick's gold ring sits at a different diameter — wide,
@@ -193,8 +192,8 @@ public partial class VentCrawl : Node2D
             else
             {
                 GameState.Instance?.Toast(_kicksLanded == 1
-                    ? "\"Once—\" The frame gives a finger's width."
-                    : "\"Again—\" Metal shrieks, politely, in the dark.");
+                    ? "One! It moved a little. Two more."
+                    : "Two! One more.");
             }
         }
         else
@@ -210,13 +209,13 @@ public partial class VentCrawl : Node2D
                 _ringRadius = 168f;
                 _ringDir = -1f;
                 GameState.Instance?.Toast(
-                    "Off the slats — and the frame springs back square in its housing. From the first kick, then. All three or nothing.");
+                    "Missed! Start again from the first kick. You need three in a row.");
             }
             else
             {
                 GameState.Instance?.Toast(_kickMisses == 1
-                    ? "A glance off the slats. Kick as the ring closes on the gold."
-                    : "Off the slats again. Wait for the gold.");
+                    ? "Missed. Kick when the white ring meets the gold ring."
+                    : "Missed again. Wait for the gold ring.");
             }
         }
         QueueRedraw();
@@ -234,7 +233,7 @@ public partial class VentCrawl : Node2D
             // the way down for both of them.
             if (_repeat)
             {
-                await Say("The far grille, hanging by the thread I left it. One shove, old friend. You remember how this goes.");
+                await Say("I already broke this one. One push and it's open.");
                 if (!StillHere())
                     return;
                 AudioManager.Play(Sfx.VentKick, -5f, 0.9f);
@@ -245,10 +244,10 @@ public partial class VentCrawl : Node2D
                 return;
             }
 
-            await Say("The far grille — and its latch is on the other side, of course it is. He fitted them to be worked from the room, not from inside his own walls.");
+            await Say("Here's the end. But the lock is on the other side.");
             if (!StillHere())
                 return;
-            await Say("No tools for this end, then. Just boots. Sorry, Dad. You'd have had opinions. You'd also have held the light.");
+            await Say("Then I'll have to kick it open. Sorry, Dad.");
             if (!StillHere())
                 return;
             _stage = CrawlStage.Kicking;
@@ -273,8 +272,8 @@ public partial class VentCrawl : Node2D
         try
         {
             await Say(_repeat
-                ? "Down again. Mind the last elbow of it."
-                : "It gives — all at once, the way ice does. Stone smell, apple smell — and a dark much bigger than the duct.");
+                ? "Down again."
+                : "It's open! It smells like stone and old apples. This is the basement.");
         }
         finally
         {
@@ -299,14 +298,8 @@ public partial class VentCrawl : Node2D
             if (_crawlMoving)
             {
                 _elapsed += dt;
+                Crawl(dt);
                 _progress = Mathf.Clamp(_elapsed / _duration, 0f, 1f);
-
-                _crawlSoundTimer -= dt;
-                if (_crawlSoundTimer <= 0f)
-                {
-                    _crawlSoundTimer = 3.8f;
-                    AudioManager.PlayVaried(Sfx.VentCrawl, -8f, 0.98f, 0.05f);
-                }
 
                 // Silence the whole way down: nothing is said in
                 // the duct at all. She speaks when she arrives.
@@ -317,12 +310,8 @@ public partial class VentCrawl : Node2D
                     _ = PlayGrateBeatAsync();
                 }
             }
-            else
-            {
-                // Releasing W is a full stop: no elapsed drift, no
-                // scrape of elbows, and the next press answers at once.
-                _crawlSoundTimer = Mathf.Min(_crawlSoundTimer, 0.18f);
-            }
+            // Releasing W is a full stop: no elapsed drift, no scrape of
+            // elbows. The next press goes on from the same movement.
         }
         else if (_stage == CrawlStage.AtGrate)
         {
@@ -352,6 +341,22 @@ public partial class VentCrawl : Node2D
         QueueRedraw();
     }
 
+    /// <summary>One reach after another. Each landing makes one short sound,
+    /// so letting go and pressing again can never lay two over each other.</summary>
+    private void Crawl(float dt)
+    {
+        const float kneesLand = HandLands + 0.5f;
+        float before = _crawlCycle;
+        _crawlCycle += dt * 0.85f;
+        if (before < HandLands && _crawlCycle >= HandLands)
+            AudioManager.PlayVaried(Sfx.VentCrawlA, -8f, 1f, 0.05f);
+        else if (before < kneesLand && _crawlCycle >= kneesLand)
+            AudioManager.PlayVaried(Sfx.VentCrawlB, -9f, 1f, 0.05f);
+        _crawlCycle = Mathf.PosMod(_crawlCycle, 1f);
+        if (!Settings.ReduceMotionOrDefault())
+            _handCycle = _crawlCycle;
+    }
+
     private void UpdateBeam(float dt)
     {
         Vector2 mouse = GetGlobalMousePosition();
@@ -377,10 +382,10 @@ public partial class VentCrawl : Node2D
             return;
 
         string text = _stage == CrawlStage.Kicking
-            ? "SPACE / CLICK — KICK as the ring meets the gold"
+            ? "Space or Click: Kick When the White Ring Meets the Gold Ring"
             : _stage == CrawlStage.AtGrate
-                ? "Latched from the other side"
-                : "Hold W to crawl · mouse aims the light";
+                ? "It's Locked From the Other Side"
+                : "Hold W to Crawl  ·  Move the Mouse to Aim the Light";
         if (_promptLabel.Text != text)
             _promptLabel.Text = text;
 
@@ -391,13 +396,15 @@ public partial class VentCrawl : Node2D
             CrawlStage.Kicking => _gratePromptTimer <= 0f ? 0.95f : 0f,
             _ => 0f,
         };
+        if (GameUI.Instance?.IsHoldingSomething == true)
+            target = 0f;
         float alpha = Mathf.MoveToward(_promptLabel.Modulate.A, target, dt * 2.4f);
         _promptLabel.Modulate = new Color(1, 1, 1, alpha);
     }
 
     private async Task Say(string line)
     {
-        await Dialogue.ShowText(this, line, 5.5f, 576f, 324f, fontSize: 24);
+        await Dialogue.ShowText(this, line, 5.5f, fontSize: 24);
     }
 
     private bool StillHere() => GodotObject.IsInstanceValid(this) && IsInsideTree();
@@ -406,6 +413,7 @@ public partial class VentCrawl : Node2D
     {
         DrawCrawlView();
         DrawFarGrate();
+        DrawLeftHand();
         DrawFlashlightDarkness();
         // The far grille is the whole point of the dark: an unlit
         // steel square seated in the duct's mouth from the very
@@ -453,6 +461,33 @@ public partial class VentCrawl : Node2D
         DrawTextureRect(_background, new Rect2(position, drawnSize), false);
     }
 
+    private readonly Texture2D _leftHand = GD.Load<Texture2D>("res://assets/images/hands/crawl.png");
+    private const float HandLands = 0.4f; // the part of the cycle spent in the air
+    private float _handCycle = 0.45f;
+    private float _crawlCycle = 0.45f;
+
+    /// <summary>Mara's free hand. It used to be painted into the duct, so
+    /// it was left behind as she crawled. Now it travels with her: it
+    /// reaches ahead, comes down, and the floor slides back under it.</summary>
+    private void DrawLeftHand()
+    {
+        if (_leftHand == null || _stage == CrawlStage.Kicking || _stage == CrawlStage.Leaving)
+            return;
+        const float reach = HandLands;
+        float forward = _handCycle < reach
+            ? Mathf.SmoothStep(0f, 1f, _handCycle / reach)
+            : 1f - Mathf.SmoothStep(0f, 1f, (_handCycle - reach) / (1f - reach));
+        float lift = _handCycle < reach ? Mathf.Sin(_handCycle / reach * Mathf.Pi) : 0f;
+        float size = Mathf.Lerp(404f, 364f, forward);
+        var at = new Vector2(Mathf.Lerp(-34f, -6f, forward),
+            Mathf.Lerp(742f, 662f, forward) - size + lift * -8f);
+        if (lift <= 0.05f)
+            DrawTextureRect(_leftHand, new Rect2(at + new Vector2(7f, 9f), new Vector2(size, size)), false,
+                new Color(0f, 0f, 0f, 0.35f));
+        DrawTextureRect(_leftHand, new Rect2(at.Round(), new Vector2(size, size)), false,
+            new Color(0.82f, 0.84f, 0.9f));
+    }
+
     private void DrawFlashlightDarkness()
     {
         Vector2 beam = _beamPosition;
@@ -460,7 +495,7 @@ public partial class VentCrawl : Node2D
         if (gs == null || !gs.HasFlag("item_flashlight") || !gs.FlashlightLightVisible ||
             (gs.HasFlag("house_flashlight_off") && !(gs.DevToolsEnabled && gs.DevFreeFlashlight)))
         {
-            DrawRect(new Rect2(0, 0, 1152, 648), new Color(0.003f, 0.003f, 0.005f, 0.94f), true);
+            DrawRect(new Rect2(0, 0, 1152, 648), new Color(0.003f, 0.003f, 0.005f, BlackoutOverlay.NoLightDark), true);
             return;
         }
         float radius = gs.HasFlag("basement_battery_taken") ? 205f : 172f;
@@ -472,35 +507,8 @@ public partial class VentCrawl : Node2D
             radius *= gs.DevFlashlightScale;
             falloffScale = gs.DevFlashlightScale;
         }
-        DrawDarkOutside(beam, radius + 58f * falloffScale, new Color(0.004f, 0.004f, 0.006f, 0.68f));
-        DrawDarkOutside(beam, radius, new Color(0.003f, 0.003f, 0.005f, 0.85f));
-    }
-
-    private void DrawDarkOutside(Vector2 beam, float radius, Color dark)
-    {
-
-        float top = Mathf.Clamp(beam.Y - radius, 0f, 648f);
-        float bottom = Mathf.Clamp(beam.Y + radius, 0f, 648f);
-        if (top > 0f)
-            DrawRect(new Rect2(0, 0, 1152, top), dark, true);
-        if (bottom < 648f)
-            DrawRect(new Rect2(0, bottom, 1152, 648f - bottom), dark, true);
-
-        const float stripHeight = 9f;
-        for (float y = top; y < bottom; y += stripHeight)
-        {
-            float height = Mathf.Min(stripHeight + 1f, bottom - y);
-            float centreY = y + height * 0.5f;
-            float dy = centreY - beam.Y;
-            float half = Mathf.Sqrt(Mathf.Max(0f, radius * radius - dy * dy));
-            float leftEdge = Mathf.Clamp(beam.X - half, 0f, 1152f);
-            float rightEdge = Mathf.Clamp(beam.X + half, 0f, 1152f);
-            if (leftEdge > 0f)
-                DrawRect(new Rect2(0, y, leftEdge, height), dark, true);
-            if (rightEdge < 1152f)
-                DrawRect(new Rect2(rightEdge, y, 1152f - rightEdge, height), dark, true);
-        }
-
+        BlackoutOverlay.DrawAroundBeam(this, new Vector2(1152f, 648f), beam, radius, 72f * falloffScale,
+            new Color(0.003f, 0.003f, 0.005f), 0.6f);
     }
 
     // The duct's far opening in the painting, as fractions of its size, so

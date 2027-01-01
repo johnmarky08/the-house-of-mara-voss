@@ -57,18 +57,18 @@ public partial class Basement : MemoryRoomBase
         // Later entries win overlaps: the trunk therefore comes after
         // the toy crate it stands in front of, and the vent after the
         // furnace pipework beside it.
-        yield return new Hotspot("Furnace", "The Cold Furnace",
+        yield return new Hotspot("Furnace", "The Furnace",
             new Rect2(32, 140, 278, 468), new Vector2(171, 374), Sfx.Examine, 0.62f);
-        yield return new Hotspot("PreserveShelves", "Preserve Shelves",
+        yield return new Hotspot("PreserveShelves", "Shelves of Jars",
             new Rect2(302, 198, 374, 284), new Vector2(489, 340), Sfx.PhotoPickup, 0.9f);
-        yield return new Hotspot("PreserveShelves", "Preserve Shelves",
+        yield return new Hotspot("PreserveShelves", "Shelves of Jars",
             new Rect2(935, 112, 214, 250), new Vector2(1042, 238), Sfx.PhotoPickup, 0.9f);
         yield return new Hotspot("ToyCrate", "The Toy Crate",
             new Rect2(745, 328, 198, 178), new Vector2(844, 418), Sfx.Examine, 0.86f);
-        yield return new Hotspot("ToolCabinet", "The Little Tool Cabinet",
+        yield return new Hotspot("ToolCabinet", "The Tool Cabinet",
             new Rect2(699, 212, 126, 109), new Vector2(762, 266),
             Sfx.KeyType, 0.78f, PointerCursorPath, false);
-        yield return new Hotspot("VentDuct", "The Vent Overhead",
+        yield return new Hotspot("VentDuct", "The Vent",
             new Rect2(254, 96, 144, 70), new Vector2(326, 131),
             Sfx.Examine, 0.72f, PointerCursorPath, false);
         // The reason her father came down here in every blackout. It
@@ -77,7 +77,8 @@ public partial class Basement : MemoryRoomBase
         yield return new Hotspot("BreakerBox", "The Breaker Box",
             BreakerRect, BreakerRect.GetCenter(),
             Sfx.KeyType, 0.6f, PointerCursorPath, false);
-        yield return new Hotspot("LockedTrunk", "The Locked Trunk",
+        yield return new Hotspot("LockedTrunk",
+            GameState.Instance?.HasFlag("basement_trunk_open") == true ? "The Open Trunk" : "The Locked Trunk",
             new Rect2(882, 411, 254, 224), new Vector2(1008, 522),
             Sfx.DrawerClose, 0.78f, PointerCursorPath, false);
     }
@@ -95,7 +96,7 @@ public partial class Basement : MemoryRoomBase
             (gs.DevToolsEnabled && gs.DevFreeFlashlight))
             AudioManager.Play(Sfx.FlashlightClick, -7f);
         _ = PlayStoryLessonOnceAsync("story_lesson_basement",
-            "No one took photographs down here. This is the part of the house that kept the rest of it warm, fed and mended — and like most keeping, it was never thanked in the family album.");
+            "The basement. Nobody ever took photos down here. This is where the family kept everything they didn't need.");
     }
 
     public override void _Process(double delta)
@@ -132,16 +133,19 @@ public partial class Basement : MemoryRoomBase
 
         AudioManager.Play(Sfx.RoomComplete, -8f, 0.9f);
         await SaySequence(
-            "Furnace. Preserves. Toys that were packed away instead of thrown away. The underside of a family's life, all of it kept.",
-            "Nothing under this house is a monster either. It's just everything too useful, too sad, or too outgrown to live upstairs.");
+            "A furnace. Jars. Old toys, packed away. Nobody could throw any of it out.",
+            "There's nothing scary down here. It's just full of things that were too sad to look at.");
         if (!GodotObject.IsInstanceValid(this))
             return;
 
         gs.SetFlag("basement_seen", save: false);
         gs.MarkRoomCompleted("Basement");
         gs.SaveGame("basement faced");
-        gs.Toast("The beam has rested on what waits below. Locked things keep their own counsel a while longer.");
+        gs.Toast("You have looked at everything down here. Some things are still locked.");
     }
+
+    // She knows by touch where she came in, and nothing else.
+    protected override bool FoundByTouch(Hotspot hotspot) => hotspot.Id == "VentDuct";
 
     protected override void OnHotspotClicked(Hotspot hotspot)
     {
@@ -158,7 +162,7 @@ public partial class Basement : MemoryRoomBase
                 _ = UseToolCabinetAsync(hotspot);
                 return;
             case "BreakerBox":
-                _ = UseBreakerBoxAsync(hotspot);
+                _ = UseBreakerBoxAsync();
                 return;
             case "VentDuct":
                 _ = ClimbBackAsync();
@@ -177,25 +181,25 @@ public partial class Basement : MemoryRoomBase
             case "Furnace":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "The furnace is cold all the way through. As a kid I thought it was a sleeping dragon and Dad fed it coal so it wouldn't wake up hungry.",
-                    "Open the little door and there's only ash, grey as old snow. Nothing here has burned in twelve years. The house upstairs keeps itself warm some other way.",
-                }, "Cold iron. Ash. A dragon that retired.");
+                    "The furnace is cold. When I was little I thought it was a sleeping dragon.",
+                    "There's only ash inside. Nobody has lit this in twelve years.",
+                }, "Cold. The dragon is still asleep.");
                 break;
 
             case "PreserveShelves":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "Jars. Rows of them. Mum's handwriting on every label: apples, plums, beans — October after October, put by against a winter she meant us all to be there for.",
-                    "One jar near the front is smaller than the rest. No fruit in it. Marbles. Somebody preserved a summer in here, too, in the only language the shelves spoke.",
-                }, "Sealed jars, in the dark, still keeping.");
+                    "Rows of jars. Mum wrote every label: apples, plums, beans. She made too many every October.",
+                    "This little one has no fruit in it. It's full of marbles. Ida must have put it there.",
+                }, "Mum's jars.");
                 break;
 
             case "ToyCrate":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "A crate of things nobody could throw away. Wooden animals. Kite ribs. One small shoe, because pairs apparently part in this family the way everything does.",
-                    "They packed her outgrown things carefully. Not hidden. Not displayed. Just… kept, the way you keep a chair at a table without ever saying whose it is.",
-                }, "Outgrown, kept. Both, on purpose.");
+                    "A box of old toys. Wooden animals, a broken kite, one tiny shoe.",
+                    "They packed her things away so carefully. They didn't hide them. They just couldn't look at them.",
+                }, "Ida's old toys.");
                 break;
         }
     }
@@ -212,7 +216,7 @@ public partial class Basement : MemoryRoomBase
             await WaitSeconds(0.35f);
             if (!GodotObject.IsInstanceValid(this))
                 return;
-            await Say("No. There is a dark down here with rooms in it, and I am not meeting it blind.");
+            await Say("No. It's too dark. I need the flashlight first.");
             if (GodotObject.IsInstanceValid(this))
                 SceneManager.ChangeScene(Room5ScenePath);
         }
@@ -237,7 +241,7 @@ public partial class Basement : MemoryRoomBase
             if (gs.HasFlag("basement_negatives_taken"))
             {
                 AudioManager.Play(Sfx.DrawerOpen, -8f, 0.82f);
-                await Say("Blankets, now, and the smell of cedar. The important thing in it is already against my heart in a tin.");
+                await Say("Just blankets now. I already took the photos.");
                 return;
             }
 
@@ -250,11 +254,11 @@ public partial class Basement : MemoryRoomBase
             AudioManager.Play(Sfx.DrawerClose, -6f, 0.78f);
             if (!gs.HasFlag("item_lockpick_set"))
             {
-                await Say("Locked. A real lock, not a latch — pins and patience. Which I do not currently have in my hands.");
+                await Say("It's locked. I need Dad's lockpicks.");
                 return;
             }
 
-            await Say("A trunk lock, older than the vent's latch and less forgiving. Dad called these honest. Let's hear what it has to say.");
+            await Say("This lock is harder than the one on the vent. Let's try it.");
             if (!GodotObject.IsInstanceValid(this))
                 return;
 
@@ -280,10 +284,10 @@ public partial class Basement : MemoryRoomBase
         var gs = GameState.Instance;
         AudioManager.Play(Sfx.DrawerOpen, -6f, 0.86f);
         await SaySequence(
-            "Blankets. Cedar. And at the bottom, a flat tin labelled in Mum's hand: NOT PRINTED. As if printing were the dangerous part.",
-            "Negatives. Sleeve after sleeve. Hold one up into the flashlight beam and the world reverses: dark face, bright eyes—",
-            "She's looking straight at the camera. In every single one. Not half-turned. Not softened the way the house keeps doing to her. Straight at whoever held the camera. Straight at me.",
-            "I can't keep her like that. Nobody gets to keep anyone like that. But the straight-on face was real once. Knowing it was real — that's mine now.");
+            "Blankets. And at the bottom, a flat tin. Mum wrote on it: \"Not printed.\"",
+            "They're negatives. Old photos that were never printed. I hold one up to the light...",
+            "It's Ida. She's looking right at me. In every single one, she's looking right at me.",
+            "That's her face. I'd forgotten it. I won't forget it again.");
         if (!GodotObject.IsInstanceValid(this) || gs == null)
             return;
 
@@ -291,11 +295,8 @@ public partial class Basement : MemoryRoomBase
         gs.SetFlag("basement_negatives_taken", save: false);
         gs.UnlockClue("basement_negatives");
         gs.AddCorruption(-3);
-        bool refilled = gs.RefillClarity(1);
         Hotspots.SpawnRipple(trunk.Center, new Color(1f, 0.88f, 0.58f));
-        gs.Toast(refilled
-            ? "Tin of photograph negatives — kept in Mara's bag (B). A steadier breath: MEMORY eased, Clarity +1. Hold them to a light from the bag: some frames remember rooms better than she does."
-            : "Tin of photograph negatives — kept in Mara's bag (B). A steadier breath: MEMORY eased. Hold them to a light from the bag: some frames remember rooms better than she does.");
+        gs.Toast("You got the Old Negatives. They are in your bag (B). Memory up. You can hold them up to the light in your bag.");
         QueueRedraw();
     }
 
@@ -313,14 +314,14 @@ public partial class Basement : MemoryRoomBase
             if (gs.HasFlag("item_hammer_nails") || gs.HasFlag("basement_battery_taken"))
             {
                 AudioManager.Play(Sfx.DrawerOpen, -9f, 0.85f);
-                await Say("Screwdrivers in order of size, because of course. The hammer's place on top is empty now. He'd approve of it travelling.");
+                await Say("Just the screwdrivers. I already took the hammer.");
                 return;
             }
 
             if (!gs.HasFlag("item_iron_cellar_key"))
             {
                 AudioManager.Play(Sfx.DrawerClose, -7f, 0.8f);
-                await Say("A little wall cabinet, locked with a proper iron keyhole. Dad kept the good tools away from small mechanics. There will be a key somewhere he trusted more than a hook.");
+                await Say("Dad's tool cabinet. It's locked. He hid the key somewhere, probably outside.");
                 return;
             }
 
@@ -336,30 +337,26 @@ public partial class Basement : MemoryRoomBase
             if (!gs.HasFlag("negatives_developed"))
             {
                 await SaySequence(
-                    "The iron key turns like it was oiled yesterday. Inside: screwdrivers by size, a coil of wire, pencils cut short. Orderly as a held breath.",
-                    "But nothing for mending. Nothing heavy. A man who oiled half the street's locks out of kindness kept more than this — and a cabinet this shallow shouldn't have a back this dark. Where would you put the real work, Dad?",
-                    "Somewhere there's a picture of this cellar as it was. There has to be. Mum photographed everything except what she couldn't look at straight.");
+                    "The iron key works. Screwdrivers, some wire, some pencils. Everything is very tidy.",
+                    "But there's no hammer. Dad had a hammer. Where did he keep it?",
+                    "Maybe there's a photo of this room somewhere. Mum took photos of everything.");
                 if (!GodotObject.IsInstanceValid(this))
                     return;
-                gs.Toast("The cabinet is open, but the mending tools aren't where a hand falls. Something remembers this cellar better than Mara does.");
                 return;
             }
 
             await SaySequence(
-                "The iron key turns like it was oiled yesterday. Screwdrivers by size, a coil of wire, pencils cut short — and this time I know where to look. The frame Mum never printed: Dad, hanging his claw hammer on the inside of the cabinet door. The inside. Twelve years of looking past the insides of doors.",
-                "Here. The hammer, and a twist of paper holding bridge nails older than I am. He kept the mending tools below stairs because that's where things broke quietly. Crossings. Railings. Anything the weather worries at. …All right, Dad. Whatever's broken between here and morning, I'll bring these.");
+                "The iron key works. And this time I know where to look. In the photo, Dad was hanging his hammer on the inside of the door.",
+                "There it is! The hammer, and some nails wrapped in paper. Thanks, Dad. Now I can fix the bridge.");
             if (!GodotObject.IsInstanceValid(this))
                 return;
 
             AudioManager.Play(Sfx.HammerHit, -8f, 0.9f);
             gs.SetFlag("item_hammer_nails", save: false);
             gs.AddCorruption(-2);
-            bool refilled = gs.RefillClarity(1);
             gs.SaveGame("hammer and nails taken");
             Hotspots.SpawnRipple(cabinet.Center, new Color(1f, 0.9f, 0.62f));
-            gs.Toast(refilled
-                ? "Father's hammer & nails — kept in Mara's bag (B). MEMORY eased, Clarity +1."
-                : "Father's hammer & nails — kept in Mara's bag (B). MEMORY eased.");
+            gs.Toast("You got Dad's Hammer and Nails. They are in your bag (B). Memory up.");
             QueueRedraw();
         }
         finally
@@ -374,7 +371,7 @@ public partial class Basement : MemoryRoomBase
 
     /// <summary>The little heart. Up close it is its own scene: six
     /// small switches, his pencilled rule, and one big handle.</summary>
-    private async Task UseBreakerBoxAsync(Hotspot breaker)
+    private async Task UseBreakerBoxAsync()
     {
         if (Busy)
             return;
@@ -388,12 +385,12 @@ public partial class Basement : MemoryRoomBase
             if (gs.HasFlag("backup_power_on"))
             {
                 AudioManager.Play(Sfx.WordChime, -13f, 0.7f);
-                await Say("Humming. Three small green eyes open in the dark, exactly as set. The house has its little heart back, and it's holding.", 4.5f, 24);
+                await Say("It's humming. Three green lights. The power is back on.", 4.5f, 24);
                 return;
             }
 
             AudioManager.Play(Sfx.DrawerOpen, -8f, 0.6f);
-            await Say("There it is. The box he always came down to, torch in his teeth, us shrieking for him from the top of a stair I can't picture. All right, Dad. Your rule. Your handwriting. Show me.", 5f, 24);
+            await Say("There it is, the breaker box. Dad always came down here when the lights went out. Let's see what he wrote.", 5f, 24);
             if (!GodotObject.IsInstanceValid(this))
                 return;
             SceneManager.ChangeScene(BreakerScenePath);
@@ -416,7 +413,7 @@ public partial class Basement : MemoryRoomBase
         try
         {
             AudioManager.Play(Sfx.VentCrawl, -11f, 0.9f);
-            await Say("Up through the duct, backwards, like a rumour leaving a wall. The bedroom can have me back.");
+            await Say("Back up through the vent, to my room.");
             if (GodotObject.IsInstanceValid(this))
                 SceneManager.ChangeScene(Room5ScenePath);
         }
@@ -437,11 +434,11 @@ public partial class Basement : MemoryRoomBase
             AudioManager.Play(Sfx.Denied, -10f, 0.88f);
             string line = verb switch
             {
-                MemoryVerb.Echo => "Echo down here only finds drips answering drips. The things below were kept by hand, and hands are what they answer to.",
-                MemoryVerb.Anchor => "Nothing under the house is sliding. It all stayed exactly where grief put it. That is rather the problem.",
-                MemoryVerb.Trace => "There is no path to trace in a room built for keeping. A shelf is where a story was set down, not where it went.",
-                MemoryVerb.Release => "Whatever waits below is not whole yet. Release has no work in a store-room.",
-                _ => "That way of remembering has no work below the house.",
+                MemoryVerb.Echo => "Echo doesn't help down here. Just look around and click on things.",
+                MemoryVerb.Anchor => "Anchor doesn't help down here. Just look around and click on things.",
+                MemoryVerb.Trace => "Trace doesn't help down here. Just look around and click on things.",
+                MemoryVerb.Release => "Release doesn't help down here. Just look around and click on things.",
+                _ => "That doesn't help down here. Just look around and click on things.",
             };
             await Say(line, 4.5f, 23);
         }
@@ -505,7 +502,7 @@ public partial class Basement : MemoryRoomBase
         if (gs == null || !gs.HasFlag("item_flashlight") || !gs.FlashlightLightVisible ||
             (gs.HasFlag("house_flashlight_off") && !(gs.DevToolsEnabled && gs.DevFreeFlashlight)))
         {
-            DrawRect(new Rect2(0, 0, 1152, 648), new Color(0, 0, 0, 0.97f), true);
+            DrawRect(new Rect2(0, 0, 1152, 648), new Color(0, 0, 0, BlackoutOverlay.NoLightDark), true);
             return;
         }
 
@@ -520,36 +517,7 @@ public partial class Basement : MemoryRoomBase
             falloffScale = gs.DevFlashlightScale;
         }
 
-        // Two square-edged darkness passes: a broad penumbra, then the
-        // true dark outside the beam itself. Chunky strips, no shader —
-        // the same visual language as the rest of the code-drawn rooms.
-        DrawDarkOutside(beam, radius + 58f * falloffScale, new Color(0.002f, 0.002f, 0.004f, 0.60f));
-        DrawDarkOutside(beam, radius, new Color(0.001f, 0.001f, 0.003f, 0.82f));
-
-    }
-
-    private void DrawDarkOutside(Vector2 center, float radius, Color dark)
-    {
-        float top = Mathf.Clamp(center.Y - radius, 0f, 648f);
-        float bottom = Mathf.Clamp(center.Y + radius, 0f, 648f);
-        if (top > 0f)
-            DrawRect(new Rect2(0, 0, 1152, top), dark, true);
-        if (bottom < 648f)
-            DrawRect(new Rect2(0, bottom, 1152, 648f - bottom), dark, true);
-
-        const float stripHeight = 9f;
-        for (float y = top; y < bottom; y += stripHeight)
-        {
-            float height = Mathf.Min(stripHeight + 1f, bottom - y);
-            float centreY = y + height * 0.5f;
-            float dy = centreY - center.Y;
-            float half = Mathf.Sqrt(Mathf.Max(0f, radius * radius - dy * dy));
-            float leftEdge = Mathf.Clamp(center.X - half, 0f, 1152f);
-            float rightEdge = Mathf.Clamp(center.X + half, 0f, 1152f);
-            if (leftEdge > 0f)
-                DrawRect(new Rect2(0, y, leftEdge, height), dark, true);
-            if (rightEdge < 1152f)
-                DrawRect(new Rect2(rightEdge, y, 1152f - rightEdge, height), dark, true);
-        }
+        BlackoutOverlay.DrawAroundBeam(this, new Vector2(1152f, 648f), beam, radius, 72f * falloffScale,
+            new Color(0.002f, 0.002f, 0.004f), 0.6f);
     }
 }

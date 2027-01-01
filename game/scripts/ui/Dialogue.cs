@@ -3,7 +3,8 @@ using System;
 using System.Threading.Tasks;
 
 /// <summary>
-/// Bottom-of-screen dialogue bubble with a typewriter effect.
+/// Bottom-of-screen dialogue box with a typewriter effect: a walnut frame like
+/// the ones in the hallway, with a brass name plate when someone else speaks.
 ///
 /// Interaction model (reworked):
 ///  * Click / Space / Enter once → complete the current line instantly.
@@ -15,9 +16,8 @@ using System.Threading.Tasks;
 ///  * Every line is written to the Memory Journal (GameState echoes), so
 ///    text from freed examine layers can be re-read (press J).
 ///
-/// The public ShowText signature is unchanged — all existing call sites keep
-/// working. Calls serialize: a second ShowText waits for the first to finish
-/// instead of stacking bubbles.
+/// Calls serialize: a second ShowText waits for the first to finish
+/// instead of stacking boxes.
 /// </summary>
 public partial class Dialogue : Control
 {
@@ -25,27 +25,55 @@ public partial class Dialogue : Control
 
     // --- sequencing / input state (static: Dialogue instances are ephemeral) ---
     private static int _activeCount;
-    private static Texture2D _bubble;
     private static readonly System.Collections.Generic.Dictionary<string, FontFile> _fonts = new();
     private static FontFile FontAt(string path) =>
         _fonts.TryGetValue(path, out var font) ? font : _fonts[path] = GD.Load<FontFile>(path);
+    // Kept once loaded. Loading them again for every line can meet the old
+    // copy just as it is being cleaned up.
+    private static readonly System.Collections.Generic.Dictionary<string, Texture2D> _art = new();
+    private static Texture2D ArtOf(string name) =>
+        _art.TryGetValue(name, out var art)
+            ? art
+            : _art[name] = GD.Load<Texture2D>($"res://assets/images/ui/{name}.png");
     private static bool _advanceRequested;
     private static ulong _chainSkipUntilMsec;
     private static ulong _lineStartedMsec;
     private static bool _mouseReleasedSinceLineStart;
 
-    public TextureRect _backgroundRect;
+    public NinePatchRect _backgroundRect;
     public Label _dialogueLabel;
     private ColorRect _inputBlocker;
     private Label _advanceIndicator;
     private string _fullText;
-    private float _typewriterSpeed = 0.01f; // legacy: seconds per char, only if caller overrides
-    private Color _textColor = Colors.Black;
+    private static readonly Color TextColor = new(0.95f, 0.9f, 0.8f);
     private string _fontPath = "res://assets/fonts/CormorantGaramond-VariableFont_wght.ttf";
     private int _fontSize = 32;
     private bool _typingDone;
     private Theme _labelTheme;
-    private Label _speakerLabel;
+    private NinePatchRect _namePlate;
+    private TextureRect _advanceArrow;
+
+    // Raised when the player leaves for the main menu: every line on screen,
+    // and every line still queued behind it, belongs to the room she left.
+    private static int _generation;
+    private static CanvasLayer _currentLayer;
+
+    /// <summary>Drop whatever is being said and whatever was about to be.</summary>
+    public static void CancelAll()
+    {
+        _generation++;
+        _advanceRequested = false;
+        _chainSkipUntilMsec = 0;
+        EndPanic();
+        // Hidden, not freed: whoever is waiting for the line must still get
+        // its answer. ShowText frees it as soon as it notices.
+        if (_currentLayer != null && GodotObject.IsInstanceValid(_currentLayer))
+            _currentLayer.Visible = false;
+        _currentLayer = null;
+        _activeCount = 0;
+        _inputBlockCount = 0;
+        _blocksByOwner.Clear();
+    }
 
     public static bool IsInputBlocked => _inputBlockCount > 0;
     public static bool IsShowing => _activeCount > 0;
@@ -161,6 +189,10 @@ public partial class Dialogue : Control
         _chainSkipUntilMsec = Time.GetTicksMsec() + 1500;
     }
 
+    /// <summary>The skip key was let go: the line on screen is the last one
+    /// skipped, and the next one is spoken normally.</summary>
+    public static void EndSkip() => _chainSkipUntilMsec = 0;
+
     private static bool ChainSkipActive => Time.GetTicksMsec() < _chainSkipUntilMsec;
 
     public override void _Input(InputEvent @event)
@@ -220,24 +252,61 @@ public partial class Dialogue : Control
             {
                 float a = Settings.ReduceMotionOrDefault()
                     ? 0.75f
-                    : 0.45f + 0.35f * (float)Math.Sin(Time.GetTicksMsec() / 280.0);
+                    : 0.68f + 0.2f * (float)Math.Sin(Time.GetTicksMsec() / 280.0);
                 var m = _advanceIndicator.Modulate;
                 m.A = a;
                 _advanceIndicator.Modulate = m;
+                // The arrow nods, a whole block at a time.
+                _advanceArrow.Visible = true;
+                _advanceArrow.Modulate = new Color(1, 1, 1, _advanceIndicator.SelfModulate.A);
+                float nod = Settings.ReduceMotionOrDefault() || nowMsec / 450 % 2 == 0 ? 0f : Block;
+                _advanceArrow.OffsetTop = _advanceIndicator.OffsetBottom - ArrowHeight - Block + nod;
+                _advanceArrow.OffsetBottom = _advanceArrow.OffsetTop + ArrowHeight;
             }
         }
     }
 
     // ------------------------------------------------------------- construction
 
-    // The bubble picture is not all paper: ink border and corner scrolls at
-    // the sides, and the speech tail along the bottom fifth. Words stay on
-    // the paper, inside these margins (screen edges at 1152 wide).
-    private const float PaperTextLeft = 98f;
-    private const float PaperTextRight = 93f;
-    private const float PaperTop = 0.07f;
-    private const float PaperBottom = 0.81f;
-    private const float AdvanceRowHeight = 22f;
+    // The frame is drawn in pieces by tools/build_dialogue_box.py: corners stay
+    // as they are and edges repeat, so it is never stretched. All of it sits
+    // on the art's 3-pixel grid, so sizes here are whole blocks.
+    private const float Block = 3f;
+    private const int BoxCorner = 42;
+    private const int PlateCorner = 15;
+    private const float PlateHeight = 36f;
+    private const float ArrowHeight = 18f;
+    private const float WidestBox = 1056f;
+    private const float NarrowestBox = 420f;
+    private const float EasyLine = 720f; // longer than this, and a line is split
+    private const float BoxBottom = -66f;
+    private const float TextSide = 42f; // from the box's edge to the words
+    private const float TextTop = 23f;
+    private const float TextBottom = 21f;
+    private const float AdvanceRowHeight = 27f;
+
+    private static NinePatchRect Framed(string name, int corner)
+    {
+        var patch = new NinePatchRect
+        {
+            Texture = ArtOf(name),
+            TextureFilter = TextureFilterEnum.Nearest,
+            AxisStretchHorizontal = NinePatchRect.AxisStretchMode.Tile,
+            AxisStretchVertical = NinePatchRect.AxisStretchMode.Tile,
+            PatchMarginLeft = corner,
+            PatchMarginTop = corner,
+            PatchMarginRight = corner,
+            PatchMarginBottom = corner,
+            AnchorLeft = 0.5f,
+            AnchorTop = 1,
+            AnchorRight = 0.5f,
+            AnchorBottom = 1,
+            Modulate = new Color(1, 1, 1, 0),
+            MouseFilter = MouseFilterEnum.Ignore,
+            ProcessMode = ProcessModeEnum.Pausable,
+        };
+        return patch;
+    }
 
     public void Initialize()
     {
@@ -259,36 +328,18 @@ public partial class Dialogue : Control
         _inputBlocker.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(_inputBlocker);
 
-        _backgroundRect = new TextureRect
-        {
-            Name = "Background",
-            Texture = _bubble ??= GD.Load<Texture2D>("res://assets/images/ui/speech_bubble.png"),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            AnchorLeft = 0,
-            AnchorTop = 1,
-            AnchorRight = 1,
-            AnchorBottom = 1,
-            OffsetLeft = 50,
-            OffsetTop = -223,
-            OffsetRight = -45,
-            OffsetBottom = -123,
-            Modulate = new Color(1, 1, 1, 0),
-            ProcessMode = ProcessModeEnum.Pausable,
-        };
+        _backgroundRect = Framed("dialogue_box", BoxCorner);
+        _backgroundRect.Name = "Background";
+        _backgroundRect.OffsetBottom = BoxBottom;
         AddChild(_backgroundRect);
 
         _dialogueLabel = new Label
         {
             Name = "DialogueText",
-            AnchorLeft = 0,
+            AnchorLeft = 0.5f,
             AnchorTop = 1,
-            AnchorRight = 1,
+            AnchorRight = 0.5f,
             AnchorBottom = 1,
-            OffsetLeft = PaperTextLeft,
-            OffsetTop = -217,
-            OffsetRight = -PaperTextRight,
-            OffsetBottom = -163,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Word,
@@ -300,22 +351,32 @@ public partial class Dialogue : Control
         _advanceIndicator = new Label
         {
             Name = "AdvanceIndicator",
-            Text = "click to continue",
-            AnchorLeft = 0,
+            Text = "Click to continue   ·   Hold Ctrl to skip",
+            AnchorLeft = 0.5f,
             AnchorTop = 1,
-            AnchorRight = 1,
+            AnchorRight = 0.5f,
             AnchorBottom = 1,
-            OffsetLeft = PaperTextLeft,
-            OffsetTop = -165,
-            OffsetRight = -PaperTextRight,
-            OffsetBottom = -143,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Modulate = new Color(0.25f, 0.2f, 0.15f, 0),
+            Modulate = new Color(1, 1, 1, 0),
             Visible = false,
             ProcessMode = ProcessModeEnum.Pausable,
         };
         AddChild(_advanceIndicator);
+
+        _advanceArrow = new TextureRect
+        {
+            Name = "AdvanceArrow",
+            Texture = ArtOf("dialogue_arrow"),
+            TextureFilter = TextureFilterEnum.Nearest,
+            AnchorLeft = 0.5f,
+            AnchorTop = 1,
+            AnchorRight = 0.5f,
+            AnchorBottom = 1,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        AddChild(_advanceArrow);
 
         var font = FontAt(_fontPath);
         _labelTheme = new Theme();
@@ -323,14 +384,14 @@ public partial class Dialogue : Control
         if (font != null)
             theme.SetFont("font", "Label", font);
         theme.SetFontSize("font_size", "Label", _fontSize);
-        theme.SetColor("font_color", "Label", _textColor);
+        theme.SetColor("font_color", "Label", TextColor);
         _dialogueLabel.Theme = theme;
 
         var indicatorTheme = new Theme();
         if (font != null)
             indicatorTheme.SetFont("font", "Label", font);
         indicatorTheme.SetFontSize("font_size", "Label", 17);
-        indicatorTheme.SetColor("font_color", "Label", new Color(0.3f, 0.24f, 0.18f));
+        indicatorTheme.SetColor("font_color", "Label", new Color(0.82f, 0.7f, 0.5f));
         _advanceIndicator.Theme = indicatorTheme;
     }
 
@@ -342,12 +403,8 @@ public partial class Dialogue : Control
         Node caller,
         string text,
         float durationInSeconds,
-        float x,
-        float y,
         string fontPath = null,
         int? fontSize = null,
-        Color? textColor = null,
-        float? typewriterSpeed = null,
         bool forceAboveUi = false,
         string speaker = null)
     {
@@ -361,12 +418,15 @@ public partial class Dialogue : Control
         var root = tree.Root;
 
         // Serialize: wait for any line already on screen (prevents stacked
-        // bubbles when several handlers fire from the same click).
+        // boxes when several handlers fire from the same click).
+        int generation = _generation;
         while (_activeCount > 0)
         {
             if (!GodotObject.IsInstanceValid(caller))
                 return;
             await root.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (generation != _generation)
+                return;
         }
 
         _activeCount++;
@@ -400,8 +460,6 @@ public partial class Dialogue : Control
 
         if (fontPath != null) dialogue._fontPath = fontPath;
         if (fontSize.HasValue) dialogue._fontSize = fontSize.Value;
-        if (textColor.HasValue) dialogue._textColor = textColor.Value;
-        if (typewriterSpeed.HasValue) dialogue._typewriterSpeed = typewriterSpeed.Value;
 
         dialogue.Initialize();
         dialogue.NameSpeaker(speaker);
@@ -417,6 +475,7 @@ public partial class Dialogue : Control
         };
         layer.AddChild(container);
         root.AddChild(layer);
+        _currentLayer = layer;
 
         _lineStartedMsec = Time.GetTicksMsec();
         _mouseReleasedSinceLineStart = false;
@@ -431,11 +490,11 @@ public partial class Dialogue : Control
         {
             await dialogue.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
-            dialogue.FitBubbleToText();
-            await dialogue.PlayFadeInAnimation(chainSkipped ? 0.05f : 0.3f);
+            dialogue.FitBoxToText();
+            await dialogue.PlayFadeInAnimation(chainSkipped ? 0f : 0.3f);
             await dialogue.PlayTypewriterAnimation(chainSkipped);
             await dialogue.WaitForAdvance(durationInSeconds, chainSkipped);
-            await dialogue.PlayFadeOutAnimation(chainSkipped ? 0.05f : 0.22f);
+            await dialogue.PlayFadeOutAnimation(chainSkipped || ChainSkipActive ? 0f : 0.22f);
         }
         catch (Exception e)
         {
@@ -443,85 +502,136 @@ public partial class Dialogue : Control
         }
         finally
         {
+            // CancelAll has already cleared the counts for an older run.
             layer.QueueFree();
-            _activeCount = Math.Max(0, _activeCount - 1);
-            EndInputBlock();
+            if (generation == _generation)
+            {
+                _currentLayer = null;
+                _activeCount = Math.Max(0, _activeCount - 1);
+                EndInputBlock();
+            }
         }
     }
 
-    /// <summary>Who is talking, when it is not Mara herself: a small tag on
-    /// the bubble's upper left edge.</summary>
+    /// <summary>Who is talking, when it is not Mara herself: a brass plate on
+    /// the frame's upper left edge, like the ones under the hallway pictures.</summary>
     private void NameSpeaker(string speaker)
     {
         if (string.IsNullOrWhiteSpace(speaker))
             return;
-        _speakerLabel = new Label
+        const int size = 22;
+        var font = FontAt(_fontPath);
+        var label = new Label
         {
             Text = speaker,
-            AnchorTop = 1,
-            AnchorBottom = 1,
-            OffsetLeft = PaperTextLeft - 8f,
-            OffsetRight = PaperTextLeft + 260f,
-            Modulate = new Color(1, 1, 1, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        var font = FontAt(_fontPath);
+        label.SetAnchorsPreset(LayoutPreset.FullRect);
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", new Color(0.11f, 0.06f, 0.03f));
+        float words = 200f;
         if (font != null)
-            _speakerLabel.AddThemeFontOverride("font", font);
-        _speakerLabel.AddThemeFontSizeOverride("font_size", 24);
-        _speakerLabel.AddThemeColorOverride("font_color", new Color(1f, 0.9f, 0.68f));
-        _speakerLabel.AddThemeConstantOverride("outline_size", 8);
-        _speakerLabel.AddThemeColorOverride("font_outline_color", new Color(0.05f, 0.035f, 0.03f, 0.95f));
-        AddChild(_speakerLabel);
+        {
+            label.AddThemeFontOverride("font", font);
+            words = font.GetStringSize(speaker, HorizontalAlignment.Left, -1, size).X;
+        }
+        _namePlate = Framed("dialogue_name_plate", PlateCorner);
+        _namePlate.Name = "NamePlate";
+        _namePlate.PatchMarginTop = _namePlate.PatchMarginBottom = (int)PlateHeight / 2;
+        _namePlate.OffsetRight = WholeBlocks(words + 42f); // FitBoxToText moves it into place
+        _namePlate.AddChild(label);
+        AddChild(_namePlate);
+    }
+
+    private static float WholeBlocks(float length) => Mathf.Ceil(length / Block) * Block;
+
+    /// <summary>The narrowest width, in even steps, that still holds the line
+    /// in as few rows as an easy reading width would: rows come out even,
+    /// with no single word left over.</summary>
+    private float EvenWidth(Font font, int size, float widest)
+    {
+        float Rows(float width) => font.GetMultilineStringSize(
+            _fullText, HorizontalAlignment.Center, width, size).Y;
+
+        float oneRow = font.GetStringSize(_fullText, HorizontalAlignment.Left, -1, size).X;
+        if (oneRow <= EasyLine && !_fullText.Contains('\n'))
+            return oneRow + 2f;
+        float width = EasyLine;
+        // More than three rows: a wide box reads better than a tall one.
+        if (Rows(width) > font.GetHeight(size) * 3.5f)
+            width = widest;
+        float rows = Rows(width);
+        while (width > 400f && Rows(width - 12f) <= rows)
+            width -= 12f;
+        return width;
     }
 
     /// <summary>
-    /// Sizes the bubble plate to the line it is about to say. The plate used
-    /// to be one fixed height, so anything past two lines spilled off the
-    /// paper and out of the bubble entirely. Now the wrapped text is
-    /// measured with the real font first, the plate grows upward from its
-    /// bottom edge to hold it, and the font steps down only when the plate
-    /// would otherwise have to grow taller than a bubble should ever be.
-    /// Measuring a shade narrower than the label wraps to keeps the
-    /// estimate safely generous.
+    /// Sizes the box to the line it is about to say, both ways. The wrapped
+    /// text is measured with the real font first; the box stays centred and
+    /// grows upward from its bottom edge, and the font steps down only when
+    /// the box would otherwise grow taller than it should ever be. The words
+    /// get a shade more room than was measured, so a row never breaks early.
     /// </summary>
-    private void FitBubbleToText()
+    private void FitBoxToText()
     {
         if (_backgroundRect == null || _dialogueLabel == null)
             return;
 
-        const float measureWidth = 1152f - PaperTextLeft - PaperTextRight - 12f;
-        const float minBubbleHeight = 100f; // the plate's original height
-        const float maxBubbleHeight = 250f;
-        const float paperShare = PaperBottom - PaperTop;
+        const float spare = 12f;
+        const float widestText = WidestBox - TextSide * 2f - spare;
+        const float minHeight = 96f;
+        const float maxHeight = 264f;
+        const float around = TextTop + AdvanceRowHeight + TextBottom;
 
         int size = _fontSize;
+        float textWidth = widestText;
         float textHeight = 0f;
         var font = FontAt(_fontPath);
         if (font != null)
         {
             while (true)
             {
+                textWidth = EvenWidth(font, size, widestText);
                 textHeight = font.GetMultilineStringSize(
-                    _fullText, HorizontalAlignment.Center, measureWidth, size).Y;
-                if ((textHeight + AdvanceRowHeight) / paperShare <= maxBubbleHeight || size <= 18)
+                    _fullText, HorizontalAlignment.Center, textWidth, size).Y;
+                if (textHeight + around <= maxHeight || size <= 18)
                     break;
                 size -= 2;
             }
         }
 
-        float bubbleHeight = Mathf.Clamp(
-            (textHeight + AdvanceRowHeight) / paperShare, minBubbleHeight, maxBubbleHeight);
-        _backgroundRect.OffsetTop = _backgroundRect.OffsetBottom - bubbleHeight;
-        float top = _backgroundRect.OffsetTop;
-        _advanceIndicator.OffsetBottom = top + bubbleHeight * PaperBottom;
-        _advanceIndicator.OffsetTop = _advanceIndicator.OffsetBottom - AdvanceRowHeight;
-        _dialogueLabel.OffsetTop = top + bubbleHeight * PaperTop;
-        _dialogueLabel.OffsetBottom = _advanceIndicator.OffsetTop;
-        if (_speakerLabel != null)
+        // Whole blocks on each side of the middle keep it on the art's grid.
+        float half = WholeBlocks(Mathf.Clamp(
+            textWidth + spare + TextSide * 2f, NarrowestBox, WidestBox) / 2f);
+        if (_namePlate != null)
+            half = Mathf.Max(half, WholeBlocks((_namePlate.OffsetRight + 48f) / 2f));
+        _backgroundRect.OffsetLeft = -half;
+        _backgroundRect.OffsetRight = half;
+        _dialogueLabel.OffsetLeft = TextSide - half;
+        _dialogueLabel.OffsetRight = half - TextSide;
+        _advanceIndicator.OffsetLeft = TextSide - half;
+        _advanceIndicator.OffsetRight = half - TextSide - 18f;
+        _advanceArrow.OffsetLeft = half - TextSide - 9f;
+        _advanceArrow.OffsetRight = half - TextSide + 12f;
+        if (_namePlate != null)
         {
-            _speakerLabel.OffsetBottom = top + 6f;
-            _speakerLabel.OffsetTop = _speakerLabel.OffsetBottom - 32f;
+            _namePlate.OffsetRight += 24f - half;
+            _namePlate.OffsetLeft = 24f - half;
+        }
+
+        float top = BoxBottom - Mathf.Clamp(WholeBlocks(textHeight + around), minHeight, maxHeight);
+        _backgroundRect.OffsetTop = top;
+        _advanceIndicator.OffsetBottom = BoxBottom - TextBottom;
+        _advanceIndicator.OffsetTop = _advanceIndicator.OffsetBottom - AdvanceRowHeight;
+        _dialogueLabel.OffsetTop = top + TextTop;
+        _dialogueLabel.OffsetBottom = _advanceIndicator.OffsetTop;
+        if (_namePlate != null)
+        {
+            _namePlate.OffsetTop = top - 21f;
+            _namePlate.OffsetBottom = _namePlate.OffsetTop + PlateHeight;
         }
         if (_labelTheme != null && size != _fontSize)
             _labelTheme.SetFontSize("font_size", "Label", size);
@@ -530,24 +640,38 @@ public partial class Dialogue : Control
     private async Task NextFrame()
     {
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        while (GetTree().Paused)
+        while (GetTree().Paused && !Cancelled)
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
+    private readonly int _bornIn = _generation;
+    private bool Cancelled => _bornIn != _generation;
+
     private async Task PlayFadeInAnimation(float duration)
     {
+        if (duration <= 0f)
+        {
+            _backgroundRect.Modulate = _dialogueLabel.Modulate = Colors.White;
+            if (_namePlate != null)
+                _namePlate.Modulate = Colors.White;
+            return;
+        }
         var tween = CreateTween();
         tween.SetParallel(true);
         tween.TweenProperty(_backgroundRect, "modulate:a", 1.0f, duration);
         tween.TweenProperty(_dialogueLabel, "modulate:a", 1.0f, duration);
-        if (_speakerLabel != null)
-            tween.TweenProperty(_speakerLabel, "modulate:a", 1.0f, duration);
+        if (_namePlate != null)
+            tween.TweenProperty(_namePlate, "modulate:a", 1.0f, duration);
         await ToSignal(tween, Tween.SignalName.Finished);
     }
 
     private async Task PlayTypewriterAnimation(bool instant)
     {
-        _dialogueLabel.Text = "";
+        // The whole line is laid out first and then shown letter by letter, so
+        // the words stay where they are written.
+        _dialogueLabel.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
+        _dialogueLabel.Text = _fullText;
+        _dialogueLabel.VisibleCharacters = 0;
         _dialogueLabel.Visible = true;
         _dialogueLabel.SelfModulate = new Color(1, 1, 1, 1);
         _typingDone = false;
@@ -555,7 +679,7 @@ public partial class Dialogue : Control
         float cps = Settings.TextSpeedOrDefault();
         if (instant || cps <= 0f)
         {
-            _dialogueLabel.Text = _fullText;
+            _dialogueLabel.VisibleCharacters = -1;
             _typingDone = true;
             _advanceRequested = false;
             return;
@@ -573,13 +697,12 @@ public partial class Dialogue : Control
             glitchChance = tier == CorruptionTier.Shattered ? 0.06f : 0.03f;
         const string glitchChars = "#%&@$?!";
 
-        while (shown < _fullText.Length)
+        while (shown < _fullText.Length && !Cancelled)
         {
             if (_advanceRequested)
             {
                 // First click: complete the line (don't advance yet).
                 _advanceRequested = false;
-                _dialogueLabel.Text = _fullText;
                 break;
             }
 
@@ -599,15 +722,17 @@ public partial class Dialogue : Control
                 if (glitchChance > 0f && !char.IsWhiteSpace(c) && GD.Randf() < glitchChance)
                 {
                     // The memory writes it wrong for a beat, then corrects itself.
-                    _dialogueLabel.Text += glitchChars[(int)(GD.Randi() % glitchChars.Length)];
+                    char wrong = glitchChars[(int)(GD.Randi() % glitchChars.Length)];
+                    _dialogueLabel.Text = _fullText[..shown] + wrong + _fullText[(shown + 1)..];
+                    _dialogueLabel.VisibleCharacters = shown + 1;
                     await NextFrame();
                     if (!GodotObject.IsInstanceValid(this))
                         return;
-                    _dialogueLabel.Text = _fullText.Substring(0, shown);
+                    _dialogueLabel.Text = _fullText;
                 }
 
                 shown++;
-                _dialogueLabel.Text = _fullText.Substring(0, shown);
+                _dialogueLabel.VisibleCharacters = shown;
 
                 if (!char.IsWhiteSpace(c) && ++blipCounter >= 3)
                 {
@@ -617,6 +742,7 @@ public partial class Dialogue : Control
             }
         }
 
+        _dialogueLabel.VisibleCharacters = -1;
         _typingDone = true;
     }
 
@@ -637,7 +763,7 @@ public partial class Dialogue : Control
         ulong lastMsec = Time.GetTicksMsec();
         bool playedAdvanceCue = false;
 
-        while (!_advanceRequested && waited < hold)
+        while (!_advanceRequested && waited < hold && !Cancelled)
         {
             await NextFrame();
             if (!GodotObject.IsInstanceValid(this))
@@ -648,7 +774,7 @@ public partial class Dialogue : Control
             lastMsec = now;
         }
 
-        if (_advanceRequested && !playedAdvanceCue)
+        if (_advanceRequested && !playedAdvanceCue && !Cancelled)
             AudioManager.Play(Sfx.DialogueAdvance, -9f);
 
         _advanceRequested = false;
@@ -656,16 +782,16 @@ public partial class Dialogue : Control
 
     private async Task PlayFadeOutAnimation(float duration)
     {
-        if (!GodotObject.IsInstanceValid(this) || _backgroundRect == null)
+        if (!GodotObject.IsInstanceValid(this) || _backgroundRect == null || Cancelled || duration <= 0f)
             return;
 
         var tween = CreateTween();
         tween.SetParallel(true);
         tween.TweenProperty(_backgroundRect, "modulate:a", 0.0f, duration);
         tween.TweenProperty(_dialogueLabel, "modulate:a", 0.0f, duration);
-        if (_speakerLabel != null)
-            tween.TweenProperty(_speakerLabel, "modulate:a", 0.0f, duration);
-        tween.TweenProperty(_advanceIndicator, "modulate:a", 0.0f, duration);
+        if (_namePlate != null)
+            tween.TweenProperty(_namePlate, "modulate:a", 0.0f, duration);
+        tween.TweenProperty(_advanceIndicator, "self_modulate:a", 0.0f, duration);
         await ToSignal(tween, Tween.SignalName.Finished);
     }
 }

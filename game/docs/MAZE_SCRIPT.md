@@ -1,6 +1,8 @@
-# The Hedge Maze: script for approval
+# The Hedge Maze: the script
 
-Draft 1. Nothing here is in the game yet.
+This is what is in the game now. The words were rewritten in January 2027 to be
+plainer; the story is the approved one. The lines live in
+`scripts/world/maze/MazeStory.cs`, and the endings in `scripts/ui/GameUI.cs`.
 
 This continues from the point where Mara has mended the bridge, collapsed, and
 woken at night inside the hedge maze. It ends at the door to the last room.
@@ -24,7 +26,7 @@ woken at night inside the hedge maze. It ends at the door to the last room.
 | **Regret** | Mara at 22, in the coat she wore that day, a book under her arm | Walks the same loop of path |
 | **Sadness** | Mara today, seen from behind, sitting by an empty swing | Nothing at all |
 | **Anger** | Mara today, hands scratched, tearing at the hedge | Digs for a way out |
-| **The child** | Mara at eight: red boots, paper crown, one missing front tooth | Hides, giggles, runs ahead |
+| **The Child** | Mara at eight: red boots, paper crown, one missing front tooth | Hides, giggles, runs ahead |
 
 The child wears red so nobody mistakes her for Ida, who is always in yellow.
 
@@ -37,9 +39,9 @@ The child wears red so nobody mistakes her for Ida, who is always in yellow.
 *Mara walks. Her footsteps, and half a beat later, another set. She stops. The
 other set takes one step more, then stops.*
 
-> **Mara:** That was an echo.
+> **Mara:** That was just an echo.
 >
-> **Mara:** Hedges don't echo.
+> **Mara:** Hedges don't have echoes.
 
 *The flashlight dims for a second, then steadies. A flash of red crosses the
 far end of the corridor.*
@@ -48,8 +50,7 @@ far end of the corridor.*
 
 *A small giggle. Leaves settle.*
 
-> **Mara:** No. Absolutely not. I am thirty-four years old and I am not being
-> giggled at by a hedge.
+> **Mara:** No. I am thirty-four years old. I'm not going to be scared by a giggling hedge.
 
 ---
 
@@ -62,41 +63,39 @@ kitchen clock against her chest. It reads 4:47.*
 >
 > **Mara:** I know what I said.
 >
-> **Guilt:** She heard you say it. She heard it all the way down.
+> **Guilt:** She heard you say it. She was still thinking about it at the end.
 >
 > **Mara:** You don't know that.
 >
-> **Guilt:** I know everything she said. I've kept it for you. Listen.
+> **Guilt:** I know everything she said. I kept it all for you. Listen.
 
 **What you do: Echo (E).** Voices come out of the dark in pairs. One is
 something Ida really said. The other is something Guilt made up. Choose Ida's
 real words, three times.
 
-*To make this fair, I would add Ida's three real lines to the earlier rooms
-(kitchen, Ida's room and garden), so an attentive player has already heard
-them. They are not in the game yet.*
+*Ida's three real lines are said earlier, in the kitchen, Ida's room and the
+garden, so an attentive player has already heard them.*
 
 | Round | What Ida really said | What Guilt made up |
 |---|---|---|
 | 1 | "Fetch me at four! Don't be boring about it!" | "Please don't be late. Please." |
-| 2 | "His name is Gerald and he's scared of *you*." | "I was so frightened, Mara." |
+| 2 | "His name is Gerald and he's scared of you." | "I was so frightened, Mara." |
 | 3 | "I can walk. I've got legs. I'm fourteen." | "You left me there." |
 
 *A wrong choice makes the clock strike. Two wrong choices and she takes a
 fragment.*
 
-> **If you lose:** "Then I'll hold this one. You only hurt yourself with it."
+> **If you lose:** "Then I'll keep this one. It only hurts you."
 >
-> **If you win, Guilt:** …She never said it. The one I play the most. She
-> never said it.
+> **If you win, Guilt:** She never said it. The one that hurts the most. She never said it.
 >
-> **Mara:** No. We did. You and me.
+> **Mara:** No. That was us. You and me.
 >
 > *She lets Mara take the clock. It has stopped ticking.*
 >
 > **Guilt:** What do I do with my hands now?
 >
-> **Mara:** I don't know. I've never had them free either.
+> **Mara:** I don't know. Mine were never empty either.
 
 ---
 
@@ -104,7 +103,7 @@ fragment.*
 
 *A paper crown on the path. Behind the lamp post, one red boot sticks out.*
 
-> **Child:** You're not looking *properly*. You have to count first.
+> **Child:** You're not looking properly! You have to count first.
 >
 > **Mara:** Who are you?
 >
@@ -112,9 +111,9 @@ fragment.*
 >
 > **Mara:** Why eleven?
 >
-> **Child:** Because ten's for babies.
+> **Child:** Because ten is for babies.
 
-*She is gone by the time Mara reaches the lamp. The footsteps start again,
+*She runs off, giggling, before Mara reaches the lamp. The footsteps start again,
 ahead of her now instead of behind.*
 
 **Hide-and-seek** is how you win back lost fragments. If you have lost one, the
@@ -123,10 +122,10 @@ child has picked it up and hidden it. She gives you a clue:
 | Where it is | Her clue |
 |---|---|
 | Garden lamp | "It's under the thing that forgot how to be the moon." |
-| Wheelbarrow | "It's having a ride and it isn't going anywhere." |
+| Wheelbarrow | "It's having a ride, but it isn't going anywhere." |
 | Watering can | "It's in the elephant that can't stand up." |
 
-*If you have lost nothing, she says:* "You've still got all yours. Show-off."
+*If you have lost nothing, she says:* "You still have all of yours. Show-off."
 
 ---
 
@@ -135,14 +134,14 @@ child has picked it up and hidden it. She gives you a clue:
 *The path makes a loop. A young woman walks round it quickly, checking a wrist
 with no watch on it. If Mara stands still, she comes past again. And again.*
 
-> **Regret:** If I leave now I can still make it.
+> **Regret:** If I leave right now, I can still make it.
 >
 > **Mara:** You can't.
 >
 > **Regret:** You didn't even look at the time! *I'm* looking. Walk with me.
-> We'll do it right. Nobody has to know it ever went the other way.
+> We'll do it right this time. Nobody has to know.
 >
-> **Mara:** …I'd like that so much it frightens me.
+> **Mara:** I would like that so much. That's what scares me.
 
 **What you do: Trace (T).** Walk the day with her, one stone at a time. At each
 stone she offers a kinder version and you must choose the true one.
@@ -150,24 +149,23 @@ stone she offers a kinder version and you must choose the true one.
 | Stone | Her kinder version | What really happened |
 |---|---|---|
 | 1 | "I put the book down at half past three." | "I read to the end of the chapter." |
-| 2 | "I looked at the clock." | "I didn't look. I was happy." |
+| 2 | "I looked at the clock." | "I didn't look at the clock. I was happy." |
 | 3 | "I ran the whole way." | "I walked. I thought there was time." |
 | 4 | "She was on the swing." | "The swing was still moving." |
 
 *Choosing a kinder version sends you both back to the first stone, and the
 hedges close in a little. The second time, she takes a fragment.*
 
-> **If you lose:** "I'll look after this. In mine, she comes home."
+> **If you lose:** "I'll keep this one. In my story, she comes home."
 >
-> **If you win, Regret:** I was happy. That's the part I can't— it was a
-> *nice* afternoon. I was having a nice afternoon.
+> **If you win, Regret:** I was happy that day. That's the part I hate. I was
+> having a nice afternoon.
 >
-> **Mara:** You're allowed to have had it.
+> **Mara:** You're allowed to have a nice afternoon.
 >
 > **Regret:** Am I?
 >
-> **Mara:** It was a book and a warm kitchen. It wasn't a crime. It was just
-> the wrong day for it.
+> **Mara:** It was a book and a warm kitchen. That's not a crime. It was just the wrong day.
 >
 > *She stops walking. It is the first time her feet have been still.*
 
@@ -175,47 +173,53 @@ hedges close in a little. The second time, she takes a fragment.*
 
 ## 5. Sadness
 
-*The ticking and the footsteps both stop. A clearing. An empty swing hangs from
-nothing. A woman sits beside it with her back to you.*
+*The ticking and the footsteps both stop. A clearing. An empty garden swing, like
+the one at home. A woman sits beside it with her back to you.*
 
 > **Mara:** Hey.
 
 *No answer.*
 
-> **Mara:** I can fix the swing. I've got a hammer.
+> **Mara:** I can fix the swing. I have a hammer.
 
 *No answer.*
 
 **What you do: Anchor (G).** Sit down with her and stay. Keep the light on the
-swing for forty seconds. The game keeps offering you ways out:
+swing for fifteen seconds. The game keeps offering you ways out:
 
-- *Tell her it will be all right*
-- *Tell her to get up*
-- *Leave quietly*
+- *Tell Her It Will Be All Right*
+- *Tell Her to Get Up*
+- *Leave Quietly*
 
 *Taking any of them ends it. She gets up and moves further into the dark, and
 you have to find her again. The second time, a fragment goes with her.*
 
-*If you simply stay, the light slowly warms. Near the end the child comes out
-from behind the hedge, says nothing, and sits down on Mara's other side.*
+*Taking one of them while the child is there makes her run off too.*
 
-> **If you lose:** *She doesn't say anything. When you look down, your hand is
-> empty.*
+*If you simply stay, the light slowly warms. After about nine seconds there are
+small footsteps behind the hedge. The child fades in beside Sadness, sitting on
+the grass. She says nothing.*
+
+> **If you lose:** She doesn't say anything. But something is missing from my
+> bag.
 >
-> **If you win, Sadness:** …Everyone always goes to put the kettle on.
+> **If you win, Mara** *(to the child)***:** You again. You can sit with us.
+>
+> **Sadness:** Everyone always leaves to make tea.
 >
 > **Mara:** I know.
 >
 > **Sadness:** You didn't.
 >
-> **Mara:** No kettle.
+> **Mara:** No tea.
 >
 > *A sound that is nearly a laugh.*
 >
 > **Sadness:** Will you come back?
 >
-> **Mara:** Every October. And some Tuesdays. I won't stay, though. I'm going
-> to visit you, and then I'm going to go home.
+> **Mara:** Every October. And some other days too. But I won't stay. I'll visit you, and then I'll go home.
+
+*The child gets up and runs off into the dark, giggling.*
 
 ---
 
@@ -228,16 +232,14 @@ hedge ahead is ripped open and somebody is inside it.*
 >
 > **Mara:** Don't.
 >
-> **Anger:** Say it! You've thought it every single night! Whose coat was it,
-> Mara? Whose legs? Who opened that gate?
+> **Anger:** Say it! You think it every single night! Who opened that gate, Mara? Who walked away?
 >
 > **Mara:** She was fourteen.
 >
-> **Anger:** AND I WAS TWENTY-TWO! I was twenty-two, and it was a railing, and
-> somebody should have mended the bloody RAILING!
+> **Anger:** AND I WAS TWENTY-TWO! I was twenty-two, and it was a railing, and somebody should have fixed the bloody RAILING!
 
 **What you do: Release (R).** She accuses you three times. Each time you can
-deny it or say it out loud. Only the truth quietens her.
+deny it or say it out loud. Only the truth calms her down.
 
 | She says | Denying it | Saying it |
 |---|---|---|
@@ -250,13 +252,13 @@ fragment.*
 
 > **If you lose:** "Fine! Lie to me! Lie to HER!"
 >
-> **If you win, Anger:** …That's it? You said it, and nothing fell down?
+> **If you win, Anger:** That's it? You said it out loud, and nothing bad happened?
 >
-> **Mara:** Nothing fell down.
+> **Mara:** Nothing bad happened.
 >
 > **Anger:** I love her.
 >
-> **Mara:** I know. That's what you're made of. I should have noticed.
+> **Mara:** I know. That's why you're so angry. I should have seen it.
 >
 > *She looks at her scratched hands. The gap she was digging opens on to the
 > northern path.*
@@ -270,18 +272,17 @@ the middle of it, putting her boots on the wrong feet.*
 
 > **Mara:** I know who you are now. You're me.
 >
-> **Child:** You took *ages*.
+> **Child:** That took you ages.
 >
-> **Mara:** Why eight? Why this one?
+> **Mara:** Why are you eight?
 >
-> **Child:** Because of today! Dad's bringing the baby home. I made a crown. I
-> made her one too, but it's only little.
+> **Child:** Because of today! Dad is bringing the baby home! I made a crown. I made one for her too, but it's very small.
 >
 > *She holds up a tiny paper crown.*
 >
-> **Mara:** …That's the best day I ever had.
+> **Mara:** That was the best day I ever had.
 >
-> **Child:** I know. You put me in here so nobody could get at it.
+> **Child:** I know. You put me in here so nobody could spoil it.
 >
 > **Child:** Are you allowed to be happy yet?
 
@@ -290,12 +291,26 @@ here and one line in the ending.*
 
 | Your answer | Her reply |
 |---|---|
-| "Yes." | "*Finally.* Hold my hand, then." |
-| "Not yet." | "Okay. I'll wait at the door. I'm good at it. I'm not cross." |
+| "Yes." | "Finally! Hold my hand, then." |
+| "Not yet." | "Okay. I'll wait by the door. I'm good at waiting. I'm not cross." |
 | "I don't know." | "That's better than last time. Last time you didn't even come." |
 
 *If Mara still has all six fragments, the child gives her the tiny crown. It
 goes in the bag.*
+
+---
+
+## The flashlight, the bulb and the chest
+
+- The flashlight has one battery and no spares. A full charge lasts about 60
+  seconds in the maze and 90 in the house. When it is off, or empty, it refills
+  by itself in about 24 seconds. If it ran empty, it comes back on at half.
+- With the light out, the maze is moonlit and can still be walked, but nobody can
+  be faced and nothing can be used. The garden lamp counts as light too, for
+  whatever stands near it.
+- **Flashlight Bulb** (on a path in the south-west): the light reaches further.
+- **Better Battery** (in the locked chest in the west, one layer to pick): the
+  light lasts 1.6 times longer and refills faster.
 
 ---
 
@@ -323,7 +338,6 @@ goes in the bag.*
 | 4 or more | No choice: **The House Keeps Her** |
 | Memory shatters at any point | **The Hollow Ending** |
 
-The Waking, The Kept House and The Hollow Ending keep the words they have now.
 The Waking gains one line if you told the child "Yes":
 
 > *There is a paper crown in her coat pocket. She has no idea how long it has
@@ -334,7 +348,7 @@ The Waking gains one line if you told the child "Yes":
 *The garden, but the light is grey and it is early. Ida is there. Parts of the
 scene are missing, like a photograph with holes in it.*
 
-> **Mara:** I had something to say to you. I had all of it. I've lost some.
+> **Mara:** I wanted to tell you something. I had all of it. But I've lost some of it.
 >
 > **Ida:** That's all right.
 >
@@ -342,7 +356,7 @@ scene are missing, like a photograph with holes in it.*
 >
 > **Ida:** Mara. It wasn't your fault.
 >
-> **Mara:** …I can't hear that yet. I'm sorry. I can hear you *saying* it.
+> **Mara:** I can't believe that yet. I'm sorry. But I hear you.
 >
 > **Ida:** Then I'll say it again next time.
 >
@@ -352,64 +366,37 @@ scene are missing, like a photograph with holes in it.*
 
 *She wakes on the floor of her apartment.*
 
-> It is morning, and she is awake, and it still hurts exactly as much.
+> It is morning, and she is awake. It hurts just as much as before.
 >
-> She picks up the post from behind the door. She doesn't open it. She puts it
-> on the table, where she will see it.
+> She picks up the mail from behind the door. She does not open it. She puts it
+> on the table where she will see it.
 >
 > Then she opens the curtains. Not all the way.
 
-**THE UNFINISHED MORNING**
-*She woke. The rest will take longer.*
+**The Unfinished Morning**
+*She woke up. The rest will take longer.*
 
 ### New: The House Keeps Her (4 or more lost)
 
-*The last room. Four or more frames are hollow. Mara tries to put the day in
+*The last room. Four or more frames are empty. Mara tries to put the day in
 order and there is not enough of it left.*
 
-> **Mara:** There was a… she had a coat. It was a colour.
+> **Mara:** There was a girl. She had a coat. What colour was it?
 >
 > **Mara:** There was somewhere I was supposed to be.
 
-*The kettle clicks off in the kitchen. The room fills with warm yellow light. A
-chair scrapes.*
+*The kettle switches off in the kitchen. The room fills with warm yellow light.*
 
 > **Voice from the kitchen:** Mara! Toast!
 >
-> **Mara:** …Coming!
+> **Mara:** Coming!
 >
-> She can't think why she was crying. It's a lovely morning.
+> She can't remember why she was crying. It is a lovely morning.
 >
-> There are two cups on the table. It is almost four o'clock. It is always
-> almost four o'clock.
+> There are two cups on the table. It is almost four o'clock. In this house, it
+> is always almost four o'clock.
 
-*The front door closes by itself, very gently.*
+*The front door closes by itself, very softly.*
 
-**THE HOUSE KEEPS HER**
-*She did not choose to stay. She forgot there was anywhere else.*
-
----
-
-## 10. New main menu text, replacing "Full Story"
-
-The current page gives away the whole plot and no longer matches the game.
-
-> Mara Voss is thirty-four, and she has not truly slept in months.
->
-> Every night she goes back to the house she grew up in. The kettle is warm.
-> The clocks have stopped. Everything is exactly where she left it, except for
-> the parts that aren't.
->
-> There are six fragments of one day hidden in its rooms. Find them. Put them
-> in order.
->
-> Try to notice what the house would rather you didn't.
-
----
-
-## Questions for you
-
-1. Is any scene too heavy, too light, or simply wrong for these characters?
-2. Anger says one mild swear word ("bloody"). Keep it or cut it?
-3. Are you happy with five endings: The Waking, The Kept House, The Unfinished
-   Morning, The House Keeps Her, and The Hollow Ending?
+**The House Keeps Her**
+*She did not choose to stay. She forgot there was anywhere else to go.*

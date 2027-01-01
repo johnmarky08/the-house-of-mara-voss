@@ -29,42 +29,42 @@ position = Vector2(286, 99)
 script = ExtResource("room_area")
 AreaId = "BridgePlate"
 Size = Vector2(175, 231)
-DisplayName = "Bridge Plate"
+DisplayName = "Picture of a Bridge"
 
 [node name="DoorPlate" type="Node2D" parent="Areas"]
 position = Vector2(489, 99)
 script = ExtResource("room_area")
 AreaId = "DoorPlate"
 Size = Vector2(175, 231)
-DisplayName = "Little Door Plate"
+DisplayName = "Picture of a Door"
 
 [node name="CirclePlate" type="Node2D" parent="Areas"]
 position = Vector2(692, 99)
 script = ExtResource("room_area")
 AreaId = "CirclePlate"
 Size = Vector2(177, 231)
-DisplayName = "Circle Plate"
+DisplayName = "Picture of a Circle"
 
 [node name="LeftKeyhole" type="Node2D" parent="Areas"]
 position = Vector2(322, 371)
 script = ExtResource("room_area")
 AreaId = "LeftKeyhole"
 Size = Vector2(112, 197)
-DisplayName = "Bridge Keyhole"
+DisplayName = "Left Keyhole"
 
 [node name="CenterKeyhole" type="Node2D" parent="Areas"]
 position = Vector2(519, 371)
 script = ExtResource("room_area")
 AreaId = "CenterKeyhole"
 Size = Vector2(115, 197)
-DisplayName = "Little Door Keyhole"
+DisplayName = "Middle Keyhole"
 
 [node name="RightKeyhole" type="Node2D" parent="Areas"]
 position = Vector2(720, 371)
 script = ExtResource("room_area")
 AreaId = "RightKeyhole"
 Size = Vector2(114, 197)
-DisplayName = "Circle Keyhole"
+DisplayName = "Right Keyhole"
 
 [node name="DoorCloseup2" type="Sprite2D" parent="." unique_id=1717513353]
 position = Vector2(585, 392)

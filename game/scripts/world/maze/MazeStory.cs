@@ -47,6 +47,7 @@ public partial class MazeStory : Node
     private HedgeMaze _maze;
     private readonly Dictionary<string, HedgeMaze.MazeProp> _people = new();
     private HedgeMaze.MazeProp _child;
+    private Tween _childFade;
     private bool _busy;
     private float _walked;
     private float _walkTime;
@@ -84,14 +85,14 @@ public partial class MazeStory : Node
         {
             int lost = Has(SealedFlag) ? 0 : GS.LostFragmentCount;
             return lost > 0
-                ? $"The far opening is clear. {Pieces(lost)} still lost in the hedges: go back for {(lost == 1 ? "it" : "them")}, or go on without."
-                : "The far opening is clear. The last room waits beyond it.";
+                ? $"The way out is open. You still have {Pieces(lost)} missing in the maze. Go back for {(lost == 1 ? "it" : "them")}, or leave without."
+                : "The way out is open. The last room is through there.";
         }
         if (AllMet)
-            return "Someone small is waiting by the northern opening.";
+            return "A little girl is waiting for Mara at the north end of the maze.";
         if (!Has(FootstepsFlag))
-            return "Night inside the box-hedge walls. Keep the flashlight up and learn the turns.";
-        string who = $"Four of them are lost in here, and all of them are her ({MetCount}/4 met).";
+            return "It is night, and Mara is in a hedge maze. Look around.";
+        string who = $"Find the four women in the maze ({MetCount}/4). They are all parts of Mara.";
         return GS.LostFragmentCount > 0 ? who + $" {Pieces(GS.LostFragmentCount)} taken." : who;
     }
 
@@ -100,8 +101,8 @@ public partial class MazeStory : Node
         if (GS.LostFragmentCount > 0 && level >= 2)
         {
             return Has(ChildMetFlag)
-                ? "The child has hidden it: \"" + ClueFor(GS.LostFragments()[0]) + "\""
-                : "Whoever took it will give it back, if she is faced again and answered truly.";
+                ? "The child hid it. Her clue: \"" + ClueFor(GS.LostFragments()[0]) + "\""
+                : "Talk to the one who took it again, and give the right answers this time.";
         }
         foreach (string who in Emotions)
         {
@@ -109,19 +110,19 @@ public partial class MazeStory : Node
                 continue;
             return (who, level) switch
             {
-                ("guilt", 1) => "Something is ticking, away to the east of where she woke.",
-                ("guilt", _) => "Guilt remembers Ida frightened. Ida was never frightened out loud. Choose the voice that is bossy, or funny, or proud.",
-                ("regret", 1) => "Someone is walking in circles, to the west.",
-                ("regret", _) => "Regret offers a kinder day at every stone. Choose the plain, less flattering one.",
-                ("sadness", 1) => "In the middle of the hedges it goes quiet.",
-                ("sadness", _) => "Sadness does not want to be fixed. Sit with her, and answer nothing at all until the light turns.",
-                ("anger", 1) => "Branches are breaking on the way north.",
-                _ => "Anger only quietens for the truth. Say the thing Mara would rather not.",
+                ("guilt", 1) => "You can hear ticking. Go east from where you started.",
+                ("guilt", _) => "Which one sounds like Ida? She was never scared out loud. She was bossy, funny and proud.",
+                ("regret", 1) => "Someone is walking around in the west.",
+                ("regret", _) => "Tell the truth, even when it makes Mara look bad. Pick the answer that is not so nice.",
+                ("sadness", 1) => "It is very quiet in the middle of the maze.",
+                ("sadness", _) => "Do not pick anything. Just sit with her and wait until the light gets warmer.",
+                ("anger", 1) => "You can hear branches breaking on the way north.",
+                _ => "Tell her the truth, even if it is hard to say. Pick the longer, more honest answer.",
             };
         }
         return AllMet && !ExitOpen
-            ? "Follow the red boots to the northern opening."
-            : "The far opening is clear.";
+            ? "Follow the girl in the red boots to the north end of the maze."
+            : "The way out is open. Go north.";
     }
 
     private static string Pieces(int n) => n == 1 ? "One fragment is" : $"{n} fragments are";
@@ -142,13 +143,13 @@ public partial class MazeStory : Node
             loop, loop + new Vector2(3f, 0f), loop + new Vector2(3f, 3f), loop + new Vector2(0f, 3f),
         ];
 
-        Place("guilt", "Guilt", new Vector2(19.5f, 13.5f), WomanHeight, "A woman holding a clock");
-        Place("regret", "Regret", loop, WomanHeight, "A woman in a hurry");
-        Place("anger", "Anger", new Vector2(10.5f, 5.5f), WomanHeight, "A woman tearing at the hedge");
+        Place("guilt", "Guilt", new Vector2(19.5f, 13.5f), WomanHeight, "A Woman Holding a Clock");
+        Place("regret", "Regret", loop, WomanHeight, "A Woman in a Hurry");
+        Place("anger", "Anger", new Vector2(10.5f, 5.5f), WomanHeight, "A Woman Tearing at the Hedge");
         Place("sadness", Has(SadnessMovedFlag) && !Has(WonFlag("sadness")) ? "SadnessAgain" : "Sadness",
-            new Vector2(10.5f, 8.5f), SeatedHeight, "A woman sitting on the grass");
+            new Vector2(10.5f, 8.5f), SeatedHeight, "A Woman Sitting on the Grass");
         maze.AddFigure("swing", Art + "swing.png",
-            maze.Spot("Swing", new Vector2(9.6f, 8.3f)), 0.62f, "An empty swing");
+            maze.Spot("Swing", new Vector2(9.5f, 7.6f)), 0.62f, "An Empty Swing");
 
         if (Has(AnsweredFlag))
             ShowChild("child", maze.Spot("ChildEnd", new Vector2(10.5f, 2.5f)));
@@ -168,11 +169,66 @@ public partial class MazeStory : Node
     private void ShowChild(string picture, Vector2 at, float height = ChildHeight)
     {
         if (_child == null)
-            _child = _maze.AddFigure("child", Art + picture + ".png", at, height, "A child in red boots");
+            _child = _maze.AddFigure("child", Art + picture + ".png", at, height, "A Child in Red Boots");
         _child.Texture = GD.Load<Texture2D>(Art + picture + ".png");
         _child.Position = at;
         _child.HeightUnits = height;
+        _child.Alpha = 1f;
         _child.Taken = false;
+    }
+
+    /// <summary>A few small steps behind the hedge, and then she is there,
+    /// sitting down. Gives up if <paramref name="stillWanted"/> says so.</summary>
+    private async Task SitsDownAsync(Vector2 at, Func<bool> stillWanted)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            AudioManager.PlayVaried(i % 2 == 0 ? Sfx.FootstepDirtA : Sfx.FootstepDirtB, -15f + i * 2f, 1.3f, 0.02f);
+            await Wait(0.3f);
+            if (!Here() || !stillWanted())
+                return;
+        }
+        ShowChild("child_sit", at, 0.22f);
+        _child.Alpha = 0f;
+        _childFade = CreateTween();
+        _childFade.TweenMethod(Callable.From<float>(a => _child.Alpha = a), 0f, 1f, 0.8f);
+    }
+
+    /// <summary>Up she gets, and off she runs: to the left, away from the hand
+    /// with the flashlight, unless she is there already. She goes a little
+    /// further back too, so she passes behind whoever she was sitting with.</summary>
+    private async Task RunsOffAsync()
+    {
+        if (_child == null || _child.Taken)
+            return;
+        _childFade?.Kill();
+        Vector2 from = _child.Position;
+        Vector2 ahead = (from - _maze.PlayerPosition).Normalized();
+        bool runsRight = Vector2.FromAngle(_maze.PlayerYaw).Cross(from - _maze.PlayerPosition) < -0.02f;
+        ShowChild("child_run", from);
+        if (!runsRight)
+        {
+            // She is drawn running to the right.
+            var mirrored = _child.Texture.GetImage();
+            mirrored.FlipX();
+            _child.Texture = ImageTexture.CreateFromImage(mirrored);
+        }
+        AudioManager.Play(Sfx.ChildGiggle, -6f, 1.04f);
+        AudioManager.PlayVaried(Sfx.FootstepDirtA, -12f, 1.3f, 0.02f);
+        Vector2 to = from + ahead * 0.5f + ahead.Orthogonal() * (runsRight ? -1.2f : 1.2f);
+        var run = CreateTween();
+        run.TweenMethod(Callable.From<float>(t =>
+        {
+            _child.Position = from.Lerp(to, t);
+            _child.Alpha = Mathf.Clamp((1f - t) * 2.5f, 0f, 1f);
+        }), 0f, 1f, 1.2f);
+        for (int i = 0; i < 3; i++)
+        {
+            await Wait(0.4f);
+            AudioManager.PlayVaried(i % 2 == 0 ? Sfx.FootstepDirtB : Sfx.FootstepDirtA, -13f - i * 2f, 1.34f, 0.02f);
+        }
+        if (Here())
+            HideChild();
     }
 
     private void HideChild()
@@ -210,14 +266,38 @@ public partial class MazeStory : Node
         {
             if (!Has(MetFlag(who)) && Near(_people[who].Position, 1.3f))
             {
+                if (TooDarkToMeet(_people[who].Position))
+                    return;
                 Run(() => FaceAsync(who));
                 return;
             }
         }
-        if (MetCount > 0 && !Has(ChildMetFlag) && Near(_maze.Spot("Lamp", new Vector2(17.5f, 9.3f)), 1.8f))
-            Run(MeetChildAsync);
-        else if (AllMet && !Has(AnsweredFlag) && Near(_maze.Spot("ChildEnd", new Vector2(10.5f, 2.5f)), 1.5f))
+        Vector2 lamp = _maze.Spot("Lamp", new Vector2(17.5f, 9.3f)), end = _maze.Spot("ChildEnd", new Vector2(10.5f, 2.5f));
+        if (MetCount > 0 && !Has(ChildMetFlag) && Near(lamp, 1.8f))
+        {
+            if (!TooDarkToMeet(lamp))
+                Run(MeetChildAsync);
+        }
+        else if (AllMet && !Has(AnsweredFlag) && Near(end, 1.5f) && !TooDarkToMeet(end))
             Run(LastQuestionAsync);
+    }
+
+    private ulong _darkSaidAt;
+
+    /// <summary>Nobody can be faced in the dark. Mara says so now and then
+    /// while she stands beside somebody without a light.</summary>
+    private bool TooDarkToMeet(Vector2 spot)
+    {
+        if (_maze.IsLit(spot))
+            return false;
+        if (Time.GetTicksMsec() > _darkSaidAt)
+        {
+            _darkSaidAt = Time.GetTicksMsec() + 7000;
+            GS.Toast(GS.FlashlightRecharging
+                ? "Somebody is here, but it's too dark to see. Wait for the flashlight to come back on."
+                : "Somebody is here, but it's too dark to see. Press L to switch on the flashlight.");
+        }
+        return true;
     }
 
     private bool Near(Vector2 spot, float distance) =>
@@ -321,16 +401,16 @@ public partial class MazeStory : Node
             {
                 _maze.LookAt(_child.Position, _child.HeightUnits * 0.78f);
                 await Child(AllMet && !Has(AnsweredFlag)
-                    ? "You have to come *closer*. It's a secret sort of question."
+                    ? "Come closer. It's a secret question."
                     : GS.LostFragmentCount > 0
                         ? ClueFor(GS.LostFragments()[0])
-                        : "Go on, then. I'm right behind you. I always was.");
+                        : "Go on, then. I'm right behind you. I always am.");
             });
             return true;
         }
         if (id == "swing")
         {
-            Run(async () => await Mara("It hangs from nothing at all, and it still creaks."));
+            Run(async () => await Mara("An old swing, like the one we had at home. Nobody is on it. It still creaks."));
             return true;
         }
         if (Array.IndexOf(Emotions, id) < 0)
@@ -342,13 +422,13 @@ public partial class MazeStory : Node
     // ------------------------------------------------------------- the words
 
     private Task Mara(string line) => Speak(null, line);
-    private Task Child(string line) => Speak(Has(AnsweredFlag) || _nameKnown ? "Mara, eight" : "The child", line);
+    private Task Child(string line) => Speak(Has(AnsweredFlag) || _nameKnown ? "Mara, Age Eight" : "The Child", line);
     private bool _nameKnown;
 
     private async Task Speak(string who, string line)
     {
         if (Here())
-            await Dialogue.ShowText(_maze, line, 5.5f, 576f, 324f, fontSize: 25, speaker: who);
+            await Dialogue.ShowText(_maze, line, 5.5f, fontSize: 25, speaker: who);
     }
 
     private async Task Wait(float seconds) =>
@@ -368,8 +448,8 @@ public partial class MazeStory : Node
         await Wait(0.45f);
         AudioManager.PlayVaried(Sfx.FootstepDirtB, -10f, 1.26f, 0.02f);
         await Wait(0.7f);
-        await Mara("That was an echo.");
-        await Mara("Hedges don't echo.");
+        await Mara("That was just an echo.");
+        await Mara("Hedges don't have echoes.");
         _maze.StoryDim = 0.8f;
         AudioManager.Play(Sfx.WindGust, -16f, 1.1f);
         ShowChild("child_run", _maze.SpotAhead(3.4f));
@@ -380,7 +460,7 @@ public partial class MazeStory : Node
         await Mara("…Hello?");
         AudioManager.Play(Sfx.ChildGiggle, -5f);
         await Wait(0.5f);
-        await Mara("No. Absolutely not. I am thirty-four years old and I am not being giggled at by a hedge.");
+        await Mara("No. I am thirty-four years old. I'm not going to be scared by a giggling hedge.");
         Save(FootstepsFlag, "something else is walking in the maze");
     }
 
@@ -418,13 +498,13 @@ public partial class MazeStory : Node
             GS.SetFlag(WonFlag(who), save: false);
             int back = ReturnWhatSheTook(who);
             if (back > 0)
-                GS.Toast(back == 1 ? "She gives back what she took." : "She gives back everything she took.");
+                GS.Toast(back == 1 ? "She gave back what she took." : "She gave back everything she took.");
         }
         GS.SaveGame($"faced {who}");
         if (AllMet && !Has(AnsweredFlag))
         {
             ShowChild("child_sit", _maze.Spot("ChildEnd", new Vector2(10.5f, 2.5f)), 0.22f);
-            GS.Toast("Somewhere to the north, a branch lets go. The way is opening.");
+            GS.Toast("A branch falls somewhere in the north. The way is opening.");
         }
     }
 
@@ -432,7 +512,7 @@ public partial class MazeStory : Node
     {
         _people[who].Texture = GD.Load<Texture2D>(Art + who + "_calm.png");
         _maze.StoryDim = 0f;
-        AudioManager.Play(Sfx.ClarifyReveal, -10f, 0.92f);
+        AudioManager.Play(Sfx.Reveal, -10f, 0.92f);
     }
 
     private async Task AfterwardsAsync(string who)
@@ -440,10 +520,10 @@ public partial class MazeStory : Node
         _maze.LookAt(_people[who].Position, _people[who].HeightUnits * 0.78f);
         await Speak(Title(who), who switch
         {
-            "guilt" => "It's very quiet without the ticking. I keep listening for it.",
-            "regret" => "I might sit down in a minute. I've never tried it.",
-            "sadness" => "You came back. You said you would, and then you did.",
-            _ => "My hands hurt. That's all right. They're supposed to, after that.",
+            "guilt" => "It's so quiet without the ticking.",
+            "regret" => "Maybe I'll sit down for a minute. I've never tried that.",
+            "sadness" => "You came back. You said you would, and you did.",
+            _ => "My hands hurt. That's all right.",
         });
     }
 
@@ -457,16 +537,16 @@ public partial class MazeStory : Node
         {
             await Speak(G, "Four o'clock. You said four o'clock.");
             await Mara("I know what I said.");
-            await Speak(G, "She heard you say it. She heard it all the way down.");
+            await Speak(G, "She heard you say it. She was still thinking about it at the end.");
             await Mara("You don't know that.");
-            await Speak(G, "I know everything she said. I've kept it for you. Listen.");
+            await Speak(G, "I know everything she said. I kept it all for you. Listen.");
         }
         else
         {
             await Speak(G, "You came back to hear it again. You always do.");
         }
-        if (!await ChoicePanel.OfferVerb(_maze, "Two voices, out of the dark. Only one of them was ever hers.",
-                "E  ·  Echo — listen", Key.E))
+        if (!await ChoicePanel.OfferVerb(_maze, "I hear two voices. Only one of them is really Ida.",
+                "E  ·  Use Echo", Key.E))
             return Outcome.Unfinished;
         GS.RegisterVerbUsed(MemoryVerb.Echo);
 
@@ -480,7 +560,7 @@ public partial class MazeStory : Node
         for (int i = 0; i < rounds.Length;)
         {
             AudioManager.Play(Sfx.CorruptionWhisper, -17f, 1.1f);
-            int pick = await Between("Which did Ida really say?", rounds[i].True, rounds[i].False);
+            int pick = await Between("Which One Did Ida Really Say?", rounds[i].True, rounds[i].False);
             if (pick == ChoicePanel.Abandoned)
                 return Outcome.Unfinished;
             if (pick == 0)
@@ -493,19 +573,19 @@ public partial class MazeStory : Node
             _maze.StoryDim = 0.8f;
             if (++wrong >= 2)
             {
-                await Speak(G, "Then I'll hold this one. You only hurt yourself with it.");
+                await Speak(G, "Then I'll keep this one. It only hurts you.");
                 await TakeFragmentAsync("guilt");
                 return Outcome.Lost;
             }
-            await Speak(G, "Yes. That's the one. That's the one I play the most.");
+            await Speak(G, "Yes. That's the one I tell you the most.");
         }
 
-        await Speak(G, "…She never said it. The one I play the most. She never said it.");
-        await Mara("No. We did. You and me.");
+        await Speak(G, "She never said it. The one that hurts the most. She never said it.");
+        await Mara("No. That was us. You and me.");
         Soothe("guilt");
-        await Mara("Give me the clock. There. It's stopped. It stopped years ago; you've been doing the ticking.");
+        await Mara("Give me the clock. There. It stopped years ago. You were the one ticking.");
         await Speak(G, "What do I do with my hands now?");
-        await Mara("I don't know. I've never had them free either.");
+        await Mara("I don't know. Mine were never empty either.");
         return Outcome.Won;
     }
 
@@ -524,17 +604,17 @@ public partial class MazeStory : Node
         const string R = "Regret";
         if (!again)
         {
-            await Speak(R, "If I leave now I can still make it.");
+            await Speak(R, "If I leave right now, I can still make it.");
             await Mara("You can't.");
-            await Speak(R, "You didn't even look at the time! I'm looking. Walk with me. We'll do it right. Nobody has to know it ever went the other way.");
-            await Mara("…I'd like that so much it frightens me.");
+            await Speak(R, "You didn't even look at the time! I'm looking. Walk with me. We'll do it right this time. Nobody has to know.");
+            await Mara("I would like that so much. That's what scares me.");
         }
         else
         {
-            await Speak(R, "Again? Good. We'll get it right this time. I've thought of some improvements.");
+            await Speak(R, "Again? Good. This time we'll get it right. I have some better ideas.");
         }
-        if (!await ChoicePanel.OfferVerb(_maze, "Walk that day with her, one stone at a time, without changing it.",
-                "T  ·  Trace — follow it as it was", Key.T))
+        if (!await ChoicePanel.OfferVerb(_maze, "Walk through that day with her, and don't change anything.",
+                "T  ·  Use Trace", Key.T))
             return Outcome.Unfinished;
         GS.RegisterVerbUsed(MemoryVerb.Trace);
 
@@ -548,7 +628,7 @@ public partial class MazeStory : Node
         int strayed = 0;
         for (int i = 0; i < stones.Length;)
         {
-            int pick = await Between($"Stone {i + 1} of {stones.Length}. What happened?", stones[i].True, stones[i].Kind);
+            int pick = await Between($"Stone {i + 1} of {stones.Length}: What Really Happened?", stones[i].True, stones[i].Kind);
             if (pick == ChoicePanel.Abandoned)
                 return Outcome.Unfinished;
             if (pick == 0)
@@ -562,21 +642,21 @@ public partial class MazeStory : Node
             _maze.StoryDim = 0.8f;
             if (++strayed >= 2)
             {
-                await Speak(R, "I'll look after this. In mine, she comes home.");
+                await Speak(R, "I'll keep this one. In my story, she comes home.");
                 await TakeFragmentAsync("regret");
                 return Outcome.Lost;
             }
-            await Speak(R, "Yes! See? See how easy it would have been?");
-            await Mara("The hedges just moved. It doesn't like being told that. …From the beginning, then.");
+            await Speak(R, "Yes! See how easy that would have been?");
+            await Mara("The hedges moved. That wasn't true. Start again from the first stone.");
             i = 0;
         }
 
-        await Speak(R, "I was happy. That's the part I can't— it was a nice afternoon. I was having a nice afternoon.");
-        await Mara("You're allowed to have had it.");
+        await Speak(R, "I was happy that day. That's the part I hate. I was having a nice afternoon.");
+        await Mara("You're allowed to have a nice afternoon.");
         await Speak(R, "Am I?");
-        await Mara("It was a book and a warm kitchen. It wasn't a crime. It was just the wrong day for it.");
+        await Mara("It was a book and a warm kitchen. That's not a crime. It was just the wrong day.");
         Soothe("regret");
-        await Mara("She's stopped. I don't think her feet have ever been still before.");
+        await Mara("She stopped walking. I don't think she has ever stood still before.");
         return Outcome.Won;
     }
 
@@ -589,63 +669,73 @@ public partial class MazeStory : Node
         {
             await Mara("Hey.");
             await Wait(0.8f);
-            await Mara("I can fix the swing. I've got a hammer.");
+            await Mara("I can fix the swing. I have a hammer.");
             await Wait(0.8f);
         }
         else
         {
-            await Mara("There you are. …I'm not going to say anything clever this time.");
+            await Mara("There you are. I'm not going to try to say something clever this time.");
         }
-        if (!await ChoicePanel.OfferVerb(_maze, "She doesn't turn round.", "G  ·  Anchor — sit down and stay", Key.G))
+        if (!await ChoicePanel.OfferVerb(_maze, "She doesn't turn around.", "G  ·  Use Anchor and Sit With Her", Key.G))
             return Outcome.Unfinished;
         GS.RegisterVerbUsed(MemoryVerb.Anchor);
 
-        bool childCame = false;
+        // Beside her on the left, away from the hand with the flashlight, if
+        // neither a hedge nor the swing is in the way there.
+        Vector2 her = _people["sadness"].Position;
+        Vector2 aside = (her - _maze.PlayerPosition).Normalized().Orthogonal() * 0.5f;
+        Vector2 swing = _maze.Spot("Swing", new Vector2(9.5f, 7.6f));
+        if (!_maze.CanSee(her + aside) || (her + aside).DistanceTo(swing) < 0.6f)
+            aside = -aside;
+        bool childCame = false, waiting = true;
         int left = await ChoicePanel.AskWhileStaying(_maze, "",
-            ["Tell her it will be all right", "Tell her to get up", "Leave quietly"], 40f, t =>
+            ["Tell Her It Will Be All Right", "Tell Her to Get Up", "Leave Quietly"], 15f, t =>
             {
                 _maze.StoryDim = 0.6f * (1f - t);
-                if (t > 0.72f && !childCame)
+                if (t > 0.62f && !childCame)
                 {
                     childCame = true;
-                    ShowChild("child_sit", _people["sadness"].Position + new Vector2(0.55f, 0.15f), 0.22f);
-                    AudioManager.PlayVaried(Sfx.FootstepDirtB, -16f, 1.3f, 0.02f);
+                    _ = SitsDownAsync(her + aside, () => waiting);
                 }
             });
+        waiting = false;
         if (!Here() || left == ChoicePanel.Abandoned)
             return Outcome.Unfinished;
 
         if (left != ChoicePanel.TimeRanOut)
         {
-            HideChild();
+            await RunsOffAsync();
             await Mara(left switch
             {
-                0 => "It's going to be all right. …No. She didn't believe that either.",
-                1 => "Come on. Up you get. …Oh. That's what everybody said.",
-                _ => "I'll just— I'll give her some room.",
+                0 => "It's going to be all right. ...No. She doesn't believe that either.",
+                1 => "Come on. Get up. ...Oh. That's what everyone said to me.",
+                _ => "I'll just give her some space.",
             });
             _maze.StoryDim = 0.85f;
             if (Has(SadnessMovedFlag))
             {
-                await Mara("She doesn't say anything. My hand is empty. I didn't feel it go.");
+                await Mara("She doesn't say anything. But something is missing from my bag.");
                 await TakeFragmentAsync("sadness");
                 return Outcome.Lost;
             }
             GS.SetFlag(SadnessMovedFlag, save: false);
             _people["sadness"].Position = _maze.Spot("SadnessAgain", new Vector2(13.5f, 9.5f));
             _maze.LookAt(_people["sadness"].Position, SeatedHeight * 0.78f);
-            await Mara("She's got up and gone further in. She wasn't asking for anything. That was the whole of what she was asking for.");
+            await Mara("She got up and moved somewhere else. She didn't want me to say anything. She just wanted me to stay.");
             return Outcome.Unfinished;
         }
 
-        await Speak(S, "…Everyone always goes to put the kettle on.");
+        _maze.LookAt(her + aside, 0.22f * 0.78f);
+        await Mara("You again. You can sit with us.");
+        _maze.LookAt(her, SeatedHeight * 0.78f);
+        await Speak(S, "Everyone always leaves to make tea.");
         await Mara("I know.");
         await Speak(S, "You didn't.");
-        await Mara("No kettle.");
+        await Mara("No tea.");
         Soothe("sadness");
         await Speak(S, "Will you come back?");
-        await Mara("Every October. And some Tuesdays. I won't stay, though. I'm going to visit you, and then I'm going to go home.");
-        HideChild();
+        await Mara("Every October. And some other days too. But I won't stay. I'll visit you, and then I'll go home.");
+        await RunsOffAsync();
         return Outcome.Won;
     }
 
@@ -659,16 +749,16 @@ public partial class MazeStory : Node
         {
             await Speak(A, "Ten minutes! She could have waited TEN MORE MINUTES!");
             await Mara("Don't.");
-            await Speak(A, "Say it! You've thought it every single night! Whose coat was it, Mara? Whose legs? Who opened that gate?");
+            await Speak(A, "Say it! You think it every single night! Who opened that gate, Mara? Who walked away?");
             await Mara("She was fourteen.");
-            await Speak(A, "AND I WAS TWENTY-TWO! I was twenty-two, and it was a railing, and somebody should have mended the bloody RAILING!");
+            await Speak(A, "AND I WAS TWENTY-TWO! I was twenty-two, and it was a railing, and somebody should have fixed the bloody RAILING!");
         }
         else
         {
-            await Speak(A, "Back for more? Try not LYING this time!");
+            await Speak(A, "Back again? Try not to LIE this time!");
         }
-        if (!await ChoicePanel.OfferVerb(_maze, "She is waiting for Mara to say it out loud.",
-                "R  ·  Release — let it out", Key.R))
+        if (!await ChoicePanel.OfferVerb(_maze, "She wants Mara to say it out loud.",
+                "R  ·  Use Release", Key.R))
             return Outcome.Unfinished;
         GS.RegisterVerbUsed(MemoryVerb.Release);
 
@@ -702,11 +792,11 @@ public partial class MazeStory : Node
             await Speak(A, "LIAR! Say it PROPERLY!");
         }
 
-        await Speak(A, "…That's it? You said it, and nothing fell down?");
-        await Mara("Nothing fell down.");
+        await Speak(A, "That's it? You said it out loud, and nothing bad happened?");
+        await Mara("Nothing bad happened.");
         Soothe("anger");
         await Speak(A, "I love her.");
-        await Mara("I know. That's what you're made of. I should have noticed.");
+        await Mara("I know. That's why you're so angry. I should have seen it.");
         return Outcome.Won;
     }
 
@@ -743,14 +833,14 @@ public partial class MazeStory : Node
         int fragment = NextToTake(who);
         if (fragment < 0 || !GS.LoseFragment(fragment))
         {
-            await Mara("There's nothing else of mine she wants. That's almost worse.");
+            await Mara("There's nothing else she wants from me.");
             return;
         }
         GS.SetFlag(TookFlag(who, fragment), save: false);
         AudioManager.Play(Sfx.MemoryShatter, -13f, 1.3f);
-        GS.Toast($"Lost: {GameState.ShardTitles[fragment]}. {GS.FragmentsInHand} of {GameState.MaxShards} left.");
+        GS.Toast($"Lost: {GameState.ShardTitles[fragment]}. You have {GS.FragmentsInHand} of {GameState.MaxShards} left.");
         await Wait(0.6f);
-        await Mara("No— that's mine. Give it— …She's put it where I can't see. I'll have to come back. I'll have to do better than that.");
+        await Mara("No, that's mine! Give it back! ...She took it. I'll have to come back and do better.");
         if (Has(ChildMetFlag))
             await Child("I saw! I saw where it went! " + ClueFor(fragment));
     }
@@ -781,7 +871,7 @@ public partial class MazeStory : Node
     private static string ClueFor(int fragment) => PlaceFor(fragment) switch
     {
         "lamp" => "It's under the thing that forgot how to be the moon.",
-        "wheelbarrow" => "It's having a ride, and it isn't going anywhere.",
+        "wheelbarrow" => "It's having a ride, but it isn't going anywhere.",
         _ => "It's in the elephant that can't stand up.",
     };
 
@@ -800,15 +890,15 @@ public partial class MazeStory : Node
             AudioManager.Play(Sfx.PhotoPickup, -8f, 1.05f);
             await Mara(place switch
             {
-                "lamp" => "Under the lamp. Wrapped in a leaf, with a bow made of grass. …Eleven. I counted to eleven.",
-                "wheelbarrow" => "In with last year's leaves. She's tucked it in. She's given it a pillow.",
-                _ => "In the watering can. Of course it's an elephant. How did I ever stop seeing that?",
+                "lamp" => "It was under the lamp, wrapped in a leaf, with a bow made of grass.",
+                "wheelbarrow" => "It was in the wheelbarrow, under the old leaves. She even gave it a pillow.",
+                _ => "It was in the watering can. Of course. It looks just like an elephant.",
             });
             foreach (string who in Emotions)
                 GS.ClearFlag(TookFlag(who, fragment), save: false);
             GS.RegainFragment(fragment);
             AudioManager.Play(Sfx.ShardCollect, -6f);
-            GS.Toast($"Found: {GameState.ShardTitles[fragment]}. {GS.FragmentsInHand} of {GameState.MaxShards}.");
+            GS.Toast($"Found: {GameState.ShardTitles[fragment]}. You have {GS.FragmentsInHand} of {GameState.MaxShards}.");
             GS.SaveGame("found a hidden fragment");
         });
         return true;
@@ -824,27 +914,25 @@ public partial class MazeStory : Node
         ShowChild("child", _maze.CanSee(lamp + across) ? lamp + across : lamp - across);
         _maze.LookAt(_child.Position, _child.HeightUnits * 0.78f);
         AudioManager.Play(Sfx.ChildGiggle, -3f, 1.03f);
-        await Mara("A paper crown. And behind the lamp post, one red boot.");
-        await Child("You're not looking properly. You have to count first.");
+        await Mara("A paper crown. And one red boot, sticking out from behind the lamp.");
+        await Child("You're not looking properly! You have to count first.");
         await Mara("Who are you?");
         await Child("That's a boring question. Count to eleven.");
         await Mara("Why eleven?");
-        await Child("Because ten's for babies.");
-        await Mara("It was you. Behind me. The whole time.");
+        await Child("Because ten is for babies.");
+        await Mara("It was you. You were behind me the whole time.");
         Save(ChildMetFlag, "met the child in the maze");
         var lost = GS.LostFragments();
         if (lost.Count == 0)
         {
-            await Child("You've still got all yours. Show-off.");
+            await Child("You still have all of yours. Show-off.");
         }
         else
         {
-            await Child("She took one of yours. I took it back, and I hid it. That's the game.");
+            await Child("She took one of yours. I took it back, and then I hid it. That's the game.");
             await Child(ClueFor(lost[0]));
         }
-        ShowChild("child_run", _child.Position);
-        await Wait(0.35f);
-        HideChild();
+        await RunsOffAsync();
     }
 
     // --------------------------------------------- 7. are you allowed to be happy
@@ -856,37 +944,37 @@ public partial class MazeStory : Node
         await Mara("Her boots are on the wrong feet. I used to do that on purpose.");
         await Mara("I know who you are now. You're me.");
         _nameKnown = true;
-        await Child("You took ages.");
-        await Mara("Why eight? Why this one?");
+        await Child("That took you ages.");
+        await Mara("Why are you eight?");
         ShowChild("child_crown", _child.Position);
-        await Child("Because of today! Dad's bringing the baby home. I made a crown. I made her one too, but it's only little.");
-        await Mara("…That's the best day I ever had.");
-        await Child("I know. You put me in here so nobody could get at it.");
+        await Child("Because of today! Dad is bringing the baby home! I made a crown. I made one for her too, but it's very small.");
+        await Mara("That was the best day I ever had.");
+        await Child("I know. You put me in here so nobody could spoil it.");
 
         int answer = await ChoicePanel.Ask(_maze, "“Are you allowed to be happy yet?”", "Yes.", "Not yet.", "I don't know.");
         if (answer < 0)
             return;
         await Child(answer switch
         {
-            0 => "Finally. Hold my hand, then.",
-            1 => "Okay. I'll wait at the door. I'm good at it. I'm not cross.",
+            0 => "Finally! Hold my hand, then.",
+            1 => "Okay. I'll wait by the door. I'm good at waiting. I'm not cross.",
             _ => "That's better than last time. Last time you didn't even come.",
         });
         GS.SetFlag(answer switch { 0 => AnswerYesFlag, 1 => AnswerNotYetFlag, _ => AnswerUnsureFlag }, save: false);
         if (GS.LostFragmentCount == 0)
         {
-            await Child("You didn't lose any. So you can carry hers. Don't squash it.");
+            await Child("You didn't lose any! So you can have hers. Don't squash it.");
             GS.SetFlag(CrownFlag, save: false);
         }
         else
         {
             await Child(GS.LostFragmentCount == 1
-                ? "You're still missing one. You can go and look. I'd go and look."
-                : $"You're still missing {GS.LostFragmentCount}. You can go and look. I'd go and look.");
+                ? "You're still missing one. You can go and look. I would go and look."
+                : $"You're still missing {GS.LostFragmentCount}. You can go and look. I would go and look.");
         }
         ShowChild("child", _child.Position);
         Save(AnsweredFlag, "the way out of the maze is open");
-        GS.Toast("The northern opening is clear.");
+        GS.Toast("The way out is open. Go north.");
     }
 
     /// <summary>Called by the last room, once she is really in it.</summary>

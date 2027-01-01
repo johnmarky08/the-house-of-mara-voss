@@ -5,16 +5,15 @@
 [ext_resource type="TileSet" uid="uid://csuu3rp12akl8" path="res://resources/tilemaps/backgrounds.tres" id="2_fbq1s"]
 [ext_resource type="TileSet" uid="uid://dal8dcqe0vbar" path="res://resources/tilemaps/objects.tres" id="2_hnbyo"]
 [ext_resource type="Script" uid="uid://cjgprt6xovxjh" path="res://scripts/world/room1/cup/CupExamine2.cs" id="4_ev7th"]
-[ext_resource type="Script" uid="uid://byik4ewfytx3s" path="res://scripts/world/room1/window/WindowClarify1.cs" id="4_xk66e"]
+[ext_resource type="Script" uid="uid://byik4ewfytx3s" path="res://scripts/world/room1/window/WindowExamine3.cs" id="4_xk66e"]
 [ext_resource type="Script" uid="uid://jym1x83kvy2x" path="res://scripts/world/room1/cup/CupExamine1.cs" id="5_pt4cd"]
 [ext_resource type="Script" uid="uid://r1win2000001" path="res://scripts/world/room1/window/WindowExamine2.cs" id="5_win_examine2"]
-[ext_resource type="Script" uid="uid://btj7wp2rkxt0i" path="res://scripts/world/room1/cup2/Cup2Clarify1.cs" id="6_t7pc7"]
 [ext_resource type="Script" uid="uid://r1win1000001" path="res://scripts/world/room1/window/WindowExamine1.cs" id="6_win_examine1"]
 [ext_resource type="Script" uid="uid://r1cup2300001" path="res://scripts/world/room1/cup2/Cup2Examine3.cs" id="7_cup2_examine3"]
 [ext_resource type="Script" uid="uid://r1cup2200001" path="res://scripts/world/room1/cup2/Cup2Examine2.cs" id="8_cup2_examine2"]
 [ext_resource type="Script" uid="uid://r1cup2100001" path="res://scripts/world/room1/cup2/Cup2Examine1.cs" id="9_cup2_examine1"]
 [ext_resource type="Script" uid="uid://r1tst3000001" path="res://scripts/world/room1/toast/ToastExamine3.cs" id="10_toast_examine3"]
-[ext_resource type="Script" uid="uid://b65725avgjahf" path="res://scripts/world/room1/toast/ToastClarify1.cs" id="11_n01by"]
+[ext_resource type="Script" uid="uid://b65725avgjahf" path="res://scripts/world/room1/toast/ToastExamine4.cs" id="11_n01by"]
 [ext_resource type="Script" uid="uid://r1tst2000001" path="res://scripts/world/room1/toast/ToastExamine2.cs" id="11_toast_examine2"]
 [ext_resource type="Script" uid="uid://r1tst1000001" path="res://scripts/world/room1/toast/ToastExamine1.cs" id="12_toast_examine1"]
 [ext_resource type="Script" uid="uid://r1not2000001" path="res://scripts/world/room1/note/NoteExamine2.cs" id="13_note_examine2"]
@@ -22,12 +21,12 @@
 [ext_resource type="Script" uid="uid://r1clk0000001" path="res://scripts/world/room1/clock/ClockExamine.cs" id="15_clock_examine"]
 [ext_resource type="Script" uid="uid://r1cal0000001" path="res://scripts/world/room1/calendar/CalendarExamine.cs" id="16_calendar_examine"]
 [ext_resource type="Script" uid="uid://r1drw2000001" path="res://scripts/world/room1/drawing/DrawingExamine2.cs" id="17_drawing_examine2"]
-[ext_resource type="Script" uid="uid://dfygangkk762v" path="res://scripts/world/room1/note/NoteClarify1.cs" id="17_xwh56"]
+[ext_resource type="Script" uid="uid://dfygangkk762v" path="res://scripts/world/room1/note/NoteExamine3.cs" id="17_xwh56"]
 [ext_resource type="Script" uid="uid://deegt51futt44" path="res://scripts/world/room1/drawer/DrawerExamine1.cs" id="18_0dxsb"]
 [ext_resource type="Script" uid="uid://r1drw1000001" path="res://scripts/world/room1/drawing/DrawingExamine1.cs" id="18_drawing_examine1"]
-[ext_resource type="Script" uid="uid://ob13oeurtyqk" path="res://scripts/world/room1/clock/ClockClarify1.cs" id="20_pt4cd"]
-[ext_resource type="Script" uid="uid://bm0gf0w0sjmvw" path="res://scripts/world/room1/calendar/CalendarClarify1.cs" id="22_xwh56"]
-[ext_resource type="Script" uid="uid://beetkefdsbd2d" path="res://scripts/world/room1/drawing/DrawingClarify1.cs" id="24_h80xr"]
+[ext_resource type="Script" uid="uid://ob13oeurtyqk" path="res://scripts/world/room1/clock/ClockExamine2.cs" id="20_pt4cd"]
+[ext_resource type="Script" uid="uid://bm0gf0w0sjmvw" path="res://scripts/world/room1/calendar/CalendarExamine2.cs" id="22_xwh56"]
+[ext_resource type="Script" uid="uid://beetkefdsbd2d" path="res://scripts/world/room1/drawing/DrawingExamine3.cs" id="24_h80xr"]
 [ext_resource type="Script" uid="uid://druhh55hn7ugb" path="res://scripts/world/room1/drawer/DrawerExamine2.cs" id="28_f0ooq"]
 
 [node name="Room1" type="TileMapLayer" unique_id=927437449]
@@ -45,6 +44,7 @@ tile_map_data = PackedByteArray("AAD+/+P/AAAmAAIAAAD+/+T/AAAmAAIAAAD+/+X/AAAmAAI
 tile_set = ExtResource("2_fbq1s")
 
 [node name="Objects" type="Node2D" parent="." unique_id=359984048]
+modulate = Color(1, 0.965, 0.915, 1)
 
 [node name="CupExclude" type="TileMapLayer" parent="Objects" unique_id=1807829380]
 texture_filter = 1
@@ -65,7 +65,7 @@ scale = Vector2(0.99999994, 0.99999994)
 tile_map_data = PackedByteArray("AAAOAAsABAAKAAMAAAAOAAwABAAKAAQAAAAPAAoABAALAAIAAAAPAAsABAALAAMAAAAPAAwABAALAAQAAAAQAAsABAAMAAMAAAAQAAwABAAMAAQAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("5_pt4cd")
-ExamineText = "(A number written in ink on the base.)|(Like someone used it as a coaster for a pen, or pressed the pen down too hard while writing something else nearby.)"
+ExamineText = "(There is a number under the cup, written in ink.)|(It is a 3.)"
 DialogueDurationText = "3.0|5.0"
 DialogueFontSize = 28
 
@@ -75,13 +75,13 @@ rotation = 0.012217305
 scale = Vector2(4, 4)
 tile_set = ExtResource("2_hnbyo")
 
-[node name="Clarify1" type="TileMapLayer" parent="Objects/Window" unique_id=1901678332]
+[node name="Examine3" type="TileMapLayer" parent="Objects/Window" unique_id=1901678332]
 modulate = Color(1, 1, 1, 0)
 texture_filter = 1
 tile_map_data = PackedByteArray("AAAJAAAABAAdAAoAAAAJAAEABAAdAAsAAAAJAAIABAAdAAwAAAAJAAMABAAdAA0AAAAJAAQABAAdAA4AAAAJAAUABAAdAA8AAAAJAAYABAAdABAAAAAKAAAABAAeAAoAAAAKAAEABAAeAAsAAAAKAAIABAAeAAwAAAAKAAMABAAeAA0AAAAKAAQABAAeAA4AAAAKAAUABAAeAA8AAAAKAAYABAAeABAAAAALAAAABAAfAAoAAAALAAEABAAfAAsAAAALAAIABAAfAAwAAAALAAMABAAfAA0AAAALAAQABAAfAA4AAAALAAUABAAfAA8AAAALAAYABAAfABAAAAAMAAAABAAgAAoAAAAMAAEABAAgAAsAAAAMAAIABAAgAAwAAAAMAAMABAAgAA0AAAAMAAQABAAgAA4AAAAMAAUABAAgAA8AAAAMAAYABAAgABAAAAANAAAABAAhAAoAAAANAAEABAAhAAsAAAANAAIABAAhAAwAAAANAAMABAAhAA0AAAANAAQABAAhAA4AAAANAAUABAAhAA8AAAANAAYABAAhABAAAAAOAAAABAAiAAoAAAAOAAEABAAiAAsAAAAOAAIABAAiAAwAAAAOAAMABAAiAA0AAAAOAAQABAAiAA4AAAAOAAUABAAiAA8AAAAOAAYABAAiABAAAAAPAAAABAAjAAoAAAAPAAEABAAjAAsAAAAPAAIABAAjAAwAAAAPAAMABAAjAA0AAAAPAAQABAAjAA4AAAAPAAUABAAjAA8AAAAPAAYABAAjABAAAAAQAAAABAAkAAoAAAAQAAEABAAkAAsAAAAQAAIABAAkAAwAAAAQAAMABAAkAA0AAAAQAAQABAAkAA4AAAAQAAUABAAkAA8AAAAQAAYABAAkABAAAAARAAAABAAlAAoAAAARAAEABAAlAAsAAAARAAIABAAlAAwAAAARAAMABAAlAA0AAAARAAQABAAlAA4AAAARAAUABAAlAA8AAAARAAYABAAlABAAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("4_xk66e")
-ExamineText = "\"The swing was taken down. Something happened to the other tree.\"|\"The garden keeps going without anyone tending it.\""
+ExamineText = "\"The swing isn't there any more. Someone took it down.\"|\"Nobody looks after the garden now.\""
 DialogueDurationText = "6.0|6.0"
 DialogueFontSize = 28
 
@@ -91,7 +91,7 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAAJAAAABAAQAAoAAAAJAAEABAAQAAsAAAAJAAIABAAQAAwAAAAJAAMABAAQAA0AAAAJAAQABAAQAA4AAAAJAAUABAAQAA8AAAAJAAYABAAQABAAAAAKAAAABAARAAoAAAAKAAEABAARAAsAAAAKAAIABAARAAwAAAAKAAMABAARAA0AAAAKAAQABAARAA4AAAAKAAUABAARAA8AAAAKAAYABAARABAAAAALAAAABAASAAoAAAALAAEABAASAAsAAAALAAIABAASAAwAAAALAAMABAASAA0AAAALAAQABAASAA4AAAALAAUABAASAA8AAAALAAYABAASABAAAAAMAAAABAATAAoAAAAMAAEABAATAAsAAAAMAAIABAATAAwAAAAMAAMABAATAA0AAAAMAAQABAATAA4AAAAMAAUABAATAA8AAAAMAAYABAATABAAAAANAAAABAAUAAoAAAANAAEABAAUAAsAAAANAAIABAAUAAwAAAANAAMABAAUAA0AAAANAAQABAAUAA4AAAANAAUABAAUAA8AAAANAAYABAAUABAAAAAOAAAABAAVAAoAAAAOAAEABAAVAAsAAAAOAAIABAAVAAwAAAAOAAMABAAVAA0AAAAOAAQABAAVAA4AAAAOAAUABAAVAA8AAAAOAAYABAAVABAAAAAPAAAABAAWAAoAAAAPAAEABAAWAAsAAAAPAAIABAAWAAwAAAAPAAMABAAWAA0AAAAPAAQABAAWAA4AAAAPAAUABAAWAA8AAAAPAAYABAAWABAAAAAQAAAABAAXAAoAAAAQAAEABAAXAAsAAAAQAAIABAAXAAwAAAAQAAMABAAXAA0AAAAQAAQABAAXAA4AAAAQAAUABAAXAA8AAAAQAAYABAAXABAAAAARAAAABAAYAAoAAAARAAEABAAYAAsAAAARAAIABAAYAAwAAAARAAMABAAYAA0AAAARAAQABAAYAA4AAAARAAUABAAYAA8AAAARAAYABAAYABAAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("5_win_examine2")
-ExamineText = "\"Something is different. The light has not changed. The angle of it is wrong for the time on the clock.\""
+ExamineText = "\"Something is wrong. The light doesn't match the time on the clock.\""
 DialogueDuration = 5.0
 DialogueFontSize = 23
 
@@ -100,7 +100,7 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAAJAAAABAADAAoAAAAJAAEABAADAAsAAAAJAAIABAADAAwAAAAJAAMABAADAA0AAAAJAAQABAADAA4AAAAJAAUABAADAA8AAAAJAAYABAADABAAAAAKAAAABAAEAAoAAAAKAAEABAAEAAsAAAAKAAIABAAEAAwAAAAKAAMABAAEAA0AAAAKAAQABAAEAA4AAAAKAAUABAAEAA8AAAAKAAYABAAEABAAAAALAAAABAAFAAoAAAALAAEABAAFAAsAAAALAAIABAAFAAwAAAALAAMABAAFAA0AAAALAAQABAAFAA4AAAALAAUABAAFAA8AAAALAAYABAAFABAAAAAMAAAABAAGAAoAAAAMAAEABAAGAAsAAAAMAAIABAAGAAwAAAAMAAMABAAGAA0AAAAMAAQABAAGAA4AAAAMAAUABAAGAA8AAAAMAAYABAAGABAAAAANAAAABAAHAAoAAAANAAEABAAHAAsAAAANAAIABAAHAAwAAAANAAMABAAHAA0AAAANAAQABAAHAA4AAAANAAUABAAHAA8AAAANAAYABAAHABAAAAAOAAAABAAIAAoAAAAOAAEABAAIAAsAAAAOAAIABAAIAAwAAAAOAAMABAAIAA0AAAAOAAQABAAIAA4AAAAOAAUABAAIAA8AAAAOAAYABAAIABAAAAAPAAAABAAJAAoAAAAPAAEABAAJAAsAAAAPAAIABAAJAAwAAAAPAAMABAAJAA0AAAAPAAQABAAJAA4AAAAPAAUABAAJAA8AAAAPAAYABAAJABAAAAAQAAAABAAKAAoAAAAQAAEABAAKAAsAAAAQAAIABAAKAAwAAAAQAAMABAAKAA0AAAAQAAQABAAKAA4AAAAQAAUABAAKAA8AAAAQAAYABAAKABAAAAARAAAABAALAAoAAAARAAEABAALAAsAAAARAAIABAALAAwAAAARAAMABAALAA0AAAARAAQABAALAA4AAAARAAUABAALAA8AAAARAAYABAALABAAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("6_win_examine1")
-ExamineText = "\"The garden is still.\"|\"The swing moves just slightly — not from wind, maybe, but from the memory of someone having just been on it.\"|\"The apple trees are heavy. It is exactly the right time of year.\""
+ExamineText = "\"The garden is quiet.\"|\"The swing is moving a little. It's as if someone just got off it.\"|\"The apple trees are full. It must be October.\""
 DialogueDurationText = "3.0|6.0|5.0"
 DialogueFontSize = 25
 
@@ -109,14 +109,6 @@ texture_filter = 1
 scale = Vector2(2.5, 2.5)
 tile_set = ExtResource("2_hnbyo")
 
-[node name="Clarify1" type="TileMapLayer" parent="Objects/Cup2" unique_id=1162501131]
-modulate = Color(1, 1, 1, 0)
-texture_filter = 1
-scale = Vector2(0.99999976, 0.99999976)
-tile_map_data = PackedByteArray("AAAXAAsABAABAAMAAAAXAAwABAABAAQAAAAYAAsABAACAAMAAAAYAAwABAACAAQAAAAZAAsABAADAAMAAAAZAAwABAADAAQAAAA=")
-tile_set = ExtResource("2_hnbyo")
-script = ExtResource("6_t7pc7")
-
 [node name="Examine3" type="TileMapLayer" parent="Objects/Cup2" unique_id=391502311]
 modulate = Color(1, 1, 1, 0)
 texture_filter = 1
@@ -124,7 +116,7 @@ scale = Vector2(0.99999976, 0.99999976)
 tile_map_data = PackedByteArray("AAAXAAsABAAEAAMAAAAXAAwABAAEAAQAAAAYAAsABAAFAAMAAAAYAAwABAAFAAQAAAAZAAsABAAGAAMAAAAZAAwABAAGAAQAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("7_cup2_examine3")
-ExamineText = "(A cup.)|(There is no steam. There never was any. You are not sure why you thought there was.)"
+ExamineText = "(Just an empty cup.)|(It was never hot. Nobody has used it for years.)"
 DialogueDurationText = "3.0|6.0"
 DialogueFontSize = 28
 
@@ -135,7 +127,7 @@ scale = Vector2(0.9999998, 0.9999998)
 tile_map_data = PackedByteArray("AAAXAAwABAAHAAQAAAAYAAoABAAIAAIAAAAYAAsABAAIAAMAAAAYAAwABAAIAAQAAAAZAAsABAAJAAMAAAAZAAwABAAJAAQAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("8_cup2_examine2")
-ExamineText = "(Someone's cup. It was full a moment ago. Wasn't it?)"
+ExamineText = "(Someone's cup. Wasn't it full a moment ago?)"
 DialogueDuration = 4.0
 DialogueFontSize = 28
 
@@ -145,7 +137,7 @@ scale = Vector2(0.99999994, 0.99999994)
 tile_map_data = PackedByteArray("AAAVAAsABAABAAEAAAAVAAwABAABAAIAAAAWAAoABAACAAAAAAAWAAsABAACAAEAAAAWAAwABAACAAIAAAAXAAsABAADAAEAAAAXAAwABAADAAIAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("9_cup2_examine1")
-ExamineText = "(Ida's Cup)..."
+ExamineText = "(This is Ida's cup.)"
 UnlockedCursorTexturePath = "uid://dxvnxka2qcdtu"
 
 [node name="Toast" type="TileMapLayer" parent="Objects" unique_id=1539624479]
@@ -153,13 +145,13 @@ texture_filter = 1
 scale = Vector2(2, 2)
 tile_set = ExtResource("2_hnbyo")
 
-[node name="Clarify1" type="TileMapLayer" parent="Objects/Toast" unique_id=1734494484]
+[node name="Examine4" type="TileMapLayer" parent="Objects/Toast" unique_id=1734494484]
 modulate = Color(1, 1, 1, 0)
 texture_filter = 1
 tile_map_data = PackedByteArray("AAAXAA8ABAAOAAYAAAAXABAABAAOAAcAAAAXABEABAAOAAgAAAAYAA8ABAAPAAYAAAAYABAABAAPAAcAAAAYABEABAAPAAgAAAAZAA8ABAAQAAYAAAAZABAABAAQAAcAAAAZABEABAAQAAgAAAAaAA8ABAARAAYAAAAaABAABAARAAcAAAAaABEABAARAAgAAAAbAA8ABAASAAYAAAAbABAABAASAAcAAAAbABEABAASAAgAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("11_n01by")
-ExamineText = "(The table is not set for two. It has been set for one for a very long time.)"
+ExamineText = "(The table is only set for one person. It has been like that for a long time.)"
 DialogueFontSize = 29
 
 [node name="Examine3" type="TileMapLayer" parent="Objects/Toast" unique_id=450410329]
@@ -168,7 +160,7 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAAXAA8ABAAOAAYAAAAXABAABAAOAAcAAAAXABEABAAOAAgAAAAYAA8ABAAPAAYAAAAYABAABAAPAAcAAAAYABEABAAPAAgAAAAZAA8ABAAQAAYAAAAZABAABAAQAAcAAAAZABEABAAQAAgAAAAaAA8ABAARAAYAAAAaABAABAARAAcAAAAaABEABAARAAgAAAAbAA8ABAASAAYAAAAbABAABAASAAcAAAAbABEABAASAAgAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("10_toast_examine3")
-ExamineText = "\"It doesn't matter. It was never the point.\""
+ExamineText = "\"It doesn't matter. It's only toast.\""
 
 [node name="Examine2" type="TileMapLayer" parent="Objects/Toast" unique_id=1675839815]
 modulate = Color(1, 1, 1, 0)
@@ -176,7 +168,7 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAAXAA8ABAAIAAYAAAAXABAABAAIAAcAAAAXABEABAAIAAgAAAAYAA8ABAAJAAYAAAAYABAABAAJAAcAAAAYABEABAAJAAgAAAAZAA8ABAAKAAYAAAAZABAABAAKAAcAAAAZABEABAAKAAgAAAAaAA8ABAALAAYAAAAaABAABAALAAcAAAAaABEABAALAAgAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("11_toast_examine2")
-ExamineText = "(You imagined the bite. The toast is untouched. No one has eaten here.)"
+ExamineText = "(There is no bite in the toast. Nobody has eaten here.)"
 DialogueDuration = 5.0
 DialogueFontSize = 28
 
@@ -185,7 +177,7 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAAXAA8ABAACAAYAAAAXABAABAACAAcAAAAXABEABAACAAgAAAAYAA8ABAADAAYAAAAYABAABAADAAcAAAAYABEABAADAAgAAAAZAA8ABAAEAAYAAAAZABAABAAEAAcAAAAZABEABAAEAAgAAAAaAA8ABAAFAAYAAAAaABAABAAFAAcAAAAaABEABAAFAAgAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("12_toast_examine1")
-ExamineText = "\"Butter, half-melted. A bite missing from the right side — small, a child's bite.\"|\"She was here just a moment ago.\""
+ExamineText = "\"The butter is still melting. Someone took a small bite.\"|\"She was here just a moment ago.\""
 DialogueDurationText = "6.0|6.0"
 DialogueFontSize = 28
 
@@ -194,13 +186,13 @@ texture_filter = 1
 scale = Vector2(2, 2)
 tile_set = ExtResource("2_hnbyo")
 
-[node name="Clarify1" type="TileMapLayer" parent="Objects/Note" unique_id=1684176798]
+[node name="Examine3" type="TileMapLayer" parent="Objects/Note" unique_id=1684176798]
 modulate = Color(1, 1, 1, 0)
 texture_filter = 1
 tile_map_data = PackedByteArray("AAADAAoABAAbABIAAAADAAsABAAbABMAAAADAAwABAAbABQAAAADAA0ABAAbABUAAAAEAAoABAAcABIAAAAEAAsABAAcABMAAAAEAAwABAAcABQAAAAEAA0ABAAcABUAAAAFAAoABAAdABIAAAAFAAsABAAdABMAAAAFAAwABAAdABQAAAAFAA0ABAAdABUAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("17_xwh56")
-ExamineText = "\"She didn't write it. The reminder she left herself only said when she'd be back.\"|\"The rest — she added it later. She adds it every time she looks.\""
+ExamineText = "\"The real note only said 'Back by 3.' I was going to be home by three, and then fetch Ida at four.\"|\"I added 'Don't forget Ida' later. After it was too late.\""
 DialogueDurationText = "6.0|6.0"
 
 [node name="Examine2" type="TileMapLayer" parent="Objects/Note" unique_id=1238276835]
@@ -209,7 +201,7 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAADAAoABAAQABIAAAADAAsABAAQABMAAAADAAwABAAQABQAAAADAA0ABAAQABUAAAAEAAoABAARABIAAAAEAAsABAARABMAAAAEAAwABAARABQAAAAEAA0ABAARABUAAAAFAAoABAASABIAAAAFAAsABAASABMAAAAFAAwABAASABQAAAAFAA0ABAASABUAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("13_note_examine2")
-ExamineText = "(The second line is shorter than you remember. You may have misread it.)"
+ExamineText = "(Was the second line always there? You are not sure.)"
 DialogueDuration = 4.0
 
 [node name="Examine1" type="TileMapLayer" parent="Objects/Note" unique_id=190346510]
@@ -217,7 +209,7 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAADAAoABAAFABIAAAADAAsABAAFABMAAAADAAwABAAFABQAAAADAA0ABAAFABUAAAAEAAoABAAGABIAAAAEAAsABAAGABMAAAAEAAwABAAGABQAAAAEAA0ABAAGABUAAAAFAAoABAAHABIAAAAFAAsABAAHABMAAAAFAAwABAAHABQAAAAFAA0ABAAHABUAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("14_note_examine1")
-ExamineText = "\"Her own handwriting. A reminder she left for herself.\""
+ExamineText = "\"It's my own handwriting. I wrote it to remind myself.\""
 DialogueDuration = 5.0
 
 [node name="Clock" type="TileMapLayer" parent="Objects" unique_id=439013947]
@@ -225,12 +217,13 @@ texture_filter = 1
 scale = Vector2(2, 2)
 tile_set = ExtResource("2_hnbyo")
 
-[node name="Clarify1" type="TileMapLayer" parent="Objects/Clock" unique_id=1981846973]
+[node name="Examine2" type="TileMapLayer" parent="Objects/Clock" unique_id=1981846973]
+modulate = Color(1, 1, 1, 0)
 texture_filter = 1
 tile_map_data = PackedByteArray("AAAOAAAABAACABkAAAAOAAEABAACABoAAAAOAAIABAACABsAAAAOAAMABAACABwAAAAOAAQABAACAB0AAAAPAAAABAADABkAAAAPAAEABAADABoAAAAPAAIABAADABsAAAAPAAMABAADABwAAAAPAAQABAADAB0AAAAQAAAABAAEABkAAAAQAAEABAAEABoAAAAQAAIABAAEABsAAAAQAAMABAAEABwAAAAQAAQABAAEAB0AAAARAAAABAAFABkAAAARAAEABAAFABoAAAARAAIABAAFABsAAAARAAMABAAFABwAAAARAAQABAAFAB0AAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("20_pt4cd")
-ExamineText = "\"7:42. That's when she left. She had been awake since six. She had time.\""
+ExamineText = "\"7:42. That's when I left the house that day. I had plenty of time.\""
 DialogueDuration = 6.0
 
 [node name="Examine1" type="TileMapLayer" parent="Objects/Clock" unique_id=1764342630]
@@ -238,7 +231,7 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAAOAAAABAACABkAAAAOAAEABAACABoAAAAOAAIABAACABsAAAAOAAMABAACABwAAAAOAAQABAACAB0AAAAPAAAABAADABkAAAAPAAEABAADABoAAAAPAAIABAADABsAAAAPAAMABAADABwAAAAPAAQABAADAB0AAAAQAAAABAAEABkAAAAQAAEABAAEABoAAAAQAAIABAAEABsAAAAQAAMABAAEABwAAAAQAAQABAAEAB0AAAARAAAABAAFABkAAAARAAEABAAFABoAAAARAAIABAAFABsAAAARAAMABAAFABwAAAARAAQABAAFAB0AAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("15_clock_examine")
-ExamineText = "\"7:42. The same time it always is in here.\"|(Ida, through a mouthful of toast, on her way past it: \"Fetch me at four! Don't be boring about it!\")"
+ExamineText = "\"7:42. In here, it's always 7:42.\"|(Ida, with her mouth full of toast: \"Fetch me at four! Don't be boring about it!\")"
 DialogueDuration = 5.0
 
 [node name="Calendar" type="TileMapLayer" parent="Objects" unique_id=308102933]
@@ -246,19 +239,20 @@ texture_filter = 1
 scale = Vector2(2, 2)
 tile_set = ExtResource("2_hnbyo")
 
-[node name="Clarify1" type="TileMapLayer" parent="Objects/Calendar" unique_id=7074047]
+[node name="Examine2" type="TileMapLayer" parent="Objects/Calendar" unique_id=7074047]
+modulate = Color(1, 1, 1, 0)
 texture_filter = 1
 tile_map_data = PackedByteArray("AAAOAAUABAAKABgAAAAOAAYABAAKABkAAAAOAAcABAAKABoAAAAOAAgABAAKABsAAAAOAAkABAAKABwAAAAOAAoABAAKAB0AAAAPAAUABAALABgAAAAPAAYABAALABkAAAAPAAcABAALABoAAAAPAAgABAALABsAAAAPAAkABAALABwAAAAPAAoABAALAB0AAAAQAAUABAAMABgAAAAQAAYABAAMABkAAAAQAAcABAAMABoAAAAQAAgABAAMABsAAAAQAAkABAAMABwAAAAQAAoABAAMAB0AAAARAAUABAANABgAAAARAAYABAANABkAAAARAAcABAANABoAAAARAAgABAANABsAAAARAAkABAANABwAAAARAAoABAANAB0AAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("22_xwh56")
-ExamineText = "\"October 14th. A date that happened.\""
+ExamineText = "\"October 14th. That was the day.\""
 
 [node name="Examine1" type="TileMapLayer" parent="Objects/Calendar" unique_id=729183763]
 texture_filter = 1
 tile_map_data = PackedByteArray("AAAOAAUABAAKABgAAAAOAAYABAAKABkAAAAOAAcABAAKABoAAAAOAAgABAAKABsAAAAOAAkABAAKABwAAAAOAAoABAAKAB0AAAAPAAUABAALABgAAAAPAAYABAALABkAAAAPAAcABAALABoAAAAPAAgABAALABsAAAAPAAkABAALABwAAAAPAAoABAALAB0AAAAQAAUABAAMABgAAAAQAAYABAAMABkAAAAQAAcABAAMABoAAAAQAAgABAAMABsAAAAQAAkABAAMABwAAAAQAAoABAAMAB0AAAARAAUABAANABgAAAARAAYABAANABkAAAARAAcABAANABoAAAARAAgABAANABsAAAARAAkABAANABwAAAARAAoABAANAB0AAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("16_calendar_examine")
-ExamineText = "(October 14th. Circled. Nothing written beside it.)|\"She circled it so she wouldn't forget, and then she forgot what it meant to remember.\""
+ExamineText = "(October 14th has a red circle around it. Nothing is written next to it.)|\"I circled it so I wouldn't forget. And then I forgot.\""
 DialogueDurationText = "4.0|6.0"
 DialogueFontSize = 28
 
@@ -267,13 +261,13 @@ texture_filter = 1
 scale = Vector2(1.5, 1.5)
 tile_set = ExtResource("2_hnbyo")
 
-[node name="Clarify1" type="TileMapLayer" parent="Objects/Drawing" unique_id=1442123496]
+[node name="Examine3" type="TileMapLayer" parent="Objects/Drawing" unique_id=1442123496]
 modulate = Color(1, 1, 1, 0)
 texture_filter = 1
 tile_map_data = PackedByteArray("AAAEAAYABAAlAAIAAAAEAAcABAAlAAMAAAAEAAgABAAlAAQAAAAEAAkABAAlAAUAAAAEAAoABAAlAAYAAAAFAAYABAAmAAIAAAAFAAcABAAmAAMAAAAFAAgABAAmAAQAAAAFAAkABAAmAAUAAAAFAAoABAAmAAYAAAAGAAYABAAnAAIAAAAGAAcABAAnAAMAAAAGAAgABAAnAAQAAAAGAAkABAAnAAUAAAAGAAoABAAnAAYAAAAHAAYABAAoAAIAAAAHAAcABAAoAAMAAAAHAAgABAAoAAQAAAAHAAkABAAoAAUAAAAHAAoABAAoAAYAAAAIAAYABAApAAIAAAAIAAcABAApAAMAAAAIAAgABAApAAQAAAAIAAkABAApAAUAAAAIAAoABAApAAYAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("24_h80xr")
-ExamineText = "\"This drawing is real. She brought it with her. It's been on her wall for twelve years.\""
+ExamineText = "\"This is a real drawing. It has been on my wall for twelve years.\""
 DialogueDuration = 6.0
 DialogueFontSize = 27
 
@@ -290,7 +284,7 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAAEAAYABAAbAAIAAAAEAAcABAAbAAMAAAAEAAgABAAbAAQAAAAEAAkABAAbAAUAAAAEAAoABAAbAAYAAAAFAAYABAAcAAIAAAAFAAcABAAcAAMAAAAFAAgABAAcAAQAAAAFAAkABAAcAAUAAAAFAAoABAAcAAYAAAAGAAYABAAdAAIAAAAGAAcABAAdAAMAAAAGAAgABAAdAAQAAAAGAAkABAAdAAUAAAAGAAoABAAdAAYAAAAHAAYABAAeAAIAAAAHAAcABAAeAAMAAAAHAAgABAAeAAQAAAAHAAkABAAeAAUAAAAHAAoABAAeAAYAAAAIAAYABAAfAAIAAAAIAAcABAAfAAMAAAAIAAgABAAfAAQAAAAIAAkABAAfAAUAAAAIAAoABAAfAAYAAAA=")
 tile_set = ExtResource("2_hnbyo")
 script = ExtResource("18_drawing_examine1")
-ExamineText = "(She drew the 8 the way you do when you've just learned how. Oversized. Pleased with it.)"
+ExamineText = "(A big number 8, a house and a sun. Whoever drew it had just learned how to write numbers.)"
 DialogueDuration = 6.0
 DialogueFontSize = 27
 

@@ -31,9 +31,6 @@ public partial class MainMenu : Control
 	[Export]
 	public string FullStoryTitle { get; set; } = "The Story";
 
-	[Export]
-	public Texture2D FullStoryArt { get; set; } = null;
-
 	[ExportGroup("About")]
 	[Export]
 	public string AboutTitle { get; set; } = "About";
@@ -41,11 +38,9 @@ public partial class MainMenu : Control
 	[Export(PropertyHint.MultilineText)]
 	public string AboutBody { get; set; } = "";
 
-	[Export]
-	public Texture2D AboutArt { get; set; } = null;
-
 	private BaseButton _startButton;
 	private BaseButton _continueButton;
+	private BaseButton _loadButton;
 	private BaseButton _fullStoryButton;
 	private BaseButton _aboutButton;
 	private BaseButton _howToPlayButton;
@@ -54,8 +49,7 @@ public partial class MainMenu : Control
 	private InfoModal _fullStoryModal;
 	private InfoModal _aboutModal;
 	private TextureRect _menuBackground;
-	private TextureRect _menuRainLeft;
-	private TextureRect _menuRainRight;
+	private AmbientParticles _menuRain;
 	private TextureRect _menuSteam;
 	private readonly RandomNumberGenerator _flickerRng = new();
 	private double _flickerCountdown = 9.5;
@@ -63,7 +57,6 @@ public partial class MainMenu : Control
 	private int _flickerPulsesRemaining;
 	private bool _flickerDim;
 	private float _flickerBrightness = 1f;
-	private readonly Texture2D[] _menuRainTextures = new Texture2D[3];
 	private readonly Texture2D[] _menuSteamTextures = new Texture2D[3];
 	private double _menuFxTime;
 	private static readonly int[] MenuFxPingPong = { 0, 1, 2, 1 };
@@ -72,6 +65,9 @@ public partial class MainMenu : Control
 
 	public override void _Ready()
 	{
+		// However the game got back here, no line follows it to the menu.
+		Dialogue.CancelAll();
+
 		_startButton = ResolveButton(StartButtonPath, "StartButton",
 			"Center/MarginContainer/VBox/StartButton",
 			"Center/VBox/StartButton");
@@ -108,9 +104,12 @@ public partial class MainMenu : Control
 		else
 		{
 			_continueButton.Pressed += OnContinuePressed;
-			// Native scene TextureButton, hidden until a memory is preserved.
-			_continueButton.Visible = GameState.Instance?.HasSave ?? false;
 		}
+		_loadButton = ResolveButton(MenuColumn + "LoadButton", "LoadButton");
+		if (_loadButton != null)
+			_loadButton.Pressed += () => GameUI.Instance?.OpenSlots(GameUI.SlotMode.Load);
+		ShowSavedGameButtons();
+		SaveSlots.Changed += ShowSavedGameButtons;
 
 		if (_fullStoryButton == null)
 			Logger.Error("MainMenu could not find FullStoryButton at Center/VBox/FullStoryButton.");
@@ -133,7 +132,7 @@ public partial class MainMenu : Control
 		else
 			_quitButton.Pressed += OnQuitPressed;
 
-		foreach (var b in new[] { _startButton, _continueButton, _fullStoryButton, _howToPlayButton,
+		foreach (var b in new[] { _startButton, _continueButton, _loadButton, _fullStoryButton, _howToPlayButton,
 			_settingsButton, _aboutButton, _quitButton })
 		{
 			TightenMenuButton(b);
@@ -144,10 +143,8 @@ public partial class MainMenu : Control
 		_flickerCountdown = _flickerRng.RandfRange(7.5f, 14f);
 		BuildMenuAtmosphere();
 
-		if (_continueButton?.Visible == true && _startButton != null)
-			_startButton.TooltipText = "Begin again (lets go of the preserved memory)";
-
-		((_continueButton?.Visible == true ? _continueButton : _startButton))?.GrabFocus();
+		// Nothing is chosen until the player chooses it: no word is lit when
+		// the menu opens. The first arrow key lights one (see _Input).
 
 		// Music is owned by AudioManager now (buses, volume settings, looping,
 		// crossfades) instead of a throwaway per-scene player.
@@ -155,10 +152,22 @@ public partial class MainMenu : Control
 		AudioManager.Instance?.PlayMusic(AudioManager.MusicMenu, -7f, 1.4f);
 	}
 
+	public override void _ExitTree() => SaveSlots.Changed -= ShowSavedGameButtons;
+
+	/// <summary>Continue and Load Game are only there when something is saved.</summary>
+	private void ShowSavedGameButtons()
+	{
+		bool saved = SaveSlots.AnySaved;
+		if (_continueButton != null)
+			_continueButton.Visible = saved;
+		if (_loadButton != null)
+			_loadButton.Visible = saved;
+	}
+
 	public override void _Process(double delta)
 	{
 		ApplyMenuUiScale();
-		if (_menuRainLeft == null || _menuRainRight == null || _menuSteam == null)
+		if (_menuRain == null || _menuSteam == null)
 		{
 			UpdateMalfunctionFlicker(delta);
 			return;
@@ -167,13 +176,7 @@ public partial class MainMenu : Control
 		if (!Settings.ReduceMotionOrDefault())
 			_menuFxTime += delta;
 
-		int rainFrame = MenuFxPingPong[(int)(_menuFxTime * 7.0) % MenuFxPingPong.Length];
-		Texture2D rainTexture = _menuRainTextures[rainFrame];
-		if (rainTexture != null)
-		{
-			_menuRainLeft.Texture = rainTexture;
-			_menuRainRight.Texture = rainTexture;
-		}
+		_menuRain.Step((float)delta, Settings.ReduceMotionOrDefault());
 
 		int steamFrame = MenuFxPingPong[(int)((_menuFxTime + 0.37) * 4.0) % MenuFxPingPong.Length];
 		Texture2D steamTexture = _menuSteamTextures[steamFrame];
@@ -239,8 +242,8 @@ public partial class MainMenu : Control
 	{
 		_menuBackground.Modulate = new Color(_flickerBrightness, _flickerBrightness,
 			_flickerBrightness, 1f);
-		SetAtmosphereBrightness(_menuRainLeft);
-		SetAtmosphereBrightness(_menuRainRight);
+		if (_menuRain != null)
+			_menuRain.Modulate = new Color(_flickerBrightness, _flickerBrightness, _flickerBrightness);
 		SetAtmosphereBrightness(_menuSteam);
 	}
 
@@ -271,7 +274,6 @@ public partial class MainMenu : Control
 	{
 		for (int i = 0; i < 3; i++)
 		{
-			_menuRainTextures[i] = GD.Load<Texture2D>($"res://assets/images/ambient/rain_{i}.png");
 			_menuSteamTextures[i] = GD.Load<Texture2D>($"res://assets/images/ambient/steam_{i}.png");
 		}
 
@@ -287,10 +289,10 @@ public partial class MainMenu : Control
 		int insertIndex = background.GetIndex() + 1;
 		// Window glass measured from the 1677x938 source and mapped into the
 		// 1152x648 menu viewport. Rain stops above the desk/books.
-		_menuRainLeft = MakeMenuFxRect(parent, insertIndex++, "MenuRainLeft", _menuRainTextures[0],
-			new Rect2(323f, 73f, 244f, 337f), new Color(1f, 1f, 1f, 0.68f));
-		_menuRainRight = MakeMenuFxRect(parent, insertIndex++, "MenuRainRight", _menuRainTextures[0],
-			new Rect2(587f, 73f, 330f, 337f), new Color(1f, 1f, 1f, 0.68f));
+		_menuRain = new AmbientParticles { Name = "MenuRain" };
+		parent.AddChild(_menuRain);
+		parent.MoveChild(_menuRain, insertIndex++);
+		_menuRain.Enter("main_menu.tscn");
 		// Coffee surface maps to about (979,448) in the menu viewport.
 		// Keep the plume's base at that surface (268 + 180 = 448), but let
 		// it reach noticeably higher than the first, shorter placement.
@@ -353,6 +355,22 @@ public partial class MainMenu : Control
 		word.FocusEntered += () => word.TextureNormal = word.TextureHover;
 		word.FocusExited += () => word.TextureNormal = resting;
 		word.MouseEntered += () => word.GrabFocus();
+		word.MouseExited += () => word.ReleaseFocus();
+	}
+
+	/// <summary>Arrow keys and Tab need a word to start from.</summary>
+	public override void _Input(InputEvent @event)
+	{
+		if (_startButton == null || GetTree().Paused ||
+			_startButton.GetViewport().GuiGetFocusOwner() != null ||
+			GameUI.Instance?.IsBlockingOverlayOpen() == true ||
+			_fullStoryModal?.Visible == true || _aboutModal?.Visible == true)
+			return;
+		if (!@event.IsActionPressed("ui_down") && !@event.IsActionPressed("ui_up") &&
+			!@event.IsActionPressed("ui_focus_next"))
+			return;
+		(_continueButton?.Visible == true ? _continueButton : _startButton).GrabFocus();
+		GetViewport().SetInputAsHandled();
 	}
 
 	private static void HookButtonSounds(BaseButton button)
@@ -387,8 +405,8 @@ public partial class MainMenu : Control
 	{
 		return new List<InfoModal.BookPage>
 		{
-			new InfoModal.BookPage("Every night", "Mara Voss is thirty-four, and she has not truly slept in months.\n\nEvery night she goes back to the house she grew up in. The kettle is warm. The clocks have stopped. Everything is exactly where she left it, except for the parts that aren't.", "res://assets/images/rooms/main_menu.png"),
-			new InfoModal.BookPage("Six fragments", "There are six fragments of one day hidden in its rooms. Find them. Put them in order.\n\nTry to notice what the house would rather you didn't.", "res://assets/images/rooms/kitchen.png"),
+			new InfoModal.BookPage("Every Night", "Mara Voss is thirty-four, and she has not slept well in months.\n\nEvery night she dreams of the house she grew up in. It is warm, and everything is just how she left it. Well, almost everything.", "res://assets/images/rooms/main_menu.png"),
+			new InfoModal.BookPage("Six Fragments", "Six pieces of one day are hidden in the house. Find them, and put them in the right order.\n\nLook closely. The house does not want you to notice some things.", "res://assets/images/ui/slots/kitchen.png"),
 		};
 	}
 
@@ -401,7 +419,7 @@ public partial class MainMenu : Control
 		string[] artCycle =
 		{
 			"res://assets/images/rooms/main_menu.png",
-			"res://assets/images/rooms/kitchen.png",
+			"res://assets/images/ui/slots/kitchen.png",
 			"res://assets/images/rooms/maras_bedroom.png",
 			"res://assets/images/rooms/garden.png",
 			"res://assets/images/rooms/apartment_now.png",
@@ -483,14 +501,14 @@ public partial class MainMenu : Control
 			return;
 		}
 
-		// Beginning again over a preserved memory is a choice, not an accident.
-		if (GameState.Instance != null && GameState.Instance.HasSave && GameUI.Instance != null)
+		// A new game takes over the autosave. Saves made by hand are safe.
+		if (SaveSlots.Exists(SaveSlots.AutoSlot) && Settings.AutoSaveOrDefault() && GameUI.Instance != null)
 		{
 			GameUI.Instance.ShowConfirm(
-				"Begin again? The memory you preserved will be let go.",
+				"Start a new game? It will replace the game in Slot 1, where the autosave goes.",
 				StartNewGame,
-				"Yes, let it go",
-				"Not yet");
+				"Yes, Start",
+				"Cancel");
 			return;
 		}
 
@@ -502,29 +520,35 @@ public partial class MainMenu : Control
 		Logger.Info("Starting new game; changing scene to: ", StartScenePath);
 		GameState.Instance?.NewGame();
 		AudioManager.Instance?.StopMusic(0.5f);
-		GetTree().ChangeSceneToFile(StartScenePath);
+		LeaveMenu();
 	}
 
+	/// <summary>Continue goes on with whichever game was saved last.</summary>
 	private void OnContinuePressed()
 	{
-		if (GameState.Instance == null || !GameState.Instance.PrepareContinue())
+		if (GameState.Instance?.PrepareContinue(SaveSlots.Latest) != true)
 		{
-			Logger.Warning("Continue requested but the save could not be loaded; starting new game.");
-			StartNewGame();
+			Logger.Warning("Continue requested but the save could not be loaded; showing the slots instead.");
+			GameUI.Instance?.OpenSlots(GameUI.SlotMode.Load);
 			return;
 		}
 
 		Logger.Info("Continuing preserved memory; changing scene to: ", StartScenePath);
 		AudioManager.Instance?.StopMusic(0.5f);
-		GetTree().ChangeSceneToFile(StartScenePath);
+		LeaveMenu();
 	}
+
+	/// <summary>Once the key or click that asked for it is done with: the menu
+	/// must not go while it is still being handled inside it.</summary>
+	private void LeaveMenu() =>
+		GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, StartScenePath);
 
 	private void OnQuitPressed()
 	{
 		if (GameUI.Instance != null)
 		{
 			GameUI.Instance.ShowConfirm(
-				"Are you sure you want to exit the game?",
+				"Are you sure you want to quit?",
 				QuitGame,
 				"Exit",
 				"Stay");
@@ -535,8 +559,8 @@ public partial class MainMenu : Control
 		// quit action safe if the menu is ever run on its own in-editor.
 		var confirmation = new ConfirmationDialog
 		{
-			Title = "Exit the game",
-			DialogText = "Are you sure you want to exit the game?",
+			Title = "Quit Game",
+			DialogText = "Are you sure you want to quit?",
 		};
 		confirmation.Confirmed += QuitGame;
 		AddChild(confirmation);

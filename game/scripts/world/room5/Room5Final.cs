@@ -50,7 +50,7 @@ public partial class Room5Final : MemoryRoomBase
     /// <summary>The room's colour with the power out: cold enough that
     /// even under the blackout overlay, this room reads as a place
     /// whose light has been taken, not a painting at dusk.</summary>
-    private static readonly Color BlackoutTint = new(0.4f, 0.47f, 0.62f);
+    private static readonly Color BlackoutTint = new(0.66f, 0.73f, 0.9f);
     private const string DrawerOpenedFlag = "room5_drawer_opened";
     private const string LampNoticeFlag = "story_monologue_room5_lamp_still";
     private const string LockpickScenePath = "res://scenes/world/lockpick_puzzle.tscn";
@@ -63,7 +63,6 @@ public partial class Room5Final : MemoryRoomBase
     private Texture2D _gardenTexture;
     private readonly Texture2D _wardrobeCoats = GD.Load<Texture2D>("res://assets/images/objects/maras_wardrobe_coats.png");
     private readonly Texture2D _unlitRoom = GD.Load<Texture2D>("res://assets/images/rooms/maras_bedroom_unlit.png");
-    private readonly Texture2D _ventClosed = GD.Load<Texture2D>("res://assets/images/objects/maras_vent_closed.png");
     private readonly Texture2D _ventOpen = GD.Load<Texture2D>("res://assets/images/objects/maras_vent_open.png");
     private Tween _wardrobeZoomTween;
     private Tween _wardrobeStepTween;
@@ -83,10 +82,10 @@ public partial class Room5Final : MemoryRoomBase
     /// ready to open. Nothing is recorded, nothing frays: it is not time.</summary>
     private static readonly string[] LampRefusalLines =
     [
-        "I reach for it — and stop, like my hand knows something. Not yet. Everything else in here is still sliding. It all has to be looked at first. That's… apparently the rule.",
-        "No. Not that one. Not while the rest of the room won't sit still. My hand just… won't.",
-        "It stays lit. Warm. Ordinary. And somehow out of reach until I've faced the rest of this room. Everything else first.",
-        "Not yet. I don't know why I know that. I just do. The sliding things first. All of them.",
+        "Not yet. I want to look at everything else first.",
+        "No, not the lamp. The rest of the room first.",
+        "The lamp is just on, like always. I'll look at the other things first.",
+        "Not yet. The other things first.",
     ];
 
     /// <summary>The individual face-down photographs painted on the floor
@@ -136,13 +135,18 @@ public partial class Room5Final : MemoryRoomBase
     /// garden and the cellar rather depend on.</summary>
     protected override bool HotspotSealedException(Hotspot hotspot) =>
         hotspot != null && (hotspot.Id == "Wardrobe" || hotspot.Id == "LowVent");
+    // Without a light she still knows where the dead lamp and the coats are,
+    // and both tell her what to do next. The vent needs the flashlight.
+    protected override bool FoundByTouch(Hotspot hotspot) =>
+        hotspot.Id is "Lamp" or "Wardrobe" && GameState.Instance?.HasFlag("item_flashlight") != true;
+
     protected override string BackgroundPath => "res://assets/images/rooms/maras_bedroom.png";
 
     protected override IEnumerable<Hotspot> BuildHotspots()
     {
         // Later entries win overlaps, so broad furniture comes before the
         // smaller objects sitting on or inside it.
-        yield return new Hotspot("RainWindow", "Rain Window",
+        yield return new Hotspot("RainWindow", "Rainy Window",
             new Rect2(44, 10, 250, 392), new Vector2(169, 198), Sfx.Examine, 1.2f);
         yield return new Hotspot("Bed", "Bed",
             new Rect2(52, 298, 458, 344), new Vector2(276, 478), Sfx.Examine, 0.72f);
@@ -153,7 +157,7 @@ public partial class Room5Final : MemoryRoomBase
         yield return new Hotspot("DeskDrawerFinal", "Desk Drawer",
             new Rect2(790, 389, 94, 40), new Vector2(837, 409),
             Sfx.DrawerOpen, 1f, PointerCursorPath, false);
-        yield return new Hotspot("RotaryPhone", "Rotary Phone",
+        yield return new Hotspot("RotaryPhone", "Telephone",
             new Rect2(813, 313, 84, 62), new Vector2(855, 344), Sfx.KeyType, 0.84f);
         yield return new Hotspot("Wardrobe", "Wardrobe",
             new Rect2(896, 74, 252, 472), new Vector2(1022, 310),
@@ -165,7 +169,7 @@ public partial class Room5Final : MemoryRoomBase
         // so the little grille wins their overlap; the painted wall
         // there gets a code-drawn vent in DrawRoom. Utility, not a
         // required examine.
-        yield return new Hotspot("LowVent", "Low Vent",
+        yield return new Hotspot("LowVent", "The Vent",
             VentRect, VentRect.GetCenter(), Sfx.Examine, 0.7f,
             PointerCursorPath, false);
         foreach (var photoRect in FloorPhotographRects)
@@ -178,7 +182,7 @@ public partial class Room5Final : MemoryRoomBase
     protected override void OnRoomReady()
     {
         bool anchored = GameState.Instance?.HasFlag(AnchoredFlag) ?? false;
-        _anchorLabel = CreateLabel(IsBlackoutOn() ? "the lamp, dark" : "the lamp stayed lit",
+        _anchorLabel = CreateLabel(IsBlackoutOn() ? "The Lamp Is Off" : "The Lamp Stayed On",
             new Vector2(450, 194), 18,
             new Color(1f, 0.9f, 0.62f, 0.9f), new Vector2(215, 34));
         _anchorLabel.Visible = anchored;
@@ -189,7 +193,7 @@ public partial class Room5Final : MemoryRoomBase
 
         // What waits inside the wardrobe once the letters are Mara's.
         _gardenTexture = GD.Load<Texture2D>("res://assets/images/rooms/garden.png");
-        _gardenLabel = CreateLabel("the garden, through the coats",
+        _gardenLabel = CreateLabel("The Garden, Through the Coats",
             new Vector2(640, 160), 18,
             new Color(1f, 0.9f, 0.62f, 0.92f), new Vector2(268, 34));
         _gardenLabel.Visible = (GameState.Instance?.IsShardRecovered(4) ?? false) && !IsBlackoutOn();
@@ -198,7 +202,7 @@ public partial class Room5Final : MemoryRoomBase
         if (gs == null || !gs.IsShardRecovered(4))
         {
             _ = PlayStoryLessonOnceAsync("story_lesson_room5_anchor_room",
-                "This is the room Mara lives in now, laid over the room she grew up in, until neither year can keep its furniture.");
+                "This is Mara's room. But it is two rooms at once: her room as a child, and her room now. Everything keeps moving between them.");
         }
 
         // The blackout can already be due the moment Mara walks back in
@@ -224,10 +228,10 @@ public partial class Room5Final : MemoryRoomBase
             return;
 
         await SayStoryLessonOnceAsync("story_monologue_room5_two_years",
-            "Before anything is held still, hear what this room has been saying in two voices. The girl who slept in this bed believed her big sister could do anything. The woman who cannot sleep in it has spent twelve years being sorry in her direction.",
-            "Mara left Eldfen at twenty-two and built a careful, quiet life she shows almost no one. But every night she comes back here to wait — the way Ida waited, in a garden, for someone who does not come. She has become the one on the swing. She only counts in years instead of minutes.");
+            "When she was little, Mara slept here, and her little sister thought she could do anything. Now she can't sleep at all.",
+            "Mara left Eldfen when she was twenty-two. She has a quiet life in the city. But every night she comes back here in her dreams, and she waits.");
         await SayStoryLessonOnceAsync("story_lesson_room5_all_faced",
-            "Now Mara has looked at every contradiction once. The room is still sliding — but she has heard all of it now.");
+            "You have seen everything in the room, and it is still moving. Something has to hold it still.");
     }
 
     protected override void OnHotspotClicked(Hotspot hotspot)
@@ -251,7 +255,7 @@ public partial class Room5Final : MemoryRoomBase
         // before everything else so no verb goes looking for light here.
         if (hotspot.Id == "Lamp" && IsBlackoutOn())
         {
-            _ = BlackoutLampAsync(hotspot);
+            _ = BlackoutLampAsync();
             return;
         }
 
@@ -260,7 +264,7 @@ public partial class Room5Final : MemoryRoomBase
         // if a way of remembering happens to be armed.
         if (hotspot.Id == "LowVent")
         {
-            _ = UseVentAsync(hotspot);
+            _ = UseVentAsync();
             return;
         }
 
@@ -275,7 +279,7 @@ public partial class Room5Final : MemoryRoomBase
 
         if (activeVerb != MemoryVerb.None)
         {
-            _ = WrongVerbAsync(activeVerb, hotspot);
+            _ = WrongVerbAsync(activeVerb);
             return;
         }
 
@@ -290,7 +294,7 @@ public partial class Room5Final : MemoryRoomBase
             // No light, no garden. The October behind the coats went out
             // with the rest of the house and will not be walked into blind.
             if (IsBlackoutOn())
-                _ = BlackoutWardrobeAsync(hotspot);
+                _ = BlackoutWardrobeAsync();
             else
                 _ = ExitToGardenAsync();
             return;
@@ -311,66 +315,66 @@ public partial class Room5Final : MemoryRoomBase
             case "RainWindow":
                 _ = ExamineShiftingAsync(hotspot, new[]
                 {
-                    "Rain on the glass. Past it — apartment windows. A city. There was never a city outside our house in Eldfen.",
-                    "I haven't opened my real curtains in months. That's why this wall gets the view wrong. The present keeps coming through the cracks.",
-                }, "The city's still there, even when I won't look at it.");
+                    "It's raining. And there's a city out there. There was never a city outside our house.",
+                    "That's the view from my apartment. I haven't opened my curtains in months.",
+                }, "The city is still there.");
                 break;
 
             case "Bed":
                 _ = ExamineShiftingAsync(hotspot, new[]
                 {
-                    "One side of the bed is slept in. The other's made up so neat it looks like evidence.",
-                    "A kid's bed, with a grown woman's not-sleeping in the sheets. Both of me have waited here for morning.",
-                }, "Nobody sleeps on the neat side. That's the point of it.");
+                    "Someone slept on one side of the bed. The other side is perfectly neat.",
+                    "It's my old bed, but the sheets are from my apartment.",
+                }, "Nobody sleeps on the neat side.");
                 break;
 
             case "Lamp":
                 _ = ExamineShiftingAsync(hotspot, new[]
                 {
-                    "It's warm. Not remember-it warm. Actually warm. It's been left on in every version of this room.",
-                    "Mum left a light on for whoever came home late. I still do.",
-                    "Wait. Everything else I've touched in here started sliding — one year, then the other. This hasn't. That lamp is the only thing in here that isn't weird. It doesn't slide. It doesn't change. It just… stays.",
-                }, "Steady light. Ordinary. The room can't make up its mind around it.");
+                    "The lamp is warm. It's really warm. Someone left it on.",
+                    "Mum always left a light on for whoever came home late. I still do that.",
+                    "Wait. Everything else I touched in here started to move. The lamp didn't. It's the only thing that stays the same.",
+                }, "The lamp is still on. It's the only thing in here that isn't moving.");
                 break;
 
             case "Desk":
                 _ = ExamineShiftingAsync(hotspot, new[]
                 {
-                    "Paper. Envelopes. A pen worn smooth. Every sheet starts in my best handwriting — and stops before it turns into a letter anyone could answer.",
-                    "\"I should have been there at four.\" The sentence is everywhere. Only its endings keep failing.",
-                }, "This desk has been starting the same apology for twelve years.");
+                    "Paper, envelopes, an old pen. I've started so many letters here.",
+                    "\"I should have been there at four.\" They all start like that. I never know what to write next.",
+                }, "I've been writing the same letter for twelve years.");
                 break;
 
             case "RotaryPhone":
                 _ = ExamineShiftingAsync(hotspot, new[]
                 {
-                    "It's not even plugged in. But the dial still knows one number best. The house. Where somebody should have called by four.",
-                    "No ringing. Just sitting there, patient. A thing made to carry voices from room to room.",
-                }, "The line is silent. It was silent then, too, until it wasn't.");
+                    "The phone isn't even plugged in. But I still know the number of our old house.",
+                    "Somebody should have called home by four. That somebody was me.",
+                }, "No sound.");
                 break;
 
             case "Wardrobe":
                 _ = ExamineShiftingAsync(hotspot, new[]
                 {
-                    "My coats. Dark, heavy, grown-up. And between them — a kid's yellow raincoat. Dry as paper. Still small enough to lift with one hand.",
-                    "I kept it where I'd only see it when I was looking for something else. Memory's good at setting traps like that.",
-                }, "The yellow coat isn't mine. That's exactly why it's here.");
+                    "My winter coats. And in the middle, a yellow raincoat. It's so small.",
+                    "I hid it in here, where I wouldn't see it every day.",
+                }, "The yellow coat isn't mine. It was Ida's.");
                 break;
 
             case "AlarmClock":
                 _ = ExamineShiftingAsync(hotspot, new[]
                 {
-                    "The clock stopped at four. Even its bell is turned down — like the hour might still scare somebody.",
-                    "Four isn't when she died. Four is when she stopped expecting me to be the one who came.",
-                }, "Four o'clock, kept under glass.");
+                    "The clock stopped at four. Someone turned the alarm off.",
+                    "At four o'clock she was still waiting for me. She still thought I would come.",
+                }, "Four o'clock.");
                 break;
 
             case "FloorPhotographs":
                 _ = ExamineShiftingAsync(hotspot, new[]
                 {
-                    "Photos, all face down. Pencil on the backs: kitchen, chairs, jars, hall, garden. Places. Not people.",
-                    "I can name every room I'm avoiding. Naming the person takes longer.",
-                }, "Face down is still a way of keeping them.");
+                    "Photos on the floor, all face down. There's something written on each one: kitchen, chairs, jars, hall, garden.",
+                    "Those are all the rooms I've been in tonight.",
+                }, "I don't want to turn them over.");
                 break;
         }
     }
@@ -389,13 +393,13 @@ public partial class Room5Final : MemoryRoomBase
             if (gs != null && gs.HasFlag(AnchoredFlag))
             {
                 MemoryVerbSystem.ConsumeActive(MemoryVerb.Anchor);
-                await Say("The lamp is already holding. Around it, the room has one year at a time.");
+                await Say("The lamp is holding the room still.");
                 return;
             }
 
             gs?.SetFlag(AnchoredFlag);
             MemoryVerbSystem.ConsumeActive(MemoryVerb.Anchor);
-            AudioManager.Play(Sfx.ClarifyReveal, -5f, 0.94f);
+            AudioManager.Play(Sfx.Reveal, -5f, 0.94f);
             Hotspots.SpawnRipple(lamp.Center, new Color(1f, 0.88f, 0.55f));
             SetBackgroundTint(new Color(0.9f, 0.94f, 1f));
             if (_anchorLabel != null)
@@ -406,27 +410,27 @@ public partial class Room5Final : MemoryRoomBase
             {
                 var lines = new List<string>
                 {
-                    "It's warm. Not remember-it warm. Actually warm. It's been left on in every version of this room.",
+                    "The lamp is warm. It's really warm. Someone left it on.",
                 };
                 // If she never examined it first, the noticing still happens
                 // — here, in the touching, the way the room insisted.
                 if (gs != null && !gs.HasFlag(LampNoticeFlag))
                 {
                     gs.SetFlag(LampNoticeFlag);
-                    lines.Add("Everything else I touched in here started sliding — one year, then the other. This never did. That lamp is the only thing in here that isn't weird. It just… stays.");
+                    lines.Add("Everything else in here moves. The lamp never does.");
                 }
-                lines.Add("You hold to that. A light for whoever comes home late. The wallpaper stops being two wallpapers. The bed chooses an age. The desk stays a desk.");
-                lines.Add("Anchor does not make the room true. It gives the truth one still place to stand.");
+                lines.Add("I hold on to the lamp. The light Mum left on for whoever came home late. The walls stop moving. The bed stops moving. It's just my room.");
+                lines.Add("It worked. One true thing, and everything else holds still around it.");
                 await SaySequence(lines.ToArray());
             }
             else
             {
                 await SaySequence(
-                    "You hold to the lamp — the one thing that means the same in both years.",
-                    "The room settles around its light. For the first time, the writing-desk drawer belongs entirely to the present tense.");
+                    "I hold on to the lamp. It's the one thing that never changed.",
+                    "The room is still. Now I can open the desk drawer.");
             }
 
-            await Say("While the room holds, it holds in the present tense. Through the rain window, the city has stopped pretending to be fields.");
+            await Say("Now that the room is still, I can see my real apartment through the window.");
         }
         finally
         {
@@ -445,14 +449,14 @@ public partial class Room5Final : MemoryRoomBase
             AudioManager.Play(Sfx.Denied, -8f, 0.88f);
             string line = hotspot.Id switch
             {
-                "RainWindow" => "The window will not stay. Eldfen fields and city lights keep trading places behind the rain.",
-                "Bed" => "The bed changes size and side and sleeper. Nothing that restless can hold the room.",
-                "Desk" or "DeskDrawerFinal" => "The desk flickers between homework and apology. Anchor needs the thing around which it can settle.",
-                "RotaryPhone" => "The phone belongs to a voice that may or may not have called. Its silence moves.",
-                "Wardrobe" => "The wardrobe is all thresholds and other people's sizes. It leads; it does not stay.",
-                "AlarmClock" => "The clock says four in one year and no hour anyone survived in the other. It cannot be trusted to hold.",
-                "FloorPhotographs" => "Face-down photographs change whenever Mara is ready to see a different one. They are the room sliding, not its still point.",
-                _ => "It will not stay.",
+                "RainWindow" => "Not the window. The view keeps changing.",
+                "Bed" => "Not the bed. It keeps changing size.",
+                "Desk" or "DeskDrawerFinal" => "Not the desk. It keeps changing.",
+                "RotaryPhone" => "Not the phone. It keeps moving.",
+                "Wardrobe" => "Not the wardrobe. It keeps changing.",
+                "AlarmClock" => "Not the clock. It keeps moving.",
+                "FloorPhotographs" => "Not the photographs. They keep changing.",
+                _ => "Not that. It keeps moving.",
             };
             await Say(line, 4f, 23);
         }
@@ -462,7 +466,7 @@ public partial class Room5Final : MemoryRoomBase
         }
     }
 
-    private async Task WrongVerbAsync(MemoryVerb verb, Hotspot hotspot)
+    private async Task WrongVerbAsync(MemoryVerb verb)
     {
         if (Busy)
             return;
@@ -472,10 +476,10 @@ public partial class Room5Final : MemoryRoomBase
             AudioManager.Play(Sfx.Denied, -9f, 0.95f);
             string line = verb switch
             {
-                MemoryVerb.Echo => "Echo finds rain, a clock, and an unfinished sentence all speaking at once. This room needs one thing held still first.",
-                MemoryVerb.Trace => "There is no path to trace while the furniture keeps changing years.",
-                MemoryVerb.Release => "There is nothing complete here to release. Only an apology still pretending it might be sent.",
-                _ => "That way of remembering does not settle this room.",
+                MemoryVerb.Echo => "Echo doesn't help here. I need something to hold the room still. Anchor (G).",
+                MemoryVerb.Trace => "Trace doesn't help here. I need something to hold the room still. Anchor (G).",
+                MemoryVerb.Release => "Release doesn't help here. I need something to hold the room still. Anchor (G).",
+                _ => "That doesn't help here. I need something to hold the room still. Anchor (G).",
             };
             await Say(line, 4f, 23);
         }
@@ -496,7 +500,7 @@ public partial class Room5Final : MemoryRoomBase
             if (gs != null && gs.IsShardRecovered(4))
             {
                 AudioManager.Play(Sfx.DrawerOpen, -7f);
-                await Say("The drawer is empty now except for dust and the pale rectangles where envelopes used to lie.");
+                await Say("The drawer is empty now.");
                 // Saves that took the letters before the picks existed can
                 // still find what lay underneath them.
                 await TakeLockpicksAsync(drawer, foundUnderLetters: false);
@@ -507,7 +511,7 @@ public partial class Room5Final : MemoryRoomBase
             if (!AllRequiredExamined())
             {
                 AudioManager.Play(Sfx.Denied, -7f);
-                await Say("The drawer sticks between one room and another.");
+                await Say("The drawer won't open. It keeps moving.");
                 return;
             }
 
@@ -515,8 +519,8 @@ public partial class Room5Final : MemoryRoomBase
             {
                 AudioManager.Play(Sfx.DrawerClose, -7f);
                 await SaySequence(
-                    "For a blink the drawer belongs to a child's desk: blunt pencils, a name tape, nothing addressed to anyone.",
-                    "Then it is the adult desk again, and shut. Nothing in this room will stay one year long enough to open.");
+                    "For a second it's my old school desk, with pencils and crayons inside.",
+                    "Then it's my desk from now, and it's shut. I have to make the room hold still first.");
                 return;
             }
 
@@ -535,18 +539,18 @@ public partial class Room5Final : MemoryRoomBase
                 var wardrobe = GetHotspot("Wardrobe");
                 if (wardrobe != null)
                     Hotspots.SpawnRipple(wardrobe.Center, new Color(1f, 0.88f, 0.55f));
-                AudioManager.Play(Sfx.DoorCreak, -13f, 0.7f);
+                AudioManager.Play(Sfx.DoorOpen, -13f, 0.7f);
                 QueueRedraw();
             }
 
             if (first)
             {
                 await SaySequence(
-                    "Inside are twelve envelopes, one for every October since Ida died. Each is sealed. None has an address.",
-                    "\"I should have been there at four. I remember thinking there would be time to finish what I was doing. I remember choosing it.\"",
-                    "The last letter is unfinished. Not because Mara forgave herself — because an unsent apology can still be answered by the house.",
-                    "An apology is not only the minute Mara missed. It is that minute and every minute changed by it. Holding one true thing still has taught her how the others join.",
-                    "That joining has a name now. Trace.");
+                    "Twelve envelopes. One for every October since Ida died. I never put an address on any of them.",
+                    "\"I should have been there at four. I was having a good time. I thought there was still time. I chose to stay.\"",
+                    "The last one isn't finished. I never knew how to end it.",
+                    "It wasn't just one minute. I stayed, so she waited. She waited, so she got tired. She got tired, so she walked. One thing led to the next.",
+                    "If I follow those steps, I can see what really happened. Trace. That's what I'll call it.");
                 await TakeLockpicksAsync(drawer, foundUnderLetters: true);
                 // Letters in one hand, her father's tools in the other.
                 // The house chooses this exact moment to lose its light.
@@ -554,7 +558,7 @@ public partial class Room5Final : MemoryRoomBase
             }
             else
             {
-                await Say("The envelopes are gone into memory now. The drawer can simply be a drawer.");
+                await Say("The letters are in my bag now. It's just an empty drawer.");
             }
         }
         finally
@@ -588,14 +592,14 @@ public partial class Room5Final : MemoryRoomBase
             if (foundUnderLetters)
             {
                 await SaySequence(
-                    "Under the last envelope is an oilcloth roll, tied twice. My father's handwriting on the cloth: MARA DO NOT — and then, in smaller letters, — lose these.",
-                    "Lockpicks. A whole roll of them, oiled and clean. I watched him open our neighbours' doors with these when they locked themselves out, one knee on the step, telling me to listen for the little sounds.");
+                    "Under the last envelope there's something rolled up in cloth. Dad wrote on it: \"Mara, do not lose these.\"",
+                    "His lockpicks! I used to hold the lamp while he opened doors for our neighbours.");
             }
             else
             {
                 await SaySequence(
-                    "One pale rectangle is longer than an envelope. At the back of the drawer, an oilcloth roll is wedged where the letters used to hide it.",
-                    "My father's lockpicks. Tied twice, the way he tied everything. I held the lamp for him often enough to know what each one is for.");
+                    "There's something else at the back of the drawer, rolled up in cloth.",
+                    "Dad's lockpicks! I used to hold the lamp for him. I remember what every one of them does.");
             }
             if (!GodotObject.IsInstanceValid(this))
                 return;
@@ -603,21 +607,21 @@ public partial class Room5Final : MemoryRoomBase
             gs.SetFlag("item_lockpick_set", save: false);
             gs.UnlockClue("father_lockpicks");
             Hotspots.SpawnRipple(drawer.Center, new Color(1f, 0.85f, 0.5f));
-            gs.Toast("Father's lockpick set — kept in Mara's bag (B). The Journal (J) remembers how he taught her to listen.");
+            gs.Toast("You got Dad's Lockpicks. They are in your bag (B). Your Journal (J) tells you how to use them.");
             return;
         }
 
         if (foundUnderLetters)
         {
             await SaySequence(
-                "Under the last envelope, wrapped in tissue gone soft as cloth, is one flat strip of spring steel — thinner than anything in Dad's roll. His pencil on the tissue: FOR MARA HANDS.",
-                "A fine tension wrench. He must have filed it down the summer he started letting me hold more than the lamp. The picks will tell the truth a little sooner with this under them — and forgive a little more when my wrist gets eager.");
+                "There's something under the last envelope, wrapped in tissue. A thin piece of steel. Dad wrote on it: \"For Mara's hands.\"",
+                "It's a little wrench for picking locks. He made it just for me. It should make the locks easier.");
         }
         else
         {
             await SaySequence(
-                "One pale rectangle is longer than an envelope. At the back of the drawer, tissue gone soft as cloth wraps a single flat strip of spring steel.",
-                "FOR MARA HANDS, in Dad's pencil. A fine tension wrench, filed down for mine. It belongs in the roll with the rest of his patience.");
+                "There's something else at the back of the drawer, wrapped in tissue. A thin piece of steel.",
+                "\"For Mara's hands.\" It's a little wrench for picking locks. Dad made it for me.");
         }
         if (!GodotObject.IsInstanceValid(this))
             return;
@@ -625,13 +629,13 @@ public partial class Room5Final : MemoryRoomBase
         gs.SetFlag("item_fine_tension_wrench", save: false);
         gs.UnlockClue("fine_tension_wrench");
         Hotspots.SpawnRipple(drawer.Center, new Color(1f, 0.85f, 0.5f));
-        gs.Toast("Fine tension wrench — added to Father's lockpick set in Mara's bag (B). Deep pins will read a touch clearer, and binds will bite a touch less.");
+        gs.Toast("You got the Fine Wrench. It is with Dad's lockpicks. Every lock is a little easier now.");
     }
 
     /// <summary>The low vent: a latched grille, a proper tool earned in
     /// another room, and a dark that also wants the apartment's
     /// flashlight.</summary>
-    private async Task UseVentAsync(Hotspot vent)
+    private async Task UseVentAsync()
     {
         if (Busy)
             return;
@@ -650,8 +654,8 @@ public partial class Room5Final : MemoryRoomBase
             {
                 AudioManager.Play(Sfx.Denied, -10f, 0.72f);
                 await Say(firstFound
-                    ? "Low in the wall — a vent grille. Only, half the time the wall there is my childhood one and the grille is somewhere else entirely. Cold air, though. Stone-cold. That part doesn't slide."
-                    : "The grille won't stay on one wall long enough to work at. Not while the room is still two rooms.", 4.5f, 24);
+                    ? "There's a vent in the wall, under the desk. Cold air is coming out of it."
+                    : "I can't do anything with it while the room keeps moving.", 4.5f, 24);
                 return;
             }
 
@@ -663,7 +667,7 @@ public partial class Room5Final : MemoryRoomBase
                 if (!gs.HasFlag("item_flashlight"))
                 {
                     AudioManager.Play(Sfx.Denied, -10f, 0.7f);
-                    await Say("Low in the dark my hand finds cold slats — and stops. I can't work a latch I cannot see. Light first: the kitchen, the cabinet under the counter. The kitchen provides.", 4.5f, 24);
+                    await Say("I can feel the vent, but I can't see the lock. I need a light first. Dad's flashlight is in the kitchen cabinet.", 4.5f, 24);
                 }
                 else
                 {
@@ -677,7 +681,7 @@ public partial class Room5Final : MemoryRoomBase
                 if (!gs.HasFlag("item_flashlight"))
                 {
                     AudioManager.Play(Sfx.Denied, -9f, 0.8f);
-                    await Say("The duct beyond the grille is dark all the way down. I am not crawling into the walls of this house blind. Dad kept a flashlight in the kitchen — the cabinet under the counter. That's the light this dark wants.", 5f, 24);
+                    await Say("It's too dark in there. I need Dad's flashlight from the kitchen cabinet first.", 5f, 24);
                     return;
                 }
 
@@ -687,12 +691,12 @@ public partial class Room5Final : MemoryRoomBase
                 // cellar receives her without the whole journey.
                 if (gs.HasFlag("basement_entered"))
                 {
-                    await Say("The duct again. My knees know every seam of it by now. Down we go.", 4f, 24);
+                    await Say("The vent again. Down I go.", 4f, 24);
                     if (GodotObject.IsInstanceValid(this))
                         SceneManager.ChangeScene(BasementScenePath);
                     return;
                 }
-                await Say("Flashlight on. Knees, elbows, and a duct built by somebody who had never met a grown woman. Deep breath.", 4.5f, 24);
+                await Say("Flashlight on. Here we go. It's going to be tight.", 4.5f, 24);
                 if (GodotObject.IsInstanceValid(this))
                     SceneManager.ChangeScene(VentCrawlScenePath);
                 return;
@@ -702,12 +706,12 @@ public partial class Room5Final : MemoryRoomBase
             {
                 AudioManager.Play(Sfx.DrawerClose, -7f, 0.65f);
                 await SaySequence(
-                    "A vent grille, low in the baseboard. No screws — a little latch, the cheap kind, meant to be worked from inside by someone who knew locks.",
-                    "My father fitted latches like this. Two slender tools and patience would do it. Fingernails won't.");
+                    "A vent, low in the wall. It has a small lock on it.",
+                    "Dad put these in. I need his lockpicks to open it.");
                 return;
             }
 
-            await Say("The latch is my father's work. His tools are in my bag. All right, Dad. Let's see if I was listening.", 4.5f, 24);
+            await Say("Dad put this lock in, and I have his lockpicks. Let's see if I remember how.", 4.5f, 24);
             if (!GodotObject.IsInstanceValid(this))
                 return;
             gs.SetFlag("lockpick_target_vent", save: false);
@@ -810,7 +814,7 @@ public partial class Room5Final : MemoryRoomBase
             if (_gardenLabel != null)
                 _gardenLabel.Visible = false;
             if (_anchorLabel != null)
-                _anchorLabel.Text = "the lamp, dark";
+                _anchorLabel.Text = "The Lamp Is Off";
             QueueRedraw();
 
             await WaitSeconds(0.5f);
@@ -818,18 +822,18 @@ public partial class Room5Final : MemoryRoomBase
                 return;
 
             await SaySequence(
-                "WAH—! What— what happened?! The light— the lamp just—",
-                "A—a blackout. The whole house. The hall, the stairs, every little sound a house makes thinking nobody's listening. All switched off together.",
-                "Okay. Okay. Breathe, Mara. Hands where I can— desk. There's the desk. It's just the dark. I have been in this house in the dark a hundred times.",
-                "The wardrobe's stopped being a garden, too. Coats again. Just coats, hanging in the black. Whatever was waiting past them can wait in the dark like everything else.",
-                "And the strange part is I'm already calming down. We LOVED a blackout, Ida and me. Sneaking room to room in the pitch dark, scaring each other half to death, shrieking fit to get told off in two postcodes. The dark was a game with strict rules. Rule one: the shrieker loses.",
-                "Then Dad would come through with the big torch from the kitchen — the cabinet under the counter, where the spare candles lived and the batteries were never, ever dead. \"Right, you two. Ghosts to bed. The kitchen provides.\"",
-                "Fine. The kitchen provides. Even now. Even here.");
+                "Ah! What happened? The lamp went out!",
+                "It's a blackout. The whole house is dark.",
+                "Okay. Breathe, Mara. It's just the dark. I've been in this house in the dark a hundred times.",
+                "The garden is gone from the wardrobe too. It's just coats again.",
+                "Ida and I loved blackouts. We used to sneak around and scare each other. The first one to scream lost.",
+                "Then Dad would come with the big flashlight from the kitchen cabinet. \"All right, you two. Ghosts go to bed.\"",
+                "The kitchen cabinet. That's where the flashlight is.");
             if (!GodotObject.IsInstanceValid(this))
                 return;
 
             gs.UnlockClue("blackout_games");
-            gs.Toast("The house has lost power. The kitchen provides: a flashlight, from a cabinet Mara hasn't remembered in years (J). Mind the dark — and the way back is the bottom left of the screen (Q).");
+            gs.Toast("The lights are out! Get Dad's flashlight from the kitchen cabinet. Press Q (bottom left) to go back through the rooms.");
             gs.SaveGame("blackout began");
         }
         finally
@@ -842,7 +846,7 @@ public partial class Room5Final : MemoryRoomBase
         }
     }
 
-    private async Task BlackoutLampAsync(Hotspot lamp)
+    private async Task BlackoutLampAsync()
     {
         if (Busy)
             return;
@@ -851,9 +855,9 @@ public partial class Room5Final : MemoryRoomBase
         {
             AudioManager.Play(Sfx.Denied, -11f, 0.7f);
             await SaySequence(
-                "Dead. Still warm at the neck, but dead. The one thing that never changed in this room — and the dark just changed it like it was nothing.",
-                "It's not the bulb. It's everything. The whole house, holding its breath. Light has to be fetched the old way now.");
-            GameState.Instance?.Toast("The kitchen cabinet. Flashlight. Batteries that were never dead.");
+                "The lamp is off. It's still warm.",
+                "It's not the bulb. The whole house has no power. I need a flashlight.");
+            GameState.Instance?.Toast("Dad's flashlight. It's in the kitchen cabinet.");
         }
         finally
         {
@@ -865,7 +869,7 @@ public partial class Room5Final : MemoryRoomBase
         }
     }
 
-    private async Task BlackoutWardrobeAsync(Hotspot wardrobe)
+    private async Task BlackoutWardrobeAsync()
     {
         if (Busy)
             return;
@@ -874,9 +878,9 @@ public partial class Room5Final : MemoryRoomBase
         {
             AudioManager.Play(Sfx.Examine, -9f, 0.75f);
             await SaySequence(
-                "Coats. Just coats, in the black. My hand finds the back panel where October was.",
-                "The garden isn't gone. It's dark. There's a difference, and the difference is power. Dad always brought the light back from underneath the house — every blackout we ever had ended with a switch thrown below.");
-            GameState.Instance?.Toast("The garden waits for the light. Backup power sleeps under the house.");
+                "Just coats. The garden was right behind them.",
+                "I think the garden is still there. It just needs the light. When the power went out, Dad always turned it back on in the basement.");
+            GameState.Instance?.Toast("I have to turn the power back on. The breaker box is in the basement.");
         }
         finally
         {
@@ -925,22 +929,22 @@ public partial class Room5Final : MemoryRoomBase
 
         AudioManager.Play(Sfx.FlashlightClick, -7f);
         await SaySequence(
-            "Light. Look at that. The whole room back, in one small honest circle. Dad's torch, and the batteries are fine. Of course they are. In this house they were never, ever dead.",
-            "Now. The basement. When the power went, Dad went down and threw the emergency switch — backup power, for exactly this. So: basement door. Basement door, Mara. It's... it's...");
+            "I can see! Dad's flashlight still works. Of course it does.",
+            "Now the basement. Dad always went down there to turn the power back on. The basement door is... it's...");
         if (!GodotObject.IsInstanceValid(this))
             return;
 
         AudioManager.Play(Sfx.ScreenCrack2, -11f, 0.8f);
         await SaySequence(
-            "—ow. There it is. Right behind the eye. The door won't come. I know this house has a basement the way I know my own name, and I cannot picture its door. Whatever I buried down the years, I buried the way down with it.",
-            "Slow down, then. Breathe. Light low, the way he carried it looking for the draught... wait. There. Low in the wall, under the desk. A vent — and cold coming off it in a thin, steady tongue.",
-            "The vents. The whole house breathes through them, and every duct runs down to one cold heart. The basement doesn't need its door remembered. It has other mouths. And one of them has a latch my father fitted.");
+            "Ow! My head. I know we have a basement, but I can't remember where the door is. Why can't I remember?",
+            "Okay. Slow down. Look around. Wait, there's cold air coming from somewhere. There, under the desk. A vent.",
+            "All the vents in this house go down to the basement. I don't need the door. I can crawl.");
         if (!GodotObject.IsInstanceValid(this))
             return;
 
         gs.SetFlag("blackout_vent_noticed", save: false);
         gs.UnlockClue("vent_route");
-        gs.Toast("The low vent. Her father's latch, her father's tools (J).");
+        gs.Toast("Click the vent under the desk to pick its lock.");
         gs.SaveGame("vent noticed in blackout");
         Hotspots.SpawnRipple(VentRect.GetCenter(), new Color(1f, 0.85f, 0.5f));
     }
@@ -963,10 +967,10 @@ public partial class Room5Final : MemoryRoomBase
             AudioManager.Play(Sfx.WordChime, -11f, 0.95f);
             SetBackgroundTint(gs.HasFlag(AnchoredFlag) ? new Color(0.9f, 0.94f, 1f) : Colors.White);
             if (_anchorLabel != null)
-                _anchorLabel.Text = "the lamp stayed lit";
+                _anchorLabel.Text = "The Lamp Stayed On";
             await SaySequence(
-                "The lamp comes back the way it left — without being asked. Warm. Lit. The one true thing, true again. Somewhere underneath me, a switch I threw is holding.",
-                "And past the coats — light that isn't electric. October. The garden kept its side of the bargain. It only ever needed the house lit to be findable.");
+                "The lamp is back on! It worked.",
+                "And there's light behind the coats again. The garden is back.");
             gs.SaveGame("room5 power restored greeted");
         }
         finally
@@ -986,10 +990,10 @@ public partial class Room5Final : MemoryRoomBase
         Busy = true;
         try
         {
-            AudioManager.Play(Sfx.ClarifyReveal, -9f, 0.85f);
+            AudioManager.Play(Sfx.Reveal, -9f, 0.85f);
             await SaySequence(
-                "Through the rain, the city resolves — her building, her window, the present tense, kept at arm's length for months.",
-                "Mara steps closer to her own life than the house usually allows.");
+                "I can see it through the rain. My building. My window. That's where I really live.",
+                "I step closer. For a moment, I'm not in the house at all.");
             SceneManager.ChangeScene("res://scenes/world/apartment_now.tscn");
         }
         finally
@@ -1012,10 +1016,10 @@ public partial class Room5Final : MemoryRoomBase
         Busy = true;
         try
         {
-            AudioManager.Play(Sfx.DoorCreak, -6f);
+            AudioManager.Play(Sfx.DoorOpen, -6f);
             await SaySequence(
-                "Behind the adult coats there is no back panel. Only October light, smelling of apples and wet leaves.",
-                "The yellow raincoat moves once in a wind from a garden Mara has spent twelve years not entering.");
+                "There's no back in this wardrobe. There's only sunlight, and it smells like apples and wet leaves.",
+                "Ida's yellow raincoat moves a little in the wind. That's the garden. I haven't been there in twelve years.");
             if (!GodotObject.IsInstanceValid(this))
                 return;
             await ZoomIntoWardrobeAsync();
@@ -1046,7 +1050,7 @@ public partial class Room5Final : MemoryRoomBase
         {
             var wardrobe = GetHotspot("Wardrobe");
             if (wardrobe != null)
-                _ = BlackoutWardrobeAsync(wardrobe);
+                _ = BlackoutWardrobeAsync();
             return;
         }
         _ = ExitToGardenAsync();
@@ -1260,13 +1264,7 @@ public partial class Room5Final : MemoryRoomBase
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
 
-        // Both silhouettes at once: the shape of the thing in two places,
-        // warm where it was, cold where it is, never agreeing.
-        DrawRect(new Rect2(rect.Position + new Vector2(-slide, -drop), rect.Size),
-            new Color(1f, 0.78f, 0.46f, 0.2f + 0.18f * t), false, 1.5f);
-        DrawRect(new Rect2(rect.Position + new Vector2(slide, drop), rect.Size),
-            new Color(0.6f, 0.8f, 1f, 0.38f - 0.18f * t), false, 1.5f);
-        DrawRect(rect, new Color(0.75f, 0.85f, 1f, 0.28f + 0.22f * t), false, 2f);
+        // No outline: boxes in this game mean "the mouse is on this".
     }
 
     /// <summary>After the letters: the wardrobe's inside is October. The
@@ -1296,15 +1294,16 @@ public partial class Room5Final : MemoryRoomBase
         DrawRect(WardrobePortalRect.Grow(-6f), new Color(0.72f, 0.67f, 0.55f, 0.1f), false, 1f);
     }
 
-    /// <summary>The vent was not in the Room 5 painting, so its sprite sits
-    /// on the wall under the desk. Once picked, the duct mouth is dark and
+    /// <summary>The vent on the wall under the desk. Once picked, the duct mouth is dark and
     /// the grille leans against the wall beside it.</summary>
     private void DrawVent()
     {
-        bool open = GameState.Instance?.HasFlag("room5_vent_open") ?? false;
+        // Closed, it is part of the painting itself, so it slides and tears
+        // with the desk it sits under like everything else in the room.
+        if (GameState.Instance?.HasFlag("room5_vent_open") != true)
+            return;
         // The open sprite is wider: the grille stands to the left of the duct.
-        DrawTexture(open ? _ventOpen : _ventClosed,
-            VentRect.Position - (open ? new Vector2(39, 0) : Vector2.Zero), BackgroundTint);
+        DrawTexture(_ventOpen, VentRect.Position - new Vector2(39, 0), BackgroundTint);
     }
 
     protected override void DrawRoom()

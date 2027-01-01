@@ -26,10 +26,9 @@ using Godot;
 /// </summary>
 public partial class DifferenceInvestigation : Node2D
 {
-    private const string BackgroundPath = "res://assets/images/rooms/sitting_room_remembered.png";
+    private const string BackgroundPath = SittingRoomDetails.CrumblingPath;
     private const string FontPath = "res://assets/fonts/CormorantGaramond-VariableFont_wght.ttf";
     private const string SearchCursorPath = "res://assets/images/ui/cursor_magnifier.png";
-    private const string Room2PuzzleScenePath = "res://scenes/world/room_2_puzzle.tscn";
     private const string Room2ScenePath = "res://scenes/world/room_2.tscn";
 
     private const string SolvedFlag = "difference_room2_solved";
@@ -78,20 +77,20 @@ public partial class DifferenceInvestigation : Node2D
     private static readonly Difference[] Differences =
     [
         new("ChangedClock", new Rect2(169, 108, 82, 82), Sfx.ClockTick, 0.82f,
-            "Four o'clock became 4:47 while the room was only pretending to wait with her. Of course it did."),
-        new("MovedBook", new Rect2(748, 440, 78, 32), Sfx.PageTurn, 0.92f,
-            "The red book changed chairs. Somebody sat where nobody is sitting now — or memory moved the reader and hoped I wouldn't ask where she went."),
-        new("VanishedLetter", new Rect2(570, 432, 72, 40), Sfx.PageTurn, 1.12f,
-            "The letter was on the table. Now even its rectangle of cleaner wood is trying to look innocent."),
-        new("TippedCup", new Rect2(640, 425, 62, 48), Sfx.Examine, 0.78f,
-            "The cup stood upright. Now the tea is out across the table, still warm enough in memory to smell faintly sweet."),
+            "The clock! It was four o'clock in the photo. Now it says 4:47."),
+        new("MovedBook", new Rect2(750, 562, 98, 44), Sfx.PageTurn, 0.92f,
+            "The red book! It was on the left side of the rug. Now it's on the right."),
+        new("VanishedLetter", new Rect2(578, 428, 66, 40), Sfx.PageTurn, 1.12f,
+            "The letter! It was on the table. Now it's gone."),
+        new("TippedCup", new Rect2(646, 426, 80, 48), Sfx.Examine, 0.78f,
+            "The cup! It was standing up. Now it's tipped over, and the tea is everywhere."),
     ];
 
     private static readonly string[] WrongLines =
     [
-        "No. That part is as it was.",
-        "Still the same. Don't let the house make everything suspicious.",
-        "No — that much stayed innocent.",
+        "No, that was the same in the photo.",
+        "No, that hasn't changed.",
+        "No, that's how it always was.",
     ];
 
     // Cracks that walk the glass itself as the shaking worsens —
@@ -133,8 +132,6 @@ public partial class DifferenceInvestigation : Node2D
     private bool _warned15;
     private float _rumbleTimer;
     private bool _broken;
-    private bool _sawShatter;
-    private bool _left;
     private float _glitchTimer = 3f;
     private float _glitchLeft;
     // While she breathes a migraine down, the room breathes with her.
@@ -165,7 +162,6 @@ public partial class DifferenceInvestigation : Node2D
         }
 
         MemoryVerbSystem.Cancel(silent: true);
-        ClaritySystem.Disarm(silent: true);
 
         BuildLabels();
         UpdatePhaseLabel();
@@ -175,7 +171,7 @@ public partial class DifferenceInvestigation : Node2D
 
     private void BuildLabels()
     {
-        _titleLabel = MakeLabel("The sitting room, remembered",
+        _titleLabel = MakeLabel("The Sitting Room, From the Photo",
             new Vector2(492, 12), new Vector2(426, 34), 27,
             new Color(0.97f, 0.91f, 0.78f, 0.98f));
         _phaseLabel = MakeLabel(string.Empty,
@@ -252,10 +248,10 @@ public partial class DifferenceInvestigation : Node2D
             bool firstArrival = gs != null && !gs.HasFlag(ArrivalHeardFlag);
             if (firstArrival)
             {
-                await Say("The fire catches. And— oh. Oh, I know this room. This is the room in the photograph. The mantel. The two chairs. The little table between them.");
+                await Say("The fire is back. And... wait. I know this room. This is the room in the photo.");
                 if (!StillHere())
                     return;
-                await Say("…Only something's off. I can feel it before I can see it, like a word said in the wrong order. Something here is not the way the photograph kept it.");
+                await Say("But something is wrong. Some things are not where they were in the photo.");
                 if (!StillHere())
                     return;
 
@@ -267,7 +263,7 @@ public partial class DifferenceInvestigation : Node2D
                 _lightTarget = 0.12f;
                 _glitchLeft = 0.6f;
                 _migraineRedLeft = 2.6f;
-                await Say("Ah—! Ah. There. THERE it is—");
+                await Say("Ah! My head...");
                 if (!StillHere())
                     return;
                 for (int i = 0; i < 5; i++)
@@ -282,14 +278,14 @@ public partial class DifferenceInvestigation : Node2D
                 _lightTarget = 1f;
                 _breathLeft = 9f;
                 AudioManager.Play(Sfx.BreathSlow, -12f, 0.9f);
-                await Say("—right behind the eye. The migraine that lives in this house with me. …Breathe. Just breathe, Mara. It passes. It has manners like that. The room, on the other hand—");
+                await Say("It hurts. It always hurts when I try to remember. Breathe, Mara. It will pass.");
                 if (!StillHere())
                     return;
                 gs?.SetFlag(ArrivalHeardFlag, save: false);
             }
             else
             {
-                await Say("The room again. Wrong again. Hold together — both of us.");
+                await Say("This room again. Something is wrong with it. Stay calm.");
                 if (!StillHere())
                     return;
             }
@@ -313,7 +309,7 @@ public partial class DifferenceInvestigation : Node2D
         AudioManager.Play(Sfx.CrumbleRumble, -12f, 0.95f);
         UpdatePhaseLabel();
         QueueRedraw();
-        GameState.Instance?.Toast("The memory is breaking. Click everything that's wrong — the photograph is in the bag (B), under Look closer.");
+        GameState.Instance?.Toast("Click the four things that are wrong! You can check the photograph in your bag (B).");
         _ = CrumbleOpeningLineAsync();
     }
 
@@ -322,7 +318,7 @@ public partial class DifferenceInvestigation : Node2D
         Dialogue.BeginInputBlock(this);
         try
         {
-            await Say("The ceiling just— dust. It's coming apart. A memory held wrong won't hold at all. Find what's wrong. Find it the way the photograph kept it. Quickly—!");
+            await Say("The ceiling is breaking! I have to remember this room the right way. What changed? Quick!");
         }
         finally
         {
@@ -364,12 +360,12 @@ public partial class DifferenceInvestigation : Node2D
                 if (!_warned30 && _crumbleRemaining <= 20f)
                 {
                     _warned30 = true;
-                    GameState.Instance?.Toast("\"It's going— the walls— think, Mara. The photograph. The photograph knows.\"");
+                    GameState.Instance?.Toast("\"It's falling apart! Think, Mara. What did the photo look like?\"");
                 }
                 if (!_warned15 && _crumbleRemaining <= 10f)
                 {
                     _warned15 = true;
-                    GameState.Instance?.Toast("\"Hold on. HOLD ON—\"");
+                    GameState.Instance?.Toast("\"Hold on! Just hold on!\"");
                     AudioManager.Play(Sfx.ScreenCrack2, -9f, 0.9f);
                 }
 
@@ -411,22 +407,6 @@ public partial class DifferenceInvestigation : Node2D
         }
         _glitchLeft = Mathf.Max(0f, _glitchLeft - dt);
         _migraineRedLeft = Mathf.Max(0f, _migraineRedLeft - dt);
-
-        if (_broken && !_left)
-        {
-            bool shattering = GameUI.Instance?.IsShatterPlaying ?? false;
-            if (shattering)
-                _sawShatter = true;
-            else if (_sawShatter)
-            {
-                // Gathered back together, she wakes in the sitting
-                // room itself — the photograph is in her bag, and
-                // the retry starts from there now, never the drawer.
-                _left = true;
-                _phase = Phase.Leaving;
-                SceneManager.ChangeScene(Room2ScenePath);
-            }
-        }
 
         QueueRedraw();
     }
@@ -472,7 +452,7 @@ public partial class DifferenceInvestigation : Node2D
 
         if (wantCursor && !_cursorOwned)
         {
-            CursorHelper.BeginHover(this, SearchCursorPath, 32, 32);
+            CursorHelper.BeginHover(this, SearchCursorPath);
             _cursorOwned = true;
         }
         else if (!wantCursor && _cursorOwned)
@@ -525,7 +505,7 @@ public partial class DifferenceInvestigation : Node2D
         if (_found.Contains(difference.Id))
         {
             AudioManager.Play(Sfx.UiClick, -13f, 0.95f);
-            GameState.Instance?.Toast("Already noticed. Memory is allowed to keep that one.");
+            GameState.Instance?.Toast("You already found that one.");
             return;
         }
 
@@ -565,9 +545,9 @@ public partial class DifferenceInvestigation : Node2D
         }
 
         string toast = _wrongClicks == 1
-            ? $"{WrongLines[0]} And the ceiling gives a little more — wrong guesses make the breaking run faster."
+            ? $"{WrongLines[0]} Careful: every wrong click makes the room break faster."
             : _wrongClicks >= 4
-                ? "Still the same. The photograph, Mara. Bag (B) — look at it properly before the room goes."
+                ? "That didn't change. Look at the photograph in your bag (B) before you guess."
                 : WrongLines[_wrongClicks % WrongLines.Length];
         gs?.Toast(toast);
         UpdatePhaseLabel();
@@ -620,7 +600,7 @@ public partial class DifferenceInvestigation : Node2D
         Dialogue.BeginInputBlock(this);
         try
         {
-            await Say("That's the evening. Not polished. Not merciful. Just accurately untidy — and the room… stops. Listen. It stopped coming down.");
+            await Say("That's it. That's how the room really was. And... it stopped. The ceiling stopped falling.");
             if (!StillHere())
                 return;
 
@@ -642,7 +622,7 @@ public partial class DifferenceInvestigation : Node2D
             if (!StillHere())
                 return;
 
-            await Say("And on the desk, beside the globe, right on top of the letter, where no key was a minute ago: a key. The room set it down like a held breath let out. He was right to trust the condition. Annoyingly, lovingly right.");
+            await Say("There's something on the desk now, next to the globe. A little key. That's what Dad taped behind the photo.");
             if (!StillHere())
                 return;
         }
@@ -654,10 +634,9 @@ public partial class DifferenceInvestigation : Node2D
         var gs = GameState.Instance;
         if (gs != null)
         {
-            gs.NotifyPuzzleSolved();
             gs.SetFlag(SolvedFlag, save: false);
             gs.UnlockClue("difference_room");
-            gs.Toast("The memory held. A little door key is waiting on the desk in the sitting room, beside the globe. Click it to pick it up.");
+            gs.Toast("You did it! A little key is waiting on the desk in the sitting room, next to the globe. Click it.");
             gs.SaveGame("difference investigation solved");
         }
 
@@ -680,7 +659,7 @@ public partial class DifferenceInvestigation : Node2D
         Dialogue.BeginInputBlock(this);
         try
         {
-            await Say("No— no no, stay— the ceiling— I can't hold it if I can't—");
+            await Say("No, no, please stay. I can't hold it together...");
         }
         finally
         {
@@ -703,9 +682,9 @@ public partial class DifferenceInvestigation : Node2D
         _phaseLabel.Text = _phase switch
         {
             Phase.Arrival => "…",
-            Phase.Search => $"What's wrong here?  ·  {_found.Count} of {Differences.Length} named",
-            Phase.Resolve => $"What's wrong here?  ·  {_found.Count} of {Differences.Length} named",
-            Phase.SolveBeat => "Four changes, remembered in Mara's own hand.",
+            Phase.Search => $"What Is Wrong Here?  ·  {_found.Count} of {Differences.Length} Found",
+            Phase.Resolve => $"What Is Wrong Here?  ·  {_found.Count} of {Differences.Length} Found",
+            Phase.SolveBeat => "You found all four.",
             Phase.Breaking => "—",
             _ => string.Empty,
         };
@@ -713,7 +692,7 @@ public partial class DifferenceInvestigation : Node2D
 
     private async Task Say(string line)
     {
-        await Dialogue.ShowText(this, line, 5.5f, 576f, 324f, fontSize: 24);
+        await Dialogue.ShowText(this, line, 5.5f, fontSize: 24);
     }
 
     private async Task WaitSeconds(float seconds)
@@ -753,15 +732,8 @@ public partial class DifferenceInvestigation : Node2D
         else
             DrawRect(screen, new Color(0.08f, 0.066f, 0.05f), true);
 
-        if (_phase == Phase.Arrival)
-        {
-            SittingRoomDetails.DrawClockFace(this, blank: true);
-        }
-        else
-        {
-            SittingRoomDetails.DrawChangedSet(this);
+        if (_phase != Phase.Arrival)
             DrawFoundRings();
-        }
 
         DrawFireState();
         DrawDarkness();
@@ -824,10 +796,14 @@ public partial class DifferenceInvestigation : Node2D
         if (washAlpha > 0.005f)
             DrawRect(screen, new Color(0.62f, 0.03f, 0.02f, washAlpha), true);
         var edge = new Color(0.62f, 0.03f, 0.02f, edgeAlpha);
-        DrawRect(new Rect2(0, 0, 1152, 56), edge, true);
-        DrawRect(new Rect2(0, 592, 1152, 56), edge, true);
-        DrawRect(new Rect2(0, 0, 56, 648), edge, true);
-        DrawRect(new Rect2(1096, 0, 56, 648), edge, true);
+        // Fades to nothing toward the middle: no line where the red stops.
+        var none = new Color(edge, 0f);
+        const float d = 110f;
+        Color[] shade = [edge, edge, none, none];
+        DrawPolygon([new(0, 0), new(1152, 0), new(1152 - d, d), new(d, d)], shade);
+        DrawPolygon([new(0, 648), new(1152, 648), new(1152 - d, 648 - d), new(d, 648 - d)], shade);
+        DrawPolygon([new(0, 0), new(0, 648), new(d, 648 - d), new(d, d)], shade);
+        DrawPolygon([new(1152, 0), new(1152, 648), new(1152 - d, 648 - d), new(1152 - d, d)], shade);
     }
 
     /// <summary>While the fire is out (or catching), the painted flames

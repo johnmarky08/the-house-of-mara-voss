@@ -26,15 +26,3 @@ position = Vector2(16, 142)
 script = ExtResource("room_area")
 AreaId = "Help"
 Size = Vector2(216, 300)
-
-[node name="Rewind" type="Node2D" parent="Areas"]
-position = Vector2(216, 468)
-script = ExtResource("room_area")
-AreaId = "Rewind"
-Size = Vector2(350, 54)
-
-[node name="LetGo" type="Node2D" parent="Areas"]
-position = Vector2(586, 468)
-script = ExtResource("room_area")
-AreaId = "LetGo"
-Size = Vector2(350, 54)

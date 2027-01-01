@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using Godot.Collections;
 
@@ -35,18 +34,6 @@ public partial class RoomExamineTracker : Node
 
     /// <summary>Bumped on every change so hover/UI code can cache cheaply.</summary>
     public static int Version { get; private set; }
-
-    private static RoomExamineTracker _instance;
-
-    public override void _Ready()
-    {
-        _instance = this;
-    }
-
-    private static RoomExamineTracker GetInstance()
-    {
-        return _instance;
-    }
 
     public static void OnExamineClicked(TileMapLayer examineNode)
     {
@@ -182,11 +169,6 @@ public partial class RoomExamineTracker : Node
         return roomName != null && RequiredObjectsByRoom.ContainsKey(roomName);
     }
 
-    public static System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, HashSet<string>>> GetExamineProgress()
-    {
-        return _examineProgress;
-    }
-
     /// <summary>Layer names clicked for one object (a copy), or null if never
     /// examined. Used to restore an object's examine layers when its room is
     /// re-entered (step-back navigation, Continue).</summary>
@@ -198,6 +180,12 @@ public partial class RoomExamineTracker : Node
             return new HashSet<string>(layers);
         return null;
     }
+
+    /// <summary>True when this very layer has been looked at before.</summary>
+    public static bool WasLayerClicked(string roomName, string objectName, string layer) =>
+        roomName != null && objectName != null &&
+        _examineProgress.TryGetValue(roomName, out var objects) &&
+        objects.TryGetValue(objectName, out var layers) && layers.Contains(layer);
 
     public static void ResetProgress(string roomName = null)
     {

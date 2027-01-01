@@ -2,6 +2,9 @@ using Godot;
 
 public partial class DrawerExamine1 : ExamineHandler
 {
+	protected override bool FoundByTouch =>
+		GameState.Instance is { } gs && gs.HasFlag("blackout_remembered_cabinet") && !gs.HasFlag("item_flashlight");
+
 	public override void _Input(InputEvent @event)
 	{
 		if (Dialogue.IsInputBlocked)
@@ -16,11 +19,7 @@ public partial class DrawerExamine1 : ExamineHandler
 		if (!clicked && !useKey)
 			return;
 
-		Vector2 globalMouse = GetGlobalMousePosition();
-		Vector2 localMouse = ToLocal(globalMouse);
-		Vector2I cell = LocalToMap(localMouse);
-
-		bool hasTile = GetCellSourceId(cell) != -1;
+		bool hasTile = UnderMouse() == this;
 
 		// A sealed kitchen turns Mara away — unless the drawer still
 		// keeps something practical she walked past, or the blackout has
@@ -29,6 +28,12 @@ public partial class DrawerExamine1 : ExamineHandler
 		bool drawerStillKeeping = gs != null &&
 			(gs.RoomHasUnclaimedPracticalItem("Room1") ||
 			 (gs.HasFlag("blackout_remembered_cabinet") && !gs.HasFlag("item_flashlight")));
+		// The cabinet with the flashlight is the one thing she can find by hand.
+		if (hasTile && !FoundByTouch && gs?.BlockedByDark() == true)
+		{
+			GetTree().Root.SetInputAsHandled();
+			return;
+		}
 		if (hasTile && gs?.IsRoomSealed("Room1") == true && !drawerStillKeeping)
 		{
 			gs.NotifySealedInteraction();
@@ -67,13 +72,13 @@ public partial class DrawerExamine1 : ExamineHandler
 			if (!gsNow.HasFlag("blackout_cabinet_found"))
 			{
 				await Dialogue.ShowText(this,
-					"My hand knows this counter in the dark. Drawer. Counter. And above it — no. There isn't anything above it. There wasn't this morning. I examined every inch of this kitchen.",
-					5.5f, GetGlobalPosition().X, GetGlobalPosition().Y, fontSize: 24);
+					"I know this kitchen in the dark. Dad kept the flashlight in here somewhere.",
+					5.5f, fontSize: 24);
 				if (!GodotObject.IsInstanceValid(this))
 					return;
 				await Dialogue.ShowText(this,
-					"My fingers find a cabinet door anyway. Old wood. A knob worn smooth. It has either always been here, or this house keeps what it needs where I can't look directly at it. ...I'm not going to think about that. Top shelf. Like Dad.",
-					6.0f, GetGlobalPosition().X, GetGlobalPosition().Y, fontSize: 24);
+					"The cabinet. Top shelf. That's where he always put it.",
+					6.0f, fontSize: 24);
 				if (!GodotObject.IsInstanceValid(this))
 					return;
 				gsNow.SetFlag("blackout_cabinet_found", save: false);
@@ -96,7 +101,7 @@ public partial class DrawerExamine1 : ExamineHandler
 		RoomExamineTracker.GetRoomProgress(roomName, out int done, out int total, out _);
 		AudioManager.Play(Sfx.LockRattle, -7f);
 		await Dialogue.ShowText(this,
-			$"It won't move. Not the lock — the room. Something here hasn't been faced yet. ({done}/{total})",
-			3.5f, GetGlobalPosition().X, GetGlobalPosition().Y, fontSize: 26);
+			$"It won't open yet. I haven't looked at everything in this room. ({done}/{total})",
+			3.5f, fontSize: 26);
 	}
 }

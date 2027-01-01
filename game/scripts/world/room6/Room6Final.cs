@@ -50,20 +50,20 @@ public partial class Room6Final : MemoryRoomBase
             new Rect2(152, 452, 106, 122), new Vector2(205, 512), Sfx.Examine, 0.92f);
         yield return new Hotspot("Swing", "Swing",
             new Rect2(444, 180, 84, 204), new Vector2(488, 337), Sfx.Examine, 0.78f);
-        yield return new Hotspot("BrokenGate", "Broken Garden Gate",
+        yield return new Hotspot("BrokenGate", "Garden Gate",
             new Rect2(756, 352, 140, 194), new Vector2(818, 459),
-            Sfx.DoorCreak, 0.88f, PointerCursorPath);
-        yield return new Hotspot("LooseGateStone", "A Loose Stone",
+            Sfx.DoorOpen, 0.88f, PointerCursorPath);
+        yield return new Hotspot("LooseGateStone", "Loose Stone",
             new Rect2(1018, 478, 80, 66), new Vector2(1058, 511),
             Sfx.Examine, 0.62f, PointerCursorPath, false);
-        yield return new Hotspot("EmptyRoad", "Empty Road",
+        yield return new Hotspot("EmptyRoad", "The Road",
             new Rect2(930, 255, 210, 145), new Vector2(1035, 320),
             Sfx.Examine, 0.64f, PointerCursorPath);
     }
 
     protected override void OnRoomReady()
     {
-        _traceLabel = CreateLabel("the way she went",
+        _traceLabel = CreateLabel("The Way Ida Went",
             new Vector2(405, 128), 19,
             new Color(1f, 0.9f, 0.62f, 0.92f), new Vector2(342, 34));
         _traceLabel.Visible = false;
@@ -74,7 +74,7 @@ public partial class Room6Final : MemoryRoomBase
             if (gs != null && !gs.IsShardRecovered(5))
             {
                 _ = PlayStoryLessonOnceAsync("story_lesson_room6_trace_garden",
-                    "The garden is not hiding one more object for Mara to collect. It is keeping an afternoon in separate places because joined together, they become the way Ida went.");
+                    "This is the garden, on that afternoon. There are four places to look at. Together they show what happened to Ida.");
             }
             return;
         }
@@ -104,11 +104,11 @@ public partial class Room6Final : MemoryRoomBase
             return;
 
         await SayStoryLessonOnceAsync("story_monologue_room6_afternoon",
-            "Now hear it whole, the way Mara has never once let herself hear it. Nothing monstrous happened in this garden. That is the unbearable part — there is no villain hiding in it for her to finally blame instead of herself.",
-            "A fourteen-year-old waited to be fetched by the person she trusted most in the world. The minutes went somewhere ordinary: a book, a friend's kitchen, a clock her sister simply did not look at. Ordinary minutes. Mara has been tried for them every night for twelve years, by the only court that sits.",
-            "Trace will not undo a single one of them. Trace is Mara finally walking the afternoon in the direction it actually went, instead of standing at the end of it, screaming backward.");
+            "Nothing scary happened here. That is what makes it so hard. There is nobody to blame.",
+            "A girl waited for her sister to pick her up. Her sister was reading a book in a friend's kitchen and forgot the time. That is all. Mara has blamed herself for it every night for twelve years.",
+            "Trace can't change what happened. But Mara can follow it from the beginning to the end, just once.");
         await SayStoryLessonOnceAsync("story_lesson_room6_all_faced",
-            "Now the garden has told four separate truths. Separately, Mara can survive them. Joined, they are the afternoon.");
+            "You have seen all four places. Now put them in the order Ida went.");
     }
 
     protected override void OnHotspotClicked(Hotspot hotspot)
@@ -154,34 +154,34 @@ public partial class Room6Final : MemoryRoomBase
             case "AppleBasket":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "Her apple basket, down by the roots. Packed careful — enough for two people and a long afternoon.",
-                    "One apple's got a bite out of it. A kid's bite. She didn't leave hungry. She left tired of being the only one still waiting.",
-                }, "The bitten apple hasn't even gone brown. Waiting keeps better than fruit here.");
+                    "Ida's basket of apples, under the tree. She packed enough for both of us.",
+                    "One apple has a bite in it. She waited here first. She was waiting for me.",
+                }, "The apple still looks fresh.");
                 break;
 
             case "Swing":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "The swing's nearly still. The ropes have worn pale grooves in the branch. Years of counting did that.",
-                    "She counted swings when clocks were too slow. One for every minute she meant not to mind. She got to a number I've never been able to forget. Then she stopped counting.",
-                }, "It moves the tiniest bit. Like someone only just stepped off.");
+                    "The swing is almost still. The ropes have rubbed the branch smooth.",
+                    "She played here to pass the time. One swing for every minute. She counted out loud. Then she stopped counting.",
+                }, "It's moving a little, as if someone just got off.");
                 break;
 
             case "BrokenGate":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "The latch is broken from this side. Not kicked in. Worried loose, over and over, by a hand that knew it. Hers.",
-                    "Under it, one small shoe print, pointing out. There's no print coming back.",
-                    "Anyone else who offered to fetch her got \"I can walk. I've got legs. I'm fourteen.\" I was the only one she ever let.",
-                }, "It hangs open. Waiting makes its own decisions, in the end.");
+                    "The gate is broken. Nobody kicked it in. She pulled at the lock until it came loose. She got tired of waiting.",
+                    "There's one small shoe print, going out. There isn't one coming back.",
+                    "If anyone else offered to pick her up, she'd say, \"I can walk. I've got legs. I'm fourteen.\" She only ever let me do it.",
+                }, "The gate is open.");
                 break;
 
             case "EmptyRoad":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "The road bends off to the little bridge and out of sight. Just gravel. Just distance. That's the worst part — it never needed to be monstrous.",
-                    "At 4:47 I came through that gate calling her name. All the road gave me back was the swing chain, creaking behind me.",
-                }, "No car. No figure on the bridge. Just the place where being late stopped being temporary.");
+                    "The road goes down to the little bridge. That's all it is. Just a road.",
+                    "At 4:47 I ran through that gate, calling her name. The swing was still moving behind me.",
+                }, "There's nobody on the road. I was too late.");
                 break;
         }
     }
@@ -198,13 +198,13 @@ public partial class Room6Final : MemoryRoomBase
 
             if (gs != null && gs.HasFlag("item_iron_cellar_key"))
             {
-                await Say("The little hollow is empty now, except for one very surprised woodlouse. Sorry. Housing shortage. Blame my father.", 4.5f, 24);
+                await Say("There's nothing in the hole now. Just a woodlouse. Sorry, little one.", 4.5f, 24);
                 return;
             }
 
             await SaySequence(
-                "One stone by the gate post moves. Just a breath. Dad's work, that — a hiding place made to look like the wall doing what walls do.",
-                "Behind it, wrapped in a square of oiled rag: the heavy iron key to below-stairs. I was trusted not to know about this until I was twenty. I knew at nine. Ida knew at six and told the cat.");
+                "One of the stones is loose. This looks like one of Dad's hiding places.",
+                "A heavy iron key, wrapped in cloth! Dad thought we didn't know about this. We always knew.");
             if (!GodotObject.IsInstanceValid(this) || gs == null)
                 return;
 
@@ -212,7 +212,7 @@ public partial class Room6Final : MemoryRoomBase
             gs.SetFlag("item_iron_cellar_key", save: false);
             gs.UnlockClue("iron_cellar_key");
             Hotspots.SpawnRipple(stone.Center, new Color(0.9f, 0.86f, 0.72f));
-            gs.Toast("Iron cellar key — kept in Mara's bag (B). Something little and locked waits under the house.");
+            gs.Toast("You got the Iron Key. It is in your bag (B). It opens something in the basement.");
             QueueRedraw();
         }
         finally
@@ -238,7 +238,7 @@ public partial class Room6Final : MemoryRoomBase
             else
             {
                 AudioManager.Play(Sfx.UiHover, -10f, 0.9f);
-                gs.Toast("The line is already drawn. Follow the empty road.");
+                gs.Toast("The line is finished. Click the road to go on.");
             }
             return;
         }
@@ -254,7 +254,7 @@ public partial class Room6Final : MemoryRoomBase
         if (!AllRequiredExamined())
         {
             AudioManager.Play(Sfx.Denied, -8f);
-            gs?.Toast("The line will not hold where she has not looked.");
+            gs?.Toast("First look at all four places. Then use Trace.");
             return;
         }
 
@@ -265,7 +265,7 @@ public partial class Room6Final : MemoryRoomBase
         if (_traceIndex > 0 && hotspot.Id == TraceSequence[_traceIndex - 1])
         {
             AudioManager.Play(Sfx.UiHover, -11f, 1.05f);
-            gs?.Toast($"Held: {hotspot.DisplayName}.");
+            gs?.Toast($"Clicked: {hotspot.DisplayName}.");
             return;
         }
 
@@ -278,11 +278,11 @@ public partial class Room6Final : MemoryRoomBase
                 _traceIndex = 0;
                 _tracePoints.Clear();
                 QueueRedraw();
-                gs?.Toast("The line breaks.");
+                gs?.Toast("That's not the right order. Start again.");
             }
             else
             {
-                gs?.Toast("Trace begins where Ida waited.");
+                gs?.Toast("That's not where it starts. Try another place.");
             }
             return;
         }
@@ -306,7 +306,7 @@ public partial class Room6Final : MemoryRoomBase
         }
         else
         {
-            gs?.Toast($"Traced: {hotspot.DisplayName} ({_traceIndex}/{TraceSequence.Length}).");
+            gs?.Toast($"{hotspot.DisplayName} ({_traceIndex}/{TraceSequence.Length})");
         }
     }
 
@@ -323,7 +323,7 @@ public partial class Room6Final : MemoryRoomBase
             MemoryVerbSystem.Cancel(silent: true);
 
             AudioManager.Play(Sfx.PuzzleSolve, -6f);
-            AudioManager.Play(Sfx.ClarifyReveal, -8f, 1.05f);
+            AudioManager.Play(Sfx.Reveal, -8f, 1.05f);
             SetBackgroundTint(new Color(0.78f, 0.72f, 0.9f));
             if (_traceLabel != null)
                 _traceLabel.Visible = true;
@@ -340,15 +340,15 @@ public partial class Room6Final : MemoryRoomBase
             if (first)
             {
                 await SaySequence(
-                    "Basket. Swing. Gate. Road.",
-                    "She waited with the apples. She counted on the swing until counting became another way to be alone. Then she opened the broken gate herself.",
-                    "I was twenty-two, and so sure there'd be time to finish what I was doing. I remembered at 4:47. The swing was still moving. The road was already empty.",
-                    "This is the afternoon under every room. No monster. No mystery with clean edges. Just a sister who waited — and a sister who didn't come.",
-                    "Now that the line can be followed without looking away, the last way of remembering wakes: Release. It will not arrange the truth kindly.");
+                    "The basket. The swing. The gate. The road.",
+                    "She waited with the apples. She played on the swing. She got tired of waiting and opened the gate. And then she walked home, by herself.",
+                    "I was twenty-two. I thought I had plenty of time. When I got here at 4:47, the swing was still moving, and the road was empty.",
+                    "That's what this whole house is about. There was no monster. My sister waited for me, and I didn't come.",
+                    "I followed it all the way to the end. I know what happened now. I think I can decide what to do with it. Release. That's what I'll call it.");
             }
             else
             {
-                await Say("Basket, swing, gate, road. The order does not soften, but it no longer hides.");
+                await Say("The basket, the swing, the gate, the road. It still hurts. But I'm not hiding from it.");
             }
         }
         finally
@@ -368,10 +368,10 @@ public partial class Room6Final : MemoryRoomBase
             AudioManager.Play(Sfx.Denied, -9f, 0.92f);
             string line = verb switch
             {
-                MemoryVerb.Echo => "Echo hears leaves, rope, and a name called too late. The garden's truth is not a sentence.",
-                MemoryVerb.Anchor => "Nothing here can be held in one year. The garden only becomes true by letting its moments lead to one another.",
-                MemoryVerb.Release => "There is nothing to release until Mara knows the way Ida went.",
-                _ => "That way of remembering does not cross this garden.",
+                MemoryVerb.Echo => "Echo doesn't help here. Use Trace (T).",
+                MemoryVerb.Anchor => "Anchor doesn't help here. Use Trace (T).",
+                MemoryVerb.Release => "Release doesn't help here yet. Use Trace (T).",
+                _ => "That doesn't help here. Use Trace (T).",
             };
             await Say(line, 4f, 23);
         }
@@ -388,7 +388,7 @@ public partial class Room6Final : MemoryRoomBase
         Busy = true;
         try
         {
-            AudioManager.Play(Sfx.DoorCreak, -8f, 0.82f);
+            AudioManager.Play(Sfx.DoorOpen, -8f, 0.82f);
             await WaitSeconds(0.25f);
             if (!GodotObject.IsInstanceValid(this))
                 return;
@@ -409,10 +409,10 @@ public partial class Room6Final : MemoryRoomBase
         _stone ??= GD.Load<Texture2D>("res://assets/images/closeups/loose_stone.png");
         _stoneGap ??= GD.Load<Texture2D>("res://assets/images/closeups/loose_stone_gap.png");
         // Closed, one stone sits a shade proud of the rest: just enough for a
-        // careful reader of walls. Taken, it lies under the hole it left.
+        // careful reader of walls. Taken, it lies in the grass by the wall.
         if (opened)
-            DrawTexture(_stoneGap, new Vector2(1036, 493));
-        DrawTexture(_stone, opened ? new Vector2(1046, 527) : new Vector2(1036, 493));
+            DrawTexture(_stoneGap, new Vector2(1032, 489));
+        DrawTexture(_stone, opened ? new Vector2(1004, 592) : new Vector2(1032, 489));
     }
 
     protected override void DrawRoom()

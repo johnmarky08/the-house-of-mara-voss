@@ -29,10 +29,13 @@ public partial class TableExamine1 : ExamineHandler
         if (Room2.ShouldYieldToDoorKey(globalMouse))
             return;
 
-        Vector2 localMouse = ToLocal(globalMouse);
-        Vector2I cell = LocalToMap(localMouse);
+        bool hasTile = UnderMouse() == this;
 
-        bool hasTile = GetCellSourceId(cell) != -1;
+        if (hasTile && GameState.Instance?.BlockedByDark() == true)
+        {
+            GetTree().Root.SetInputAsHandled();
+            return;
+        }
 
         // A sealed sitting room turns Mara away — unless the little
         // door key still sleeps unclaimed beside the globe.
@@ -76,7 +79,7 @@ public partial class TableExamine1 : ExamineHandler
         RoomExamineTracker.GetRoomProgress(roomName, out int done, out int total, out _);
         AudioManager.Play(Sfx.LockRattle, -7f);
         await Dialogue.ShowText(this,
-            $"The table keeps its secret. The room hasn't finished being looked at. ({done}/{total})",
-            3.5f, GetGlobalPosition().X, GetGlobalPosition().Y, fontSize: 26);
+            $"It won't open yet. I haven't looked at everything in this room. ({done}/{total})",
+            3.5f, fontSize: 26);
     }
 }

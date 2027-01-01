@@ -1,6 +1,3 @@
-using Godot;
-using System;
-
 /// <summary>
 /// The sitting room's globe — an ordinary examine. (The little door
 /// key that appears on the table by it after the Difference

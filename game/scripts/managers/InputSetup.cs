@@ -12,7 +12,6 @@ public static class InputSetup
     public const string PauseGame = "pause_game";
     public const string AdvanceDialogue = "advance_dialogue";
     public const string SkipDialogue = "skip_dialogue";
-    public const string ToggleClarity = "toggle_clarity";
     public const string RevealObjective = "reveal_objective";
     public const string OpenJournal = "open_journal";
     public const string ToggleMemoryBar = "toggle_memory_bar";
@@ -35,7 +34,6 @@ public static class InputSetup
         AddKeyAction(PauseGame, Key.Escape, Key.P);
         AddKeyAction(AdvanceDialogue, Key.Space, Key.Enter, Key.KpEnter);
         AddKeyAction(SkipDialogue, Key.End);
-        AddKeyAction(ToggleClarity, Key.C);
         AddKeyAction(RevealObjective, Key.Tab);
         AddKeyAction(OpenJournal, Key.J, Key.M);
         AddKeyAction(ToggleMemoryBar, Key.V);

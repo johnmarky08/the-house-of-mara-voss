@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://cmaravent001" path="res://scripts/world/room5/VentCrawl.cs" id="1"]
 [ext_resource type="Texture2D" uid="uid://cj4qms3fftjr6" path="res://assets/images/rooms/vent.png" id="bg_picture"]
-[ext_resource type="Script" path="res://scripts/world/shared/RoomArea.cs" id="room_area"]
 [ext_resource type="Texture2D" path="res://assets/images/hands/flashlight_flipped.png" id="hand"]
 
 [node name="VentCrawl" type="Node2D"]
@@ -20,11 +19,3 @@ position = Vector2(832, 330.6)
 scale = Vector2(1.2903, 1.2903)
 texture = ExtResource("hand")
 centered = false
-
-[node name="Areas" type="Node2D" parent="."]
-
-[node name="GrateClick" type="Node2D" parent="Areas"]
-position = Vector2(412, 204)
-script = ExtResource("room_area")
-AreaId = "GrateClick"
-Size = Vector2(328, 226)

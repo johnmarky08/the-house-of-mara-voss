@@ -20,21 +20,21 @@ position = Vector2(32, 140)
 script = ExtResource("room_area")
 AreaId = "Furnace"
 Size = Vector2(278, 468)
-DisplayName = "The Cold Furnace"
+DisplayName = "The Furnace"
 
 [node name="PreserveShelves" type="Node2D" parent="Areas"]
 position = Vector2(302, 198)
 script = ExtResource("room_area")
 AreaId = "PreserveShelves"
 Size = Vector2(374, 284)
-DisplayName = "Preserve Shelves"
+DisplayName = "Shelves of Jars"
 
 [node name="PreserveShelves2" type="Node2D" parent="Areas"]
 position = Vector2(935, 112)
 script = ExtResource("room_area")
 AreaId = "PreserveShelves"
 Size = Vector2(214, 250)
-DisplayName = "Preserve Shelves"
+DisplayName = "Shelves of Jars"
 
 [node name="ToyCrate" type="Node2D" parent="Areas"]
 position = Vector2(745, 328)
@@ -48,14 +48,14 @@ position = Vector2(699, 212)
 script = ExtResource("room_area")
 AreaId = "ToolCabinet"
 Size = Vector2(126, 109)
-DisplayName = "The Little Tool Cabinet"
+DisplayName = "The Tool Cabinet"
 
 [node name="VentDuct" type="Node2D" parent="Areas"]
 position = Vector2(254, 96)
 script = ExtResource("room_area")
 AreaId = "VentDuct"
 Size = Vector2(144, 70)
-DisplayName = "The Vent Overhead"
+DisplayName = "The Vent"
 
 [node name="BreakerBox" type="Node2D" parent="Areas"]
 position = Vector2(492, 84)

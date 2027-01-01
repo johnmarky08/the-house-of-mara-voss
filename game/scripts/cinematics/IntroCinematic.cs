@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 /// <summary>
 /// Opening title sequence. Skippable with any click / Space / Enter / Esc
 /// (after a short grace period), with a visible Skip button in the corner.
+/// It ends on the title: the house at night, and its six windows lighting up
+/// one after the other, one for each fragment.
 /// Music goes through AudioManager so it crossfades into the menu theme
 /// instead of hard-cutting between two throwaway players.
 /// </summary>
@@ -13,15 +15,23 @@ public partial class IntroCinematic : Control
 	private const float BaseViewportWidth = 1152f;
 	private const float BaseViewportHeight = 648f;
 	private const int BaseIntroFontSize = 36;
-	private const int BaseTitleFontSize = 56;
 	private const float BaseIntroMinimumWidth = 900f;
-	private const float BaseTitleMinimumWidth = 209f;
 	private const string MainMenuScenePath = "res://scenes/ui/main_menu.tscn";
 
 	private ColorRect _blackBg;
 	private Label _introText;
-	private Label _titleCard;
-	private ColorRect _whiteFlash;
+	private Control _title;
+	private TextureRect _titleWords;
+	private AmbientParticles _titleRain;
+	private readonly TextureRect[] _windows = new TextureRect[6];
+
+	// Where the six windows are in title_house_*.png, in the order they light:
+	// downstairs, upstairs, and the little one in the roof last.
+	private static readonly Rect2[] WindowRects =
+	[
+		new(441, 507, 42, 54), new(684, 507, 42, 54), new(441, 402, 42, 51),
+		new(684, 402, 42, 51), new(558, 402, 42, 54), new(561, 315, 36, 39),
+	];
 	private Button _skipButton;
 
 	private bool _finished;
@@ -31,23 +41,17 @@ public partial class IntroCinematic : Control
 	{
 		_blackBg = GetNode<ColorRect>("BlackBG");
 		_introText = GetNode<Label>("IntroText");
-		_titleCard = GetNode<Label>("TitleCard");
-		_whiteFlash = GetNode<ColorRect>("WhiteFlash");
 
 		AudioManager.Instance?.StopAmbience();
 		// 70% linear gain for the opening cutscene's background score.
 		AudioManager.Instance?.PlayMusic(AudioManager.MusicIntro, Mathf.LinearToDb(0.7f), 1.6f);
 
 		ConfigureFullscreenRect(_blackBg, new Color(0, 0, 0, 1), 0);
-		ConfigureFullscreenRect(_whiteFlash, new Color(1, 1, 1, 1), 2);
 		_introText.ZIndex = 1;
-		_titleCard.ZIndex = 3;
-		_titleCard.AddThemeColorOverride("font_color", new Color(0.05f, 0.05f, 0.05f, 1.0f));
 		GetViewport().SizeChanged += ApplyTypographyScale;
 
 		_introText.Modulate = new Color(1, 1, 1, 0);
-		_titleCard.Modulate = new Color(1, 1, 1, 0);
-		_whiteFlash.Modulate = new Color(1, 1, 1, 0);
+		BuildTitle();
 
 		BuildSkipButton();
 		ApplyTypographyScale();
@@ -83,6 +87,8 @@ public partial class IntroCinematic : Control
 
 	public override void _Process(double delta)
 	{
+		if (_title?.Visible == true)
+			_titleRain?.Step((float)delta, Settings.ReduceMotionOrDefault());
 		if (_skipButton == null || _finished)
 			return;
 
@@ -161,42 +167,29 @@ public partial class IntroCinematic : Control
 			await ShowLine("Memory is not a recording.", 1.2f, 2.0f, 1.0f);
 			if (_finished) return;
 
-			await ShowLine("It is a story a mind tells itself about what it cannot bear to look at directly.", 1.6f, 2.0f, 1.0f);
+			await ShowLine("It is a story we tell ourselves about the things that hurt.", 1.6f, 2.0f, 1.0f);
 			if (_finished) return;
 
-			await ShowLine("Every night, Mara Voss goes home.", 1.4f, 2.2f, 1.0f);
+			await ShowLine("Every night, Mara Voss goes home in her dreams.", 1.4f, 2.2f, 1.0f);
 			if (_finished) return;
 
-			await ShowLine("Eldfen. The house she grew up in. Warm. Kept. Not empty.", 1.4f, 2.2f, 1.0f);
+			await ShowLine("Home is a warm old house in a town called Eldfen. She grew up there.", 1.4f, 2.2f, 1.0f);
 			if (_finished) return;
 
-			await ShowLine("Seven rooms. Each one holds a version of something that happened.", 1.4f, 2.2f, 1.0f);
+			await ShowLine("It has seven rooms. Each one holds a piece of something that happened.", 1.4f, 2.2f, 1.0f);
 			if (_finished) return;
 
-			await ShowLine("Some of what they show you is true. Some of it is only kinder.", 1.4f, 2.0f, 1.0f);
+			await ShowLine("Some of what they show you is true. Some of it is only nicer than the truth.", 1.4f, 2.0f, 1.0f);
 			if (_finished) return;
 
 			await ShowLine("You are not Mara Voss.", 1.0f, 1.0f, 0.8f);
 			if (_finished) return;
 
-			await ShowLine("You are the part of her that still knows something is wrong.", 1.4f, 1.0f, 1.0f);
+			await ShowLine("You are the part of her that knows something is wrong.", 1.4f, 1.0f, 1.0f);
 			if (_finished) return;
 
-			// Reduce Motion: the white flash becomes a slow, shallower fade.
-			bool reduce = Settings.ReduceMotionOrDefault();
-			await FadeRectAlpha(_whiteFlash, reduce ? 0.85f : 1.0f, reduce ? 1.6f : 0.8f);
+			await ShowTitle();
 			if (_finished) return;
-
-			await FadeLabelAlpha(_titleCard, 1.0f, 0.8f);
-			if (_finished) return;
-			await Wait(1.5f);
-			if (_finished) return;
-
-			await FadeLabelAlpha(_titleCard, 0.0f, 0.6f);
-			if (_finished) return;
-			await FadeRectAlpha(_whiteFlash, 0.0f, 0.8f);
-			if (_finished) return;
-			await Wait(0.3f);
 
 			Finish();
 		}
@@ -204,6 +197,76 @@ public partial class IntroCinematic : Control
 		{
 			// Scene was freed mid-sequence (skip). Nothing to clean up.
 		}
+	}
+
+	private void BuildTitle()
+	{
+		_title = new Control { Name = "Title", Visible = false, ZIndex = 2, MouseFilter = MouseFilterEnum.Ignore };
+		_title.SetAnchorsPreset(LayoutPreset.FullRect);
+		_title.Modulate = new Color(1, 1, 1, 0);
+		AddChild(_title);
+
+		_title.AddChild(Picture("res://assets/images/rooms/title_house_dark.png", new Rect2(0, 0, 1152, 648)));
+		var lit = GD.Load<Texture2D>("res://assets/images/rooms/title_house_lit.png");
+		var glow = GD.Load<Texture2D>("res://assets/images/ambient/glow.png");
+		for (int i = 0; i < WindowRects.Length; i++)
+		{
+			Rect2 pane = WindowRects[i].Grow(6f);
+			var window = Picture(null, pane);
+			window.Texture = new AtlasTexture { Atlas = lit, Region = pane };
+			window.Modulate = new Color(1, 1, 1, 0);
+			var halo = Picture(null, new Rect2(-54, -54, pane.Size.X + 108, pane.Size.Y + 108));
+			halo.Texture = glow;
+			halo.Modulate = new Color(1f, 0.76f, 0.36f, 0.3f);
+			window.AddChild(halo);
+			_title.AddChild(window);
+			_windows[i] = window;
+		}
+		_titleRain = new AmbientParticles { Name = "TitleRain" };
+		_title.AddChild(_titleRain);
+		_titleRain.Enter("intro_cinematic.tscn");
+
+		_titleWords = Picture("res://assets/images/ui/title_words.png", new Rect2(273, 12, 606, 189));
+		_titleWords.Modulate = new Color(1, 1, 1, 0);
+		_title.AddChild(_titleWords);
+	}
+
+	private static TextureRect Picture(string path, Rect2 place) => new()
+	{
+		Texture = path == null ? null : GD.Load<Texture2D>(path),
+		Position = place.Position,
+		Size = place.Size,
+		ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+		StretchMode = TextureRect.StretchModeEnum.Scale,
+		TextureFilter = TextureFilterEnum.Nearest,
+		MouseFilter = MouseFilterEnum.Ignore,
+	};
+
+	/// <summary>The dark house first, then a light in every window, then its name.</summary>
+	private async Task ShowTitle()
+	{
+		_title.Visible = true;
+		await FadeAlpha(_title, 1f, 1.4f);
+		for (int i = 0; i < _windows.Length; i++)
+		{
+			if (_finished) return;
+			if (i == _windows.Length - 1)
+			{
+				await Wait(0.35f);
+				if (_finished) return;
+				_ = FadeAlpha(_titleWords, 1f, 1.1f);
+			}
+			AudioManager.Play(Sfx.WordChime, -14f, 0.7f + i * 0.09f);
+			await FadeAlpha(_windows[i], 1f, 0.34f);
+		}
+		await Wait(3.2f);
+		if (_finished) return;
+
+		// Every light goes out again, except the one in the roof.
+		for (int i = 0; i < _windows.Length - 1; i++)
+			_ = FadeAlpha(_windows[i], 0f, 0.5f);
+		await Wait(1.1f);
+		await FadeAlpha(_title, 0f, 1f);
 	}
 
 	private void Finish()
@@ -240,34 +303,23 @@ public partial class IntroCinematic : Control
 		var scale = Mathf.Clamp(Mathf.Min(scaleX, scaleY), 0.75f, 1.75f);
 
 		_introText.AddThemeFontSizeOverride("font_size", Mathf.RoundToInt(BaseIntroFontSize * scale));
-		_titleCard.AddThemeFontSizeOverride("font_size", Mathf.RoundToInt(BaseTitleFontSize * scale));
 		_introText.CustomMinimumSize = new Vector2(BaseIntroMinimumWidth * scale, _introText.CustomMinimumSize.Y);
-		_titleCard.CustomMinimumSize = new Vector2(BaseTitleMinimumWidth * scale, _titleCard.CustomMinimumSize.Y);
 	}
 
 	private async Task ShowLine(string text, float fadeInDuration, float holdDuration, float fadeOutDuration)
 	{
 		_introText.Text = text;
-		await FadeLabelAlpha(_introText, 1.0f, fadeInDuration);
+		await FadeAlpha(_introText, 1.0f, fadeInDuration);
 		await Wait(holdDuration);
-		await FadeLabelAlpha(_introText, 0.0f, fadeOutDuration);
+		await FadeAlpha(_introText, 0.0f, fadeOutDuration);
 	}
 
-	private async Task FadeLabelAlpha(Label label, float targetAlpha, float duration)
+	private async Task FadeAlpha(CanvasItem item, float targetAlpha, float duration)
 	{
 		if (_finished)
 			return;
 		var tween = CreateTween();
-		tween.TweenProperty(label, "modulate:a", targetAlpha, duration);
-		await ToSignal(tween, Tween.SignalName.Finished);
-	}
-
-	private async Task FadeRectAlpha(ColorRect rect, float targetAlpha, float duration)
-	{
-		if (_finished)
-			return;
-		var tween = CreateTween();
-		tween.TweenProperty(rect, "modulate:a", targetAlpha, duration);
+		tween.TweenProperty(item, "modulate:a", targetAlpha, duration);
 		await ToSignal(tween, Tween.SignalName.Finished);
 	}
 

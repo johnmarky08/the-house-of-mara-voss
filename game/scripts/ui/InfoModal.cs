@@ -199,7 +199,7 @@ public partial class InfoModal : Control
         }
 
         if (_pageLabel != null)
-            _pageLabel.Text = multiPage ? $"— page {_pageIndex + 1} of {_pages.Count} —" : string.Empty;
+            _pageLabel.Text = multiPage ? $"Page {_pageIndex + 1} of {_pages.Count}" : string.Empty;
         if (_prevButton != null)
         {
             _prevButton.Visible = multiPage;
@@ -344,7 +344,7 @@ public partial class InfoModal : Control
         var nav = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         nav.AddThemeConstantOverride("separation", 18);
 
-        _prevButton = MakeBookButton("←  Earlier page");
+        _prevButton = MakeBookButton("←  Previous Page");
         _prevButton.Pressed += () => TurnPage(-1);
         nav.AddChild(_prevButton);
 
@@ -357,7 +357,7 @@ public partial class InfoModal : Control
         _pageLabel.AddThemeColorOverride("font_color", Muted);
         nav.AddChild(_pageLabel);
 
-        _nextButton = MakeBookButton("Later page  →");
+        _nextButton = MakeBookButton("Next Page  →");
         _nextButton.Pressed += () => TurnPage(1);
         nav.AddChild(_nextButton);
 
@@ -425,7 +425,7 @@ public partial class InfoModal : Control
         if (_closeButton is Button close)
         {
             ApplyBookButtonStyle(close);
-            close.Text = "Close the journal";
+            close.Text = "Close";
         }
     }
 

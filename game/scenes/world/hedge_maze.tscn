@@ -11,7 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/images/characters/swing.png" id="15"]
 [ext_resource type="Texture2D" path="res://assets/images/hedge/props/lamp_post.png" id="16"]
 [ext_resource type="Texture2D" path="res://assets/images/hedge/props/lockbox_chest.png" id="17"]
-[ext_resource type="Texture2D" path="res://assets/images/hedge/props/spare_battery.png" id="18"]
+[ext_resource type="Texture2D" path="res://assets/images/hedge/props/flashlight_bulb.png" id="18"]
 [ext_resource type="Texture2D" path="res://assets/images/hedge/props/watering_can.png" id="19"]
 [ext_resource type="Texture2D" path="res://assets/images/hedge/props/wheelbarrow.png" id="20"]
 
@@ -64,7 +64,7 @@ MarkerId = "SadnessAgain"
 Picture = ExtResource("14")
 
 [node name="Swing" type="Node2D" parent="Map"]
-position = Vector2(326.4, 282.2)
+position = Vector2(323, 258.4)
 script = ExtResource("3")
 MarkerId = "Swing"
 Picture = ExtResource("15")

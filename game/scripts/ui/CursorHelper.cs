@@ -2,97 +2,74 @@ using Godot;
 using System.Collections.Generic;
 
 /// <summary>
-/// Custom mouse cursors with ref-counted hover owners.
-/// Resized cursor textures are cached — the previous version decoded,
-/// duplicated and resized the source image on *every* hover-enter.
+/// The mouse cursor. Whatever the mouse is on asks for its picture with
+/// BeginHover and lets go with EndHover; the pictures are resized once.
 /// </summary>
 public static class CursorHelper
 {
     private const string DefaultPointerPath = "res://assets/images/ui/cursor_pointer.png";
-    private static readonly HashSet<long> ActiveHoverOwners = new();
+    /// <summary>Everything that says the mouse is on it, oldest first. The
+    /// newest one decides the picture; when it lets go, the one before it
+    /// gets its own picture back instead of inheriting a stranger's.</summary>
+    private static readonly List<(ulong Owner, string Path)> Hovers = new();
     private static readonly Dictionary<string, Texture2D> TextureCache = new();
-    private static string activeTexturePath = string.Empty;
-    private static int activeWidth;
-    private static int activeHeight;
+    private static string _shown = string.Empty;
 
-    /// <summary>No cursor in this house is bigger than a cursor. The
-    /// authored cursor art is 97–314 px square (drawn big so it could be
-    /// painted chunky), and SetCustomMouseCursor happily shows it at
-    /// native size — a hand the size of Mara's head. Every cursor is
-    /// therefore fitted into this box, requested size or not.</summary>
-    private const int MaxCursorSize = 48;
+    /// <summary>One size for every cursor, whatever a room asks for, and
+    /// the exact spot in the picture that does the pointing: the fingertip,
+    /// the middle of the lens, the pupil. Without it the magnifying glass
+    /// hung below and beside the thing it was looking at.</summary>
+    private static (int Size, Vector2 Spot) Shape(string path) =>
+        path.Contains("magnifier") ? (42, new Vector2(0.33f, 0.33f)) :
+        path.Contains("cursor_eye") ? (42, new Vector2(0.5f, 0.5f)) :
+        (36, new Vector2(0.07f, 0.04f));
 
-    public static void ApplyCursor(string texturePath, int width = 0, int height = 0)
+    // Buttons ask Windows for its own pointing hand. The game's cursor
+    // stands in for that one too, so it never blinks between two hands.
+    private static readonly Input.CursorShape[] Shapes =
+        { Input.CursorShape.Arrow, Input.CursorShape.PointingHand };
+
+    /// <summary>No pointer at all, for a room that draws its own tool.</summary>
+    public const string Nothing = "nothing";
+
+    public static void ApplyCursor(string texturePath)
     {
-        if (string.IsNullOrWhiteSpace(texturePath) || (Globals.Instance?.IS_CLARIFYING ?? false))
+        if (string.IsNullOrWhiteSpace(texturePath))
             return;
 
-        if (width > MaxCursorSize) width = MaxCursorSize;
-        if (height > MaxCursorSize) height = MaxCursorSize;
-
-        string key = $"{texturePath}|{width}x{height}";
-        if (!TextureCache.TryGetValue(key, out var texToUse))
+        var (size, spot) = Shape(texturePath);
+        if (!TextureCache.TryGetValue(texturePath, out var cursor))
         {
-            var texture = ResourceLoader.Load<Texture2D>(texturePath);
-            if (texture == null)
+            var texture = texturePath == Nothing ? null : ResourceLoader.Load<Texture2D>(texturePath);
+            var picture = texturePath == Nothing
+                ? Image.CreateEmpty(8, 8, false, Image.Format.Rgba8) : texture?.GetImage();
+            if (picture == null)
                 return;
-
-            texToUse = texture;
-            Vector2 native = texture.GetSize();
-            bool wantsResize = (width > 0 && height > 0) ||
-                native.X > MaxCursorSize || native.Y > MaxCursorSize;
-            if (wantsResize)
-            {
-                int targetW = width > 0 ? width
-                    : Mathf.Max(1, Mathf.RoundToInt(MaxCursorSize * native.X / Mathf.Max(native.X, native.Y)));
-                int targetH = height > 0 ? height
-                    : Mathf.Max(1, Mathf.RoundToInt(MaxCursorSize * native.Y / Mathf.Max(native.X, native.Y)));
-
-                // Imported textures may be VRAM-compressed, in which case
-                // GetImage() returns null and the old code silently kept
-                // the enormous original. Loading the file directly always
-                // yields a readable image.
-                var img = texture.GetImage() ?? Image.LoadFromFile(texturePath);
-                if (img != null)
-                {
-                    var dup = img.Duplicate() as Image;
-                    if (dup != null)
-                    {
-                        dup.Resize(targetW, targetH, Image.Interpolation.Nearest);
-                        if (ImageTexture.CreateFromImage(dup) is Texture2D resized)
-                            texToUse = resized;
-                    }
-                }
-            }
-
-            TextureCache[key] = texToUse;
+            Vector2 native = picture.GetSize();
+            float scale = size / Mathf.Max(native.X, native.Y);
+            picture = (Image)picture.Duplicate();
+            if (picture.IsCompressed())
+                picture.Decompress();
+            picture.Resize(Mathf.Max(1, Mathf.RoundToInt(native.X * scale)),
+                Mathf.Max(1, Mathf.RoundToInt(native.Y * scale)), Image.Interpolation.Lanczos);
+            cursor = ImageTexture.CreateFromImage(picture);
+            TextureCache[texturePath] = cursor;
         }
 
-        Input.SetCustomMouseCursor(texToUse);
+        _shown = texturePath;
+        foreach (var shape in Shapes)
+            Input.SetCustomMouseCursor(cursor, shape, (cursor.GetSize() * spot).Round());
     }
 
-    public static void BeginHover(GodotObject owner, string texturePath, int width = 0, int height = 0)
+    public static void BeginHover(GodotObject owner, string texturePath)
     {
         if (owner == null)
             return;
 
-        long ownerId = (long)owner.GetInstanceId();
-        bool firstOwner = ActiveHoverOwners.Count == 0;
-
-        ActiveHoverOwners.Add(ownerId);
-
-        // A Memory Verb owns the cursor until it is cancelled or spent;
-        // ordinary examine hover must not replace its visual language.
-        if ((GameState.Instance?.ActiveVerb ?? MemoryVerb.None) != MemoryVerb.None)
-            return;
-
-        if (firstOwner || activeTexturePath != texturePath || activeWidth != width || activeHeight != height)
-        {
-            activeTexturePath = texturePath;
-            activeWidth = width;
-            activeHeight = height;
-            ApplyCursor(texturePath, width, height);
-        }
+        ulong ownerId = owner.GetInstanceId();
+        Hovers.RemoveAll(h => h.Owner == ownerId);
+        Hovers.Add((ownerId, texturePath));
+        Refresh();
     }
 
     public static void EndHover(GodotObject owner)
@@ -100,38 +77,30 @@ public static class CursorHelper
         if (owner == null)
             return;
 
-        long ownerId = (long)owner.GetInstanceId();
-        ActiveHoverOwners.Remove(ownerId);
-
-        if (ActiveHoverOwners.Count == 0)
-            ResetCursor();
+        ulong ownerId = owner.GetInstanceId();
+        Hovers.RemoveAll(h => h.Owner == ownerId);
+        Refresh();
     }
 
     public static void ApplyDefaultCursor()
     {
-        activeTexturePath = DefaultPointerPath;
-        activeWidth = 32;
-        activeHeight = 32;
-        ApplyCursor(DefaultPointerPath, 32, 32);
+        Hovers.Clear();
+        ApplyCursor(DefaultPointerPath);
     }
 
-    public static void ResetCursor()
+    /// <summary>Back to whatever the mouse is on, or the plain pointer.</summary>
+    public static void ResetCursor() => Refresh();
+
+    private static void Refresh()
     {
-        // While Clarity is armed the eye cursor must survive hover churn;
-        // ClaritySystem is responsible for clearing it on disarm/consume.
-        if (Globals.Instance?.IS_CLARIFYING ?? false)
-        {
-            ActiveHoverOwners.Clear();
-            return;
-        }
-
+        // An armed Memory Verb owns the cursor until it is used or cancelled;
+        // it calls ResetCursor when it lets go.
         if ((GameState.Instance?.ActiveVerb ?? MemoryVerb.None) != MemoryVerb.None)
-        {
-            ActiveHoverOwners.Clear();
             return;
-        }
 
-        ActiveHoverOwners.Clear();
-        ApplyDefaultCursor();
+        Hovers.RemoveAll(h => !GodotObject.IsInstanceIdValid(h.Owner));
+        string path = Hovers.Count == 0 ? DefaultPointerPath : Hovers[^1].Path;
+        if (_shown != path)
+            ApplyCursor(path);
     }
 }

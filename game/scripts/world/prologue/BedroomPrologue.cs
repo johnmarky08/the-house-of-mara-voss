@@ -81,7 +81,7 @@ public partial class BedroomPrologue : MemoryRoomBase
             new Rect2(784, 130, 188, 434), new Vector2(878, 352), Sfx.Examine, 0.75f);
         yield return new Hotspot("Door", "The Door",
             new Rect2(988, 62, 138, 584), new Vector2(1057, 362),
-            Sfx.DoorCreak, 0.9f, PointerCursorPath, false);
+            Sfx.DoorOpen, 0.9f, PointerCursorPath, false);
     }
 
     protected override void OnRoomReady()
@@ -119,8 +119,8 @@ public partial class BedroomPrologue : MemoryRoomBase
     protected override async Task OnRequiredExaminesCompletedAsync()
     {
         AudioManager.Play(Sfx.RoomComplete, -8f);
-        await Say("There. Bed, window, clock, drawing, wardrobe. I've looked at the room I woke in. Now I can face whatever put me here.", 5.5f, 24);
-        GameState.Instance?.Toast("Everything in the bedroom has been explored. The door is ready.");
+        await Say("The bed, the window, the clock, the drawing, the wardrobe. I've seen everything. Now I can go.", 5.5f, 24);
+        GameState.Instance?.Toast("You have seen everything. Click the door to leave.");
     }
 
     protected override void OnHotspotClicked(Hotspot hotspot)
@@ -133,17 +133,17 @@ public partial class BedroomPrologue : MemoryRoomBase
             case "Bed":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "Still warm on my side. So I really slept here.",
-                    "It's a child's bed. My feet would hang off the end of it now. In here — wherever here is — they don't.",
-                }, "Warm. Small. Mine. All three impossible.");
+                    "It's still warm. So I really slept here.",
+                    "This is a child's bed. I should be too tall for it. But somehow I fit.",
+                }, "Warm and small. It's really my old bed.");
                 break;
 
             case "Window":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "Morning over the garden. The apple trees. The fence. The whole of it, exactly—",
-                    "It's too still. Like the garden is a photograph of itself, waiting for someone to say it's allowed to move.",
-                }, "Still morning. Still too still.");
+                    "It's morning. There's the garden, and the apple trees, and the fence. It all looks the same.",
+                    "But nothing is moving. It's like looking at a photo.",
+                }, "Still morning. Still nothing moving.");
                 break;
 
             case "Nightstand":
@@ -153,17 +153,17 @@ public partial class BedroomPrologue : MemoryRoomBase
             case "Drawing":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "…I made that. Two girls and a house with too many windows.",
-                    "The tall one in pink is meant to be me. The little one holds my hand in every drawing I ever did. I don't remember making this one. My hand does.",
-                }, "Two girls. A house. Too many windows.");
+                    "I drew this. Two girls and a house.",
+                    "The tall one is me. The little one is my sister. I always drew us holding hands. But I don't remember making this one.",
+                }, "Two girls holding hands, and a house.");
                 break;
 
             case "Wardrobe":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "My wardrobe. Behind that door are jumpers small enough to break my heart.",
-                    "Not yet. One impossible thing at a time.",
-                }, "Not yet.");
+                    "My old wardrobe. All my little clothes will still be in there.",
+                    "I'm not ready to look inside.",
+                }, "Not now.");
                 break;
 
             case "Door":
@@ -196,7 +196,7 @@ public partial class BedroomPrologue : MemoryRoomBase
             if (!first && (GameState.Instance?.HasFlag(HairpinFlag) ?? false))
             {
                 GameState.Instance?.RegisterRepeatExaminePenalty();
-                await Say("Stopped. Everything here is stopped except me.", 3.5f, 24);
+                await Say("The clock has stopped. Everything in here has stopped except me.", 3.5f, 24);
                 return;
             }
 
@@ -204,12 +204,12 @@ public partial class BedroomPrologue : MemoryRoomBase
             {
                 await SaySequence(new[]
                 {
-                    "My alarm clock. The hands have stopped, and honestly? Fair enough.",
-                    "It used to ring me awake for school. She'd already be in the doorway talking before I'd even sat up.",
+                    "My alarm clock. The hands don't move.",
+                    "It used to wake me up for school. My sister was always up already, talking to me from the door.",
                 });
                 if (!StillHere())
                     return;
-                await Say("Under the clock: the little drawer every childhood nightstand is legally required to have. My hand finds the knob — and stops there. Whatever child-me kept in the dark of this drawer, adult me gets a say before it sees the light.", 5.5f, 24);
+                await Say("There's a little drawer under the clock. I used to hide things in there.", 5.5f, 24);
                 if (!StillHere())
                     return;
             }
@@ -242,13 +242,13 @@ public partial class BedroomPrologue : MemoryRoomBase
             return;
 
         AudioManager.Play(Sfx.KeyType, -10f, 1.3f);
-        await Say("Mum's. She could open a stuck preserve jar with one of these and a look. Borrowed for a hundred jobs it wasn't made for, and bent by every single one. …Come on, then. Be useful again.", 5.5f, 24);
+        await Say("One of Mum's hairpins. She could open a stuck jar with one of these. It might be useful. I'll take it.", 5.5f, 24);
         if (!StillHere())
             return;
 
         gs.SetFlag(HairpinFlag, save: false);
         gs.UnlockClue("bedroom_hairpin");
-        gs.Toast("Mum's bent hairpin — kept in Mara's bag (B). Thin enough for seals that fingernails only worry.");
+        gs.Toast("You got Mum's hairpin. It is in your bag (B).");
         gs.SaveGame("hairpin taken");
         QueueRedraw();
     }
@@ -341,10 +341,10 @@ public partial class BedroomPrologue : MemoryRoomBase
         try
         {
             AudioManager.Play(Sfx.KnockWood, -12f, 1.1f);
-            await Say("The knob is worn smooth, the way a secret's handle gets. It would open easy. It always opened easy. The hard part was never the opening.");
+            await Say("The knob is smooth. I opened this drawer all the time.");
             if (!StillHere())
                 return;
-            await Say("…Well. Am I opening it, or am I walking past my own drawer forever?");
+            await Say("Should I open it?");
             if (!StillHere())
                 return;
             _drawer = DrawerState.Asking;
@@ -375,13 +375,13 @@ public partial class BedroomPrologue : MemoryRoomBase
 
             bool hairpinTaken = GameState.Instance?.HasFlag(HairpinFlag) ?? false;
             await Say(hairpinTaken
-                ? "It sticks, then gives. Buttons. A ribbon gone grey. Everything else it was keeping, I've already taken with me."
-                : "It sticks, then gives. Buttons. A ribbon gone grey. And — oh. One of Mum's hairpins, lying where the dark keeps its thin, useful things. Bent, the way hers always ended up bent.");
+                ? "It sticks, and then it opens. Some buttons and an old ribbon. I already took the hairpin."
+                : "It sticks, and then it opens. Some buttons, an old ribbon, and one of Mum's hairpins.");
             if (!StillHere())
                 return;
             if (!hairpinTaken)
                 GameState.Instance?.Toast(
-                    "The hairpin is in the drawer — click it to take it, or step back and leave it sleeping. It will keep.");
+                    "There is a hairpin in the drawer. Click it to take it. You will need it later.");
         }
         finally
         {
@@ -402,7 +402,7 @@ public partial class BedroomPrologue : MemoryRoomBase
             _drawer = DrawerState.Closed;
             RefreshDrawerLabels();
             QueueRedraw();
-            await Say("No. Not everything I hid needs looking at today. The drawer can keep its dark a while longer. It's good at it. It's had practice.");
+            await Say("No. Not right now. I can come back later.");
         }
         finally
         {
@@ -527,9 +527,9 @@ public partial class BedroomPrologue : MemoryRoomBase
     private void BuildDrawerLabels()
     {
         _drawerPromptLabel = MakeDrawerLabel(string.Empty, new Rect2(236, 560, 680, 38), 21);
-        _drawerYesLabel = MakeDrawerLabel("Open it.", ChoiceYesRect, 24);
-        _drawerNoLabel = MakeDrawerLabel("Not yet.", ChoiceNoRect, 24);
-        _drawerLeaveLabel = MakeDrawerLabel("← Step back", DrawerLeaveRect, 22);
+        _drawerYesLabel = MakeDrawerLabel("Open It", ChoiceYesRect, 24);
+        _drawerNoLabel = MakeDrawerLabel("Not Yet", ChoiceNoRect, 24);
+        _drawerLeaveLabel = MakeDrawerLabel("← Go Back", DrawerLeaveRect, 22);
         RefreshDrawerLabels();
     }
 
@@ -561,9 +561,9 @@ public partial class BedroomPrologue : MemoryRoomBase
         {
             _drawerPromptLabel.Text = _drawer switch
             {
-                DrawerState.Closed => "The little drawer. Her hand is already on the knob — click it.",
-                DrawerState.Open when !hairpinTaken => "Take the hairpin, or step back and let it sleep a while longer.",
-                DrawerState.Open => "Buttons. A ribbon gone grey. The bag has the rest of it.",
+                DrawerState.Closed => "Click the knob to open the little drawer.",
+                DrawerState.Open when !hairpinTaken => "Click the hairpin to take it.",
+                DrawerState.Open => "Just some buttons and an old ribbon. You already have the hairpin.",
                 _ => string.Empty,
             };
             _drawerPromptLabel.Visible = _drawer == DrawerState.Closed ||
@@ -600,7 +600,7 @@ public partial class BedroomPrologue : MemoryRoomBase
         };
         if (over && !_drawerCursorOwned)
         {
-            CursorHelper.BeginHover(this, PointerCursorPath, 32, 32);
+            CursorHelper.BeginHover(this, PointerCursorPath);
             _drawerCursorOwned = true;
         }
         else if (!over && _drawerCursorOwned)
@@ -663,10 +663,10 @@ public partial class BedroomPrologue : MemoryRoomBase
 
             if (!StillHere())
                 return;
-            await Say("…Ceiling. Okay. Ceiling's where I left it.", 3.6f, 26);
+            await Say("...A ceiling. Okay. That's a ceiling.", 3.6f, 26);
             if (!StillHere())
                 return;
-            await Say("Wait. That crack — I know that crack. It wanders like a river. I used to follow it with my eyes when I couldn't sleep.", 5.5f, 24);
+            await Say("Wait. I know that crack. I used to stare at it when I couldn't sleep.", 5.5f, 24);
             if (!StillHere())
                 return;
 
@@ -681,18 +681,18 @@ public partial class BedroomPrologue : MemoryRoomBase
             if (!StillHere())
                 return;
 
-            await Say("My room. My old room. The bed, the window, the wardrobe — everything small. Everything where it was.", 5.5f, 24);
+            await Say("This is my old room. The bed, the window, the wardrobe. It's all just like it was.", 5.5f, 24);
             if (!StillHere())
                 return;
-            await Say("I rent one room in the city now, with a ceiling I've never looked at once. So this is a dream, or it's… Breathe, Mara. Look around first. Answers after.", 6f, 24);
+            await Say("But I live in the city now. I haven't been here for years. So this must be a dream. Breathe, Mara. Look around first.", 6f, 24);
             if (!StillHere())
                 return;
-            await Say("Start where I am. Bed, window, clock, drawing, wardrobe — look at all of it properly. Then the door.", 5.5f, 24);
+            await Say("I'll look at everything: the bed, the window, the clock, the drawing and the wardrobe. Then I'll try the door.", 5.5f, 24);
             if (!StillHere())
                 return;
 
             GameState.Instance?.SetFlag(AwakeFlag);
-            GameState.Instance?.Toast("Click each object to examine it. Hold Tab to circle the door; the house will let you through when it is ready.");
+            GameState.Instance?.Toast("Click on things to look at them. When you have seen all five, click the door.");
             GameUI.Instance?.TryStartPrologueTutorial();
         }
         finally
@@ -795,22 +795,22 @@ public partial class BedroomPrologue : MemoryRoomBase
             {
                 RoomExamineTracker.GetRoomProgress(RoomName, out int done, out int total, out var remaining);
                 AudioManager.Play(Sfx.LockRattle, -8f, 0.9f);
-                await Say("No. Not before I've even looked at where I woke up. If I start by running from one room, I'll run from all of them.", 5.5f, 24);
+                await Say("No. I want to look around first, before I go anywhere.", 5.5f, 24);
                 if (!StillHere())
                     return;
-                await Say($"Still waiting for an honest look: {string.Join(", ", remaining.Select(BedroomObjectName))}. ({done}/{total} explored.)", 4.5f, 23);
-                GameState.Instance?.Toast("Explore every bedroom object first — hold Tab to reveal what still waits.");
+                await Say($"I still want to look at: {string.Join(", ", remaining.Select(BedroomObjectName))}. ({done}/{total})", 4.5f, 23);
+                GameState.Instance?.Toast("Look at everything first. Hold Tab to see what is left.");
                 return;
             }
 
-            await Say("Hallway, then. Stairs down. Kitchen. Mum at the stove saying I'd sleep through my own funeral—", 5f, 24);
+            await Say("Okay. Out the door, along the hallway, down the stairs to the kitchen. Mum will say I slept too long.", 5f, 24);
             if (!StillHere())
                 return;
 
             // The kitchen-confusion beat is GameUI's, on arrival; this flag
             // both arms it and marks the bedroom done (RoomFullyDone).
             GameState.Instance?.SetFlag(FromBedroomFlag);
-            AudioManager.Play(Sfx.DoorCreak, -7f, 0.9f);
+            AudioManager.Play(Sfx.DoorOpen, -7f, 0.9f);
             await WaitSeconds(0.3f);
             SceneManager.ChangeScene(KitchenScenePath);
         }
@@ -825,7 +825,7 @@ public partial class BedroomPrologue : MemoryRoomBase
     {
         "Bed" => "the bed",
         "Window" => "the window",
-        "Nightstand" => "the nightstand clock",
+        "Nightstand" => "the clock beside the bed",
         "Drawing" => "the drawing",
         "Wardrobe" => "the wardrobe",
         _ => "the " + (id ?? "room").ToLowerInvariant(),

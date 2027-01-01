@@ -5,10 +5,10 @@ using Godot;
 
 /// <summary>
 /// The whole overlay layer of the game (autoload, CanvasLayer 90, Always):
-///  * HUD — current objective, clarity pips, memory-integrity meter, shards.
+///  * HUD — current objective, memory-integrity meter, shards.
 ///  * Corruption screen overlay (shader) driven by GameState corruption.
 ///  * Pause menu, Settings panel, Memory Journal (fragments + echoes), toasts.
-///  * Global input: pause/journal/hint/clarity keys, one room-specific Tab
+///  * Global input: pause/journal/hint keys, one room-specific Tab
 ///    marker, guided first-time HUD callouts, and dialogue advance forwarding
 ///    (Dialogue lives in a SubViewport whose
 ///    _Input is not guaranteed to receive root input, so we forward clicks).
@@ -41,7 +41,6 @@ public partial class GameUI : CanvasLayer
     private TextureRect _gameplayTorchLensIndicator;
     private float _torchHandWalkTime;
     private Vector2 _torchHandSway;
-    private Label _controlsLabel;
     private Button _mazeJournalButton;
     private float _topHudHoldTimer;
     private float _topHudAlpha;
@@ -53,15 +52,12 @@ public partial class GameUI : CanvasLayer
     private Label _objectiveLabel;
     private Label _integrityLabel;
     private ProgressBar _integrityBar;
-    private HBoxContainer _clarityPips;
     private Label _shardLabel;
     private Label _flashlightBatteryLabel;
     private HBoxContainer _flashlightBatteryBars;
 
     // Bag / inventory (global replacement for the old per-room inventory sprites)
     private Button _bagButton;
-    private Button _clarityButton;
-    private Label _clarityButtonCount;
     private Control _bagPanel;
     private GridContainer _bagGrid;
     private Label _bagSummary;
@@ -128,19 +124,16 @@ public partial class GameUI : CanvasLayer
 
     private Label _toastLabel;
     private PanelContainer _toastPanel;
-    private Control _controlsChip;
     private Tween _toastTween;
     private double _toastUntilMsec;
 
     // Back navigation (puzzle -> room, room -> previous room)
     private Button _backButton;
 
-    // Forward navigation ("go back to the new room") + Recollection offer
+    // Forward navigation ("go back to the new room")
     private Button _forwardButton;
     private string _forwardTargetPath = string.Empty;
     private string _forwardCacheKey = string.Empty;
-    private Button _rememberButton;
-    private bool _recollectionOfferedThisArming;
 
     // Memory Verb bar (Echo / Anchor / Trace / Release)
     private PanelContainer _verbPanel;
@@ -163,7 +156,6 @@ public partial class GameUI : CanvasLayer
     private Label _hudTourContinue;
     private int _hudTourStep;
     private bool _hudTourShowing;
-    private bool _hudTourIsMaze;
     private MemoryVerb _lastActiveMemoryVerb = MemoryVerb.None;
     private readonly System.Collections.Generic.Dictionary<MemoryVerb, Button> _verbButtons = new();
 
@@ -201,18 +193,6 @@ public partial class GameUI : CanvasLayer
     private bool _shatterAdvanceRequested;
     private ShatterCrackOverlay _shatterCracks;
 
-    // Recollection choice (custom panel in the game's own voice)
-    private Control _recollectionPanel;
-    private Label _recollectionBody;
-    private Label _recollectionCost;
-    private Label _recollectionHeldLabel;
-    private Label _recollectionNextLabel;
-    private HBoxContainer _recollectionBeforePips;
-    private HBoxContainer _recollectionAfterPips;
-    private Button _recollectionConfirmButton;
-    private Button _recollectionCancelButton;
-    private Action _recollectionConfirmAction;
-    private bool _recollectionVisualPlaying;
     private Label _cutsceneCaption;
     private Label _cutsceneHint;
     private Label _cutsceneContinueLabel;
@@ -253,43 +233,43 @@ public partial class GameUI : CanvasLayer
     {
         ["room_1_puzzle.tscn"] = ("Room1Puzzle",
         [
-            "A lock. Of course. The house won't give me a morning until I say it back in numbers.",
+            "A lock with numbers. The answer must be somewhere in the kitchen.",
         ]),
         ["room_2.tscn"] = ("Room2",
         [
-            "The sitting room. Dad's paper-and-ash smell. Two chairs, both empty. I used to fall asleep here just because someone else was breathing in the room.",
+            "The sitting room. It still smells like Dad's books. Ida used to fall asleep in here, as long as someone was with her.",
         ]),
         ["room_2_puzzle.tscn"] = ("Room2Puzzle",
         [
-            "Letters this time. Fine. The house has never liked saying a thing only once.",
+            "This one wants letters. A word with four letters.",
         ]),
         ["room_3.tscn"] = ("Room3",
         [
-            "Her room. Don't touch the doorframe. Don't fix anything. Just… go in properly this time.",
+            "Ida's room. I haven't been in here for so long. Okay. Go in.",
         ]),
         ["room_4.tscn"] = ("Room4",
         [
-            "The hall. Every photo turned a little away, like they're listening to something behind me. Mum's voice used to carry down here.",
+            "The hallway. In all these photos, Ida is looking away. Mum used to call us from down here.",
         ]),
         ["flashback_landing.tscn"] = ("Room4Flashback",
         [
-            "This light. I know this light. This is the evening nobody in my family says out loud.",
+            "I know this light. This is the evening nobody in my family talks about.",
         ]),
         ["room_5.tscn"] = ("Room5",
         [
-            "My room. My rooms. One still has kid sheets and one has twelve years of letters. Great. That's normal.",
+            "My room. But it's two rooms at once: mine when I was little, and mine now.",
         ]),
         ["apartment_now.tscn"] = ("ApartmentNow",
         [
-            "My door. My building. My actual life, waiting where I left it. It looks less forgiving in daylight.",
+            "This is my apartment. My real one. This is where I actually live.",
         ]),
         ["room_6.tscn"] = ("Room6",
         [
-            "The garden. Right. I can stand here. I can stand here and not count.",
+            "The garden. This is where she waited for me.",
         ]),
         ["room_7.tscn"] = ("Room7",
         [
-            "The last room. No more doors after this one. Whatever I decide here, I have to be the one who decides it.",
+            "The last room. There are no more doors after this one. I have to decide.",
         ]),
     };
 
@@ -329,12 +309,11 @@ public partial class GameUI : CanvasLayer
         [
             // morning light in the childhood window, and the dust in it
             new() { Effect = "glow", Cx = 0.395f, Cy = 0.36f, W = 240f, H = 300f, Alpha = 0.10f, Tint = new Color(1f, 0.85f, 0.55f), Pulse = 0.03f, PulseSpeed = 0.5f },
-            new() { Effect = "dust", Cx = 0.42f, Cy = 0.42f, W = 380f, Fps = 2f, Alpha = 0.5f },
         ],
         ["room_1.tscn"] =
         [
             // steam off the two cups — only while each cup's first layer is
-            // the one showing: turn it over, empty it, or clarify it, and
+            // the one showing: turn it over or empty it, and
             // the steam is gone, exactly as the tile art itself insists
             new() { Effect = "steam", Cx = 0.534f, Cy = 0.636f, H = 86f, Fps = 5f, Alpha = 0.8f, CupNodePath = "Objects/CupExclude/Examine1" },
             new() { Effect = "steam", Cx = 0.777f, Cy = 0.636f, H = 86f, Fps = 5f, Alpha = 0.8f, Phase = 1.3f, CupNodePath = "Objects/Cup2/Examine1" },
@@ -343,51 +322,26 @@ public partial class GameUI : CanvasLayer
         [
             // the sitting-room fire, lit and breathing
             new() { Effect = "glow", Cx = 0.148f, Cy = 0.67f, W = 260f, H = 260f, Alpha = 0.17f, Tint = new Color(1f, 0.69f, 0.36f), Pulse = 0.05f, PulseSpeed = 2.3f },
-            new() { Effect = "flame", Cx = 0.148f, Cy = 0.71f, W = 58f, H = 140f, Fps = 7f, Alpha = 0.9f },
         ],
         ["difference_investigation.tscn"] =
         [
             // the same fire, relit by the wrong room — moving, like
             // the one in the real sitting room, until any wind has it
             new() { Effect = "glow", Cx = 0.148f, Cy = 0.67f, W = 260f, H = 260f, Alpha = 0.17f, Tint = new Color(1f, 0.69f, 0.36f), Pulse = 0.05f, PulseSpeed = 2.3f },
-            new() { Effect = "flame", Cx = 0.148f, Cy = 0.71f, W = 58f, H = 140f, Fps = 7f, Alpha = 0.9f },
-        ],
-        ["room_3.tscn"] =
-        [
-            new() { Effect = "dust", Cx = 0.70f, Cy = 0.42f, W = 420f, Fps = 2f, Alpha = 0.6f },
-        ],
-        ["room_4.tscn"] =
-        [
-            new() { Effect = "dust", Cx = 0.5f, Cy = 0.45f, W = 480f, Fps = 2f, Alpha = 0.38f },
-        ],
-        ["flashback_landing.tscn"] =
-        [
-            new() { Effect = "dust", Cx = 0.5f, Cy = 0.45f, W = 480f, Fps = 2f, Alpha = 0.32f, Tint = new Color(0.78f, 0.84f, 1f) },
         ],
         ["room_5.tscn"] =
         [
             // rain crossing the window; the lamp's light, breathing
-            new() { Effect = "rain", Cx = 0.145f, Cy = 0.33f, W = 250f, H = 380f, Fps = 6f, Alpha = 0.55f, Tint = new Color(0.75f, 0.83f, 0.93f) },
             new() { Effect = "glow", Cx = 0.485f, Cy = 0.47f, W = 300f, H = 300f, Alpha = 0.15f, Tint = new Color(1f, 0.77f, 0.43f), Pulse = 0.05f, PulseSpeed = 0.5f },
             // three small moths, worrying at the only still light
-            new() { Effect = "moth", Cx = 0.485f, Cy = 0.465f, H = 17f, Fps = 10f, Alpha = 0.9f, Tint = new Color(1f, 0.95f, 0.84f), OrbitRx = 48f, OrbitRy = 34f },
+            new() { Effect = "moth", Cx = 0.485f, Cy = 0.465f, H = 14f, Fps = 10f, Alpha = 0.9f, Tint = new Color(1f, 0.95f, 0.84f), OrbitRx = 48f, OrbitRy = 34f },
             new() { Effect = "moth", Cx = 0.485f, Cy = 0.465f, H = 14f, Fps = 10f, Alpha = 0.8f, Tint = new Color(1f, 0.95f, 0.84f), Phase = 2.2f, OrbitRx = 60f, OrbitRy = 40f },
-            new() { Effect = "moth", Cx = 0.485f, Cy = 0.465f, H = 12f, Fps = 10f, Alpha = 0.7f, Tint = new Color(1f, 0.95f, 0.84f), Phase = 4.1f, OrbitRx = 36f, OrbitRy = 26f },
-        ],
-        ["apartment_now.tscn"] =
-        [
-            new() { Effect = "rain", Cx = 0.145f, Cy = 0.30f, W = 260f, H = 330f, Fps = 6f, Alpha = 0.5f, Tint = new Color(0.75f, 0.83f, 0.93f) },
+            new() { Effect = "moth", Cx = 0.485f, Cy = 0.465f, H = 14f, Fps = 10f, Alpha = 0.7f, Tint = new Color(1f, 0.95f, 0.84f), Phase = 4.1f, OrbitRx = 36f, OrbitRy = 26f },
         ],
         ["room_6.tscn"] =
         [
             // leaves coming down past both trees; a near branch swaying
-            new() { Effect = "leaves", Cx = 0.24f, Cy = 0.42f, W = 110f, Fps = 3f, Alpha = 0.95f, SwayDegrees = 0.7f, SwaySpeed = 0.6f },
-            new() { Effect = "leaves", Cx = 0.50f, Cy = 0.36f, W = 90f, Fps = 3f, Alpha = 0.9f, Phase = 1.7f, SwayDegrees = 0.7f, SwaySpeed = 0.5f },
             new() { Effect = "branch", Cx = 0.835f, Cy = 0.155f, W = 400f, Alpha = 1f, SwayDegrees = 1.1f, SwaySpeed = 0.45f, PivotX = 0.85f },
-        ],
-        ["room_7.tscn"] =
-        [
-            new() { Effect = "dust", Cx = 0.42f, Cy = 0.40f, W = 420f, Fps = 2f, Alpha = 0.25f },
         ],
     };
 
@@ -396,6 +350,7 @@ public partial class GameUI : CanvasLayer
     private CanvasLayer _blackoutLayer;
     private BlackoutOverlay _blackoutOverlay;
     private TextureRect[] _ambientRects;
+    private AmbientParticles _ambientParticles;
     private AmbientSpec[] _ambientActive = System.Array.Empty<AmbientSpec>();
     private string _ambientSceneFile = string.Empty;
     private float _ambientTime;
@@ -410,12 +365,12 @@ public partial class GameUI : CanvasLayer
 
     private static readonly string[] HeldFragmentLines =
     [
-        "Every morning started with her already talking. ... I'd give anything to be woken up like that one more time.",
-        "She could sleep anywhere, as long as someone was in the room. I used to turn the pages quietly. I remember turning them quietly.",
-        "She named the spiders so she wouldn't be afraid of them. Me, I kept the jars. That's what I did instead.",
-        "\"She would have loved to see how far you've come.\" Mum said it in this hall, years too late. ... I finally heard her.",
-        "Every October I write it. Every October I don't send it. It's still mine to carry. Just carried different, now.",
-        "She waited by the trees until waiting became walking. The swing was still moving when I remembered. ... I know the rest now.",
+        "She was always talking before I even woke up. I would give anything to hear that again.",
+        "She could fall asleep anywhere, as long as someone was with her. I used to turn the pages quietly.",
+        "She named the spiders so she wouldn't be scared. I kept the jars, because I couldn't let go.",
+        "\"She would have loved to see how far you've come.\" Mum said that to me, right here. I didn't listen then.",
+        "Every October I write to her. Every October I don't send it.",
+        "She waited by the trees, and then she started walking. When I got here, the swing was still moving.",
     ];
 
     private Control _heldRoot;
@@ -459,45 +414,45 @@ public partial class GameUI : CanvasLayer
 
     private static readonly HeldPracticalDefinition[] HeldPracticalDefinitions =
     [
-        new("item_hairpin", "Mum's bent hairpin",
+        new("item_hairpin", "Mum's Hairpin",
             "res://assets/images/items/hairpin.png",
-            "Mum's. Bent from being useful. ... Come on, then. Be useful again."),
-        new("item_hall_key_bridge", "Copper bridge key",
+            "Mum's hairpin. She used this thing for everything."),
+        new("item_hall_key_bridge", "Copper Bridge Key",
             "res://assets/images/items/bridge_key.png",
-            "Copper. Green at the edges. A bridge small enough to carry in my hand."),
-        new("item_hall_key_door", "Little door key",
+            "A small copper key. The top looks like a little bridge."),
+        new("item_hall_key_door", "Little Door Key",
             "res://assets/images/items/door_key.png",
-            "A door on a key, for a door in a door. ... Fine. I stopped expecting subtlety a while ago."),
-        new("item_hall_key_circle", "Circle key",
+            "A key with a tiny door on it. It must fit a door somewhere."),
+        new("item_hall_key_circle", "Circle Key",
             "res://assets/images/items/circle_key.png",
-            "No beginning. No end. Preserved under her name like it was waiting to be believed."),
-        new("item_lockpick_set", "Father's lockpick set",
+            "A key with a plain circle on top. It was under her name the whole time."),
+        new("item_lockpick_set", "Dad's Lockpicks",
             "res://assets/images/items/lockpick_set.png",
-            "Dad's handwriting. Dad's tools. I held the lamp for these hands half my childhood."),
-        new("item_fine_tension_wrench", "Fine tension wrench",
+            "Dad's lockpicks. I used to hold the lamp for him while he worked."),
+        new("item_fine_tension_wrench", "Fine Wrench",
             "res://assets/images/items/fine_wrench.png",
-            "FOR MARA'S HANDS. ... He made a place for mine before I knew I'd need it."),
-        new(MazeStory.CrownFlag, "Tiny paper crown",
+            "\"For Mara's hands.\" He made one just for me."),
+        new(MazeStory.CrownFlag, "Paper Crown",
             "res://assets/images/items/paper_crown.png",
-            "It's so small. ... She slept through the whole coronation."),
+            "It's so small. I made it the day she was born. She slept through the whole thing."),
         new("item_flashlight", "Flashlight",
             "res://assets/images/items/flashlight.png",
-            "Dad's. Heavy as a hammer, and charged like he just set it down. Of course it is. Of course you are."),
-        new("item_hammer_nails", "Father's hammer & nails",
+            "Dad's flashlight. It's as heavy as I remember."),
+        new("item_hammer_nails", "Dad's Hammer and Nails",
             "res://assets/images/items/hammer_nails.png",
-            "Hammer. Nails. Dad's answer to everything that ever came loose in that house — including, one October, a railing nobody mended in time."),
-        new("item_iron_cellar_key", "Iron cellar key",
+            "A hammer and nails. Dad could fix anything in this house."),
+        new("item_iron_cellar_key", "Iron Key",
             "res://assets/images/items/iron_key.png",
-            "Cold from the earth under the gate stone. Dad trusted hiding places more than hooks."),
-        new("hedge_spare_battery", "Spare battery",
+            "It's cold. Dad always hid keys in places like this."),
+        new("hedge_spare_battery", "Flashlight Bulb",
+            "res://assets/images/items/flashlight_bulb.png",
+            "A new bulb for Dad's flashlight. Now the light reaches further."),
+        new(HedgeMaze.LockboxBatteriesFlag, "Better Battery",
             "res://assets/images/items/spare_battery.png",
-            "A cell, wrapped in a scrap of cloth. Dad never went anywhere without a second of himself in his pocket."),
-        new(HedgeMaze.LockboxBatteriesFlag, "Three flashlight batteries",
-            "res://assets/images/items/spare_battery.png",
-            "Three fresh cells from the old lockbox, kept together for Father's flashlight."),
-        new("basement_negatives_taken", "Photograph negatives",
+            "A better battery for Dad's flashlight. The light lasts longer now, and recharges faster."),
+        new("basement_negatives_taken", "Old Negatives",
             "res://assets/images/items/negatives.png",
-            "Faces reversed. Grass burning white. Some things were kept unprinted because looking straight was too much that year."),
+            "Photos of Ida that Mum never had printed. She's looking right at me."),
     ];
 
     private readonly HashSet<string> _heldItemSeen = new();
@@ -517,66 +472,66 @@ public partial class GameUI : CanvasLayer
     private bool _heldTorchLit;
 
     // Where a fragment rests in the palm art, and the art's shape.
-    private const float HeldPalmX = 0.51f;
-    private const float HeldPalmY = 0.36f;
+    private const float HeldPalmX = 0.52f;
+    private const float HeldPalmY = 0.5f;
     private const float HeldHandAspect = 1.332f;
 
     private static readonly string[] GenericAsideLines =
     [
-        "Okay. Just look at everything. Properly this time.",
-        "I know this. I know I know this.",
+        "Okay. Look at everything. Take your time.",
+        "I know this place. I know I know it.",
         "Stop shaking. It's only a house.",
-        "Don't think. Look. Looking's safe. Probably.",
-        "Everything here's mine. That's the worst part.",
-        "Breathe. In. Out. Again.",
+        "Just keep looking.",
+        "All of this is mine.",
+        "Breathe in. Breathe out.",
     ];
 
     private static readonly string[] Room1AsideLines =
     [
-        "Morning. It's always morning in here.",
-        "Toast. Coffee. Like nothing happened. Like she just—",
-        "That clock. I keep not looking at that clock.",
+        "It's always morning in here.",
+        "Toast and coffee. Like it's any other day.",
+        "That clock. I don't like looking at it.",
     ];
 
     private static readonly string[] Room2AsideLines =
     [
-        "Dad's study. Still smells like paper.",
-        "She read to me in here. I half-listened. I always half-listened.",
-        "Don't touch the phone. ...Why did I say that out loud?",
+        "Dad's books. It still smells like paper in here.",
+        "She read to me in this room. I only half listened.",
+        "I don't want to touch the phone.",
     ];
 
     private static readonly string[] Room3AsideLines =
     [
-        "Her room. Okay. Okay, I can do her room.",
-        "The jars. God, the names. She named every single one.",
-        "Don't straighten anything. Just look.",
+        "Her room. Okay. I can do this.",
+        "The jars. She gave every one of them a name.",
+        "Don't tidy up. Just look.",
     ];
 
     private static readonly string[] Room4AsideLines =
     [
-        "Mum's voice is in this wall somewhere. In pieces.",
-        "Eleven seconds. I can still hear socks on the boards.",
-        "Later. She wrote 'later'. Imagine that.",
+        "I can almost hear Mum's voice in here.",
+        "Eleven seconds, from one end to the other. In her socks.",
+        "\"Later.\" Mum wrote \"later\".",
     ];
 
     private static readonly string[] Room5AsideLines =
     [
-        "My room. Both my rooms.",
-        "Twelve letters. Say it plain: twelve years of sorry, never sent.",
-        "That's my writing. That's definitely my writing.",
+        "This is my room. Both of them.",
+        "Twelve letters. One for every year.",
+        "That's my handwriting.",
     ];
 
     private static readonly string[] Room6AsideLines =
     [
-        "The garden. Right. The garden.",
-        "She waited right here. Right here, and I—",
-        "Don't count. Whatever you do, don't count the swings.",
+        "The garden.",
+        "She waited right here, and I wasn't here.",
+        "Don't think about the time.",
     ];
 
     private static readonly string[] Room7AsideLines =
     [
-        "Six pieces. My whole life in six pieces.",
-        "They lived in an order. I was there. I should know it.",
+        "Six pieces of one day.",
+        "They have an order. I was there. I should know it.",
     ];
 
     // Overlay
@@ -596,39 +551,37 @@ public partial class GameUI : CanvasLayer
     private Button _pauseSaveButton;
     private int _settingsPressCount;
     private ulong _settingsPressSequenceStartedMsec;
-    private bool _openedDevFromPause;
 
     // Every standalone world scene a developer jump can open
     // directly.
     private static readonly (string Label, string Path)[] DeveloperLocations =
     [
-        ("Bedroom — Prologue", "res://scenes/world/bedroom_prologue.tscn"),
-        ("Room 1 — Kitchen", "res://scenes/world/room_1.tscn"),
-        ("Room 1 — Drawer Lock", "res://scenes/world/room_1_puzzle.tscn"),
+        ("Bedroom (Start)", "res://scenes/world/bedroom_prologue.tscn"),
+        ("Room 1: Kitchen", "res://scenes/world/room_1.tscn"),
+        ("Room 1: Kitchen Lock", "res://scenes/world/room_1_puzzle.tscn"),
         ("Kitchen Cabinet", "res://scenes/world/kitchen_cabinet.tscn"),
-        ("Room 2 — Sitting Room", "res://scenes/world/room_2.tscn"),
-        ("Room 2 — Table Drawer", "res://scenes/world/room_2_puzzle.tscn"),
-        ("Difference Investigation", "res://scenes/world/difference_investigation.tscn"),
-        ("Room 3 — Kept Room", "res://scenes/world/room_3.tscn"),
-        ("Jar Close-up", "res://scenes/world/jar_closeup.tscn"),
-        ("Room 4 — Hallway", "res://scenes/world/room_4.tscn"),
-        ("Room 4 — Brass Door", "res://scenes/world/Room_4_puzzle.tscn"),
-        ("Flashback Landing", "res://scenes/world/flashback_landing.tscn"),
-        ("Room 5 — Sliding Room", "res://scenes/world/room_5.tscn"),
-        ("Apartment, Now", "res://scenes/world/apartment_now.tscn"),
-        ("Lockpick Puzzle", "res://scenes/world/lockpick_puzzle.tscn"),
-        ("Vent Crawl", "res://scenes/world/vent_crawl.tscn"),
+        ("Room 2: Sitting Room", "res://scenes/world/room_2.tscn"),
+        ("Room 2: Desk Drawer", "res://scenes/world/room_2_puzzle.tscn"),
+        ("Room 2: What Changed", "res://scenes/world/difference_investigation.tscn"),
+        ("Room 3: Ida's Room", "res://scenes/world/room_3.tscn"),
+        ("Room 3: The Last Jar", "res://scenes/world/jar_closeup.tscn"),
+        ("Room 4: Hallway", "res://scenes/world/room_4.tscn"),
+        ("Room 4: Brass Door", "res://scenes/world/Room_4_puzzle.tscn"),
+        ("Room 4: The Landing", "res://scenes/world/flashback_landing.tscn"),
+        ("Room 5: Mara's Room", "res://scenes/world/room_5.tscn"),
+        ("Mara's Apartment", "res://scenes/world/apartment_now.tscn"),
+        ("Pick a Lock", "res://scenes/world/lockpick_puzzle.tscn"),
+        ("The Vent", "res://scenes/world/vent_crawl.tscn"),
         ("Basement", "res://scenes/world/basement.tscn"),
         ("Breaker Box", "res://scenes/world/breaker_box.tscn"),
-        ("Room 6 — Garden", "res://scenes/world/room_6.tscn"),
-        ("Bridge Repair", "res://scenes/world/bridge_repair.tscn"),
-        ("Hedge Maze — Movement", "res://scenes/world/hedge_maze.tscn"),
-        ("Room 7 — Last Room", "res://scenes/world/room_7.tscn"),
-        ("Journey → Room 2", "res://scenes/world/journey_to_room_2.tscn"),
-        ("Journey → Room 3", "res://scenes/world/journey_to_room_3.tscn"),
-        ("Journey → Room 4", "res://scenes/world/journey_to_room_4.tscn"),
-        ("Journey → Hedge Maze", "res://scenes/world/journey_to_hedge_maze.tscn"),
-        ("Lockpick Rewind", "res://scenes/world/lockpick_rewind.tscn"),
+        ("Room 6: Garden", "res://scenes/world/room_6.tscn"),
+        ("The Broken Bridge", "res://scenes/world/bridge_repair.tscn"),
+        ("The Hedge Maze", "res://scenes/world/hedge_maze.tscn"),
+        ("Room 7: The Last Room", "res://scenes/world/room_7.tscn"),
+        ("Walk to Room 2", "res://scenes/world/journey_to_room_2.tscn"),
+        ("Walk to Room 3", "res://scenes/world/journey_to_room_3.tscn"),
+        ("Walk to Room 4", "res://scenes/world/journey_to_room_4.tscn"),
+        ("Walk to the Hedge Maze", "res://scenes/world/journey_to_hedge_maze.tscn"),
     ];
     private Control _confirmPanel;
     private Label _confirmEyebrow;
@@ -652,12 +605,6 @@ public partial class GameUI : CanvasLayer
     private Button _bagInspectButton;
     private bool _memoryWarned;
 
-    // Clarity-collapse countdown overlay (house taking the room back)
-    private Control _collapseRoot;
-    private ColorRect _collapseTint;
-    private ShatterCrackOverlay _collapseCracks;
-    private Label _collapseTimerLabel;
-    private bool _collapseUiActive;
 
     // Journal widgets
     private VBoxContainer _journalList;
@@ -675,6 +622,7 @@ public partial class GameUI : CanvasLayer
     private double _contextCheckTimer;
     private enum UiContext { Unknown, Intro, Menu, Game }
     private UiContext _context = UiContext.Unknown;
+    private Node _contextScene;
 
     // =============================================================== lifecycle
 
@@ -689,12 +637,10 @@ public partial class GameUI : CanvasLayer
         BuildAmbientLife();
         BuildBlackoutOverlay();
         BuildCorruptionOverlay();
-        BuildCollapseOverlay();
         BuildHud();
         BuildBackButton();
         BuildForwardButton();
         BuildBagButton();
-        BuildRememberButton();
         BuildMemoryVerbBar();
         BuildFragmentHeld();
         BuildPausePanel();
@@ -706,8 +652,10 @@ public partial class GameUI : CanvasLayer
         BuildTutorialPanel();
         BuildCutscene();
         BuildEndingOverlay();
-        BuildRecollectionPanel();
         BuildShatterOverlay();
+        BuildRewind();
+        BuildSlotPanel();
+        BuildMazeGuide();
         BuildConfirmPanel();
         BuildMaraAside();
         BuildHudTourOverlay();
@@ -716,7 +664,6 @@ public partial class GameUI : CanvasLayer
         {
             var gs = GameState.Instance;
             gs.CorruptionChanged += (_, _) => RefreshHud();
-            gs.ClarityChanged += _ => RefreshHud();
             gs.ShardsChanged += RefreshHud;
             gs.ShardsChanged += () => { if (_bagPanel?.Visible ?? false) RefreshBag(); };
             gs.ObjectiveChanged += RefreshHud;
@@ -735,23 +682,16 @@ public partial class GameUI : CanvasLayer
             gs.DeveloperToolsChanged += RefreshFlashlightBatteryHud;
             gs.ToastRequested += ShowToast;
             gs.MemoryShattered += OnMemoryShattered;
-            gs.CollapseStarted += OnCollapseStarted;
-            gs.CollapseTicked += OnCollapseTicked;
-            gs.CollapseEnded += OnCollapseEnded;
-            gs.Saved += () => ShowToast("Memory preserved.", quiet: true);
+            gs.Saved += () => ShowToast("Autosaved", quiet: true);
         }
         RoomExamineTracker.ExamineRecorded += (_, _) =>
         {
             RefreshHud();
-            Hotspots.RefreshPersistent(); // a faced recollection ring goes dark
         };
         SceneManager.SceneChanged += scenePath =>
         {
             MemoryVerbSystem.Cancel(silent: true);
             _lastActiveMemoryVerb = MemoryVerb.None;
-            // Clarity belongs to the room it was raised in. Carried on, it
-            // would swallow every click somewhere it can do nothing.
-            ClaritySystem.Disarm(silent: true);
             CancelHudTour();
             if (scenePath != null && scenePath.EndsWith("bedroom_prologue.tscn"))
                 _tutorialAutoShown = false;
@@ -766,9 +706,6 @@ public partial class GameUI : CanvasLayer
             _openedBagFromPause = false;
             RefreshHud();
             MaybePlayCutsceneThenTutorial(scenePath);
-            CloseRecollectionPanel();
-            Hotspots.ApplyRecollectionVisuals();
-            Hotspots.RefreshPersistent();
             _ = PlayRoomArrivalAsync(scenePath);
         };
         if (Settings.Instance != null)
@@ -807,60 +744,23 @@ public partial class GameUI : CanvasLayer
         _topHudAlpha = Mathf.MoveToward(_topHudAlpha, target, delta * fadeSpeed);
         _topHud.Modulate = new Color(1f, 1f, 1f, _topHudAlpha);
 
-        bool inMaze = SceneManager.Instance?.CurrentScene is HedgeMaze;
-        bool canShowControls = _context == UiContext.Game &&
-            (!GetTree().Paused || _hudTourShowing) && !Dialogue.IsShowing &&
-            (!AnyPanelOpen() || _hudTourShowing) && !FocusIsTextEditing();
-        if (_controlsChip != null)
-        {
-            // The room-wide shortcut strip was redundant with contextual
-            // prompts; only the enlarged maze control card remains.
-            bool tabHeld = Input.IsActionPressed(InputSetup.RevealObjective);
-            _controlsChip.Visible = inMaze && canShowControls &&
-                (tabHeld || (_hudTourShowing && _hudTourIsMaze));
-            _controlsChip.Modulate = inMaze
-                ? new Color(1f, 1f, 1f, _topHudAlpha)
-                : Colors.White;
-            if (inMaze)
-            {
-                _controlsChip.AnchorLeft = 1f;
-                _controlsChip.AnchorRight = 1f;
-                _controlsChip.AnchorTop = 1f;
-                _controlsChip.AnchorBottom = 1f;
-                _controlsChip.OffsetLeft = -492f;
-                _controlsChip.OffsetRight = -16f;
-                _controlsChip.OffsetTop = -260f;
-                _controlsChip.OffsetBottom = -176f;
-                if (_controlsLabel != null)
-                {
-                    _controlsLabel.Text = "W/S move · A/D strafe · ←/→ turn · PgUp/PgDn look\nShift run · C crouch · Space jump · L torch · F use\nCaps hold-look back · V MEMORY · Tab hold for this card";
-                    _controlsLabel.AddThemeFontSizeOverride("font_size", 16);
-                }
-            }
-            else
-            {
-                _controlsChip.AnchorLeft = 0f;
-                _controlsChip.AnchorRight = 0f;
-                _controlsChip.AnchorTop = 1f;
-                _controlsChip.AnchorBottom = 1f;
-                _controlsChip.OffsetLeft = 12f;
-                _controlsChip.OffsetRight = 1004f;
-                _controlsChip.OffsetTop = -40f;
-                _controlsChip.OffsetBottom = -8f;
-                if (_controlsLabel != null)
-                {
-                    _controlsLabel.Text = "Tab — room target      C — clarity      E/G/T/R — memory verbs      F — use      H — hint      B — bag      J — journal      Q — back      Esc — pause";
-                    _controlsLabel.AddThemeFontSizeOverride("font_size", 16);
-                }
-            }
-        }
+        UpdateHeldMazeGuide(canShow);
     }
 
     public override void _Process(double delta)
     {
+        if (Dialogue.IsShowing || Dialogue.IsInputBlocked || _heldShowing ||
+            SceneManager.IsChanging || AnyPanelOpen())
+            _lastBusyMsec = Time.GetTicksMsec();
+
         _contextCheckTimer -= delta;
-        if (_contextCheckTimer <= 0)
+        // The moment the scene itself changes, so the room's own HUD, fire
+        // and messages never show over the main menu, even for a blink.
+        Node scene = GetTree().CurrentScene;
+        bool sceneChanged = scene != null && scene != _contextScene;
+        if (_contextCheckTimer <= 0 || sceneChanged)
         {
+            _contextScene = scene;
             _contextCheckTimer = 0.3;
             UpdateContext();
         }
@@ -869,38 +769,24 @@ public partial class GameUI : CanvasLayer
         UpdateGameplayFlashlightHand((float)delta);
         RefreshBackButton();
         RefreshForwardButton();
-        RefreshRememberButton();
         RefreshMemoryVerbBar();
         ApplyGameplayHudScale();
         ApplyMenuUiScale();
         UpdateHudTourLayout();
         SyncMazeMouseMode();
-        RefreshClarityButton();
-        UpdateCollapsePulse();
         UpdateMemoryWarning();
         UpdateMaraAsides(delta);
         UpdateAmbientLife(delta);
         UpdateFragmentHeld(delta);
         UpdateCutsceneContinuePrompt(delta);
 
-        // "Remember it all": offered once per Clarity arming — but retried
-        // every frame until the moment is actually free (no dialogue, no
-        // panel), so arming Clarity a breath too early can no longer lose
-        // the offer for the whole room. The HUD button offers it any time.
-        bool armedNow = ClaritySystem.IsArmed;
-        if (!armedNow)
-            _recollectionOfferedThisArming = false;
-        else if (!_recollectionOfferedThisArming)
-            MaybeOfferRecollection();
-
         // Corruption overlay follows the live value, easing toward it.
         if (_corruptionMaterial != null && _corruptionRect.Visible)
         {
             float current = (float)_corruptionMaterial.GetShaderParameter("intensity").AsDouble();
             float target = _shatterPlaying ? 1f
-                : _collapseUiActive ? CollapseShaderTarget()
                 : TargetCorruptionIntensity();
-            float rate = _shatterPlaying ? 1.2f : _collapseUiActive ? 0.55f : 0.25f;
+            float rate = _shatterPlaying ? 1.2f : 0.25f;
             float next = Mathf.MoveToward(current, target, (float)delta * rate);
             if (Mathf.Abs(next - current) > 0.0005f)
                 _corruptionMaterial.SetShaderParameter("intensity", next);
@@ -917,6 +803,8 @@ public partial class GameUI : CanvasLayer
 
         if (_toastLabel.Visible && Time.GetTicksMsec() > (ulong)_toastUntilMsec)
             FadeToastOut();
+        UpdateSkillPrompt();
+        UpdateHoldToSkip();
     }
 
 
@@ -926,13 +814,8 @@ public partial class GameUI : CanvasLayer
     {
         SetHudScale(_objectivePanel, new Vector2(0f, 0f), 0.86f);
         SetHudScale(_statusPanel, new Vector2(1f, 0f));
-        SetHudScale(_rememberButton, new Vector2(1f, 0f));
         SetHudScale(_bagButton, new Vector2(1f, 1f), GameplayHudScale * 1.1f);
-        SetHudScale(_clarityButton, new Vector2(1f, 1f), GameplayHudScale * 1.1f);
         SetHudScale(_verbPanel, new Vector2(0.5f, 1f));
-        SetHudScale(_controlsChip, _controlsChip != null && _controlsChip.AnchorLeft > 0.5f
-            ? new Vector2(1f, 1f) : new Vector2(0f, 1f),
-            _controlsChip != null && _controlsChip.AnchorLeft > 0.5f ? 0.92f : GameplayHudScale);
         SetHudScale(_backButton, new Vector2(0f, 1f));
         SetHudScale(_forwardButton, new Vector2(1f, 1f));
         SetHudScale(_toastPanel, new Vector2(0.5f, 0f));
@@ -1085,7 +968,7 @@ public partial class GameUI : CanvasLayer
         _hudTourBody = MakeLabel(string.Empty, 15);
         _hudTourBody.AutowrapMode = TextServer.AutowrapMode.Word;
         _hudTourBody.CustomMinimumSize = new Vector2(386f, 96f);
-        _hudTourContinue = MakeLabel("Click anywhere to continue", 12,
+        _hudTourContinue = MakeLabel("Click Anywhere to Continue", 12,
             new Color(0.77f, 0.71f, 0.6f, 0.9f));
         _hudTourContinue.HorizontalAlignment = HorizontalAlignment.Right;
         column.AddChild(_hudTourTitle);
@@ -1095,19 +978,14 @@ public partial class GameUI : CanvasLayer
     }
 
     /// <summary>Starts the house HUD tour from the prologue's first-run teaching.</summary>
-    private void TryStartHouseHudTour(bool force = false) => TryStartHudTour(isMaze: false, force: force);
-
-    /// <summary>HedgeMaze calls this after its first-entry dialogue ends.</summary>
-    public void TryStartMazeHudTour() => TryStartHudTour(isMaze: true);
-
-    private async void TryStartHudTour(bool isMaze, bool force = false)
+    private async void TryStartHouseHudTour(bool force = false)
     {
         if (_hudTourShowing || _context != UiContext.Game || Settings.Instance == null ||
             GetTree().Paused || Dialogue.IsShowing || Dialogue.IsInputBlocked || AnyPanelOpen() ||
             SceneManager.IsChanging || _cutscenePlaying || _roomFlashPlaying)
             return;
 
-        if (!force && (isMaze ? Settings.Instance.MazeHudTourSeen : Settings.Instance.HouseHudTourSeen))
+        if (!force && Settings.Instance.HouseHudTourSeen)
             return;
 
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -1115,12 +993,11 @@ public partial class GameUI : CanvasLayer
             Dialogue.IsShowing || AnyPanelOpen() || SceneManager.IsChanging)
             return;
 
-        ShowHudTour(isMaze);
+        ShowHudTour();
     }
 
-    private void ShowHudTour(bool isMaze)
+    private void ShowHudTour()
     {
-        _hudTourIsMaze = isMaze;
         _hudTourStep = 0;
         _hudTourShowing = true;
         _hudTourLayer.Visible = true;
@@ -1137,7 +1014,10 @@ public partial class GameUI : CanvasLayer
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (_context != UiContext.Game || SceneManager.IsChanging || Dialogue.IsShowing || AnyPanelOpen())
             return;
-        ShowHudTour(isMaze);
+        if (isMaze)
+            OpenMazeGuide();
+        else
+            ShowHudTour();
     }
 
     private void UpdateHudTourStep()
@@ -1150,36 +1030,28 @@ public partial class GameUI : CanvasLayer
         switch (_hudTourStep)
         {
             case 0:
-                title = _hudTourIsMaze ? "THE THREAD · MOVE" : "THE THREAD · TAB";
-                body = _hudTourIsMaze
-                    ? "This top-left line is Mara's running narrative, not a checklist. In the maze, W/S move, A/D strafe, and ←/→ turn; hold Shift to run, tap C to crouch, and press Space to jump."
-                    : "This top-left line is Mara's running narrative and current thread. Hold Tab to circle this room's chosen target; it marks one thing, not every hotspot.";
+                title = "Your Goal";
+                body = "This line tells you what to do next. Hold Tab to see a ring around your goal in the room.";
                 break;
             case 1:
-                title = "INTEGRITY · CLARITY";
-                body = _hudTourIsMaze
-                    ? "The top-right panel tracks how intact the memory is and how much Clarity remains. Keep integrity from emptying; press C to use Clarity when a detail needs to be seen truly."
-                    : "The top-right panel tracks memory integrity and your remaining Clarity. Integrity shows how strained the memory is; press C to look through Clarity when an object needs to be seen truly.";
+                title = "Memory";
+                body = "This bar is Mara's memory. It is like health: clicking on nothing makes it drop, and so does staring at the same thing. Finishing a room fills it up a little. Do not let it run out!";
                 break;
             case 2:
-                title = _hudTourIsMaze ? "MOVEMENT CARD · TAB" : "MEMORY · V / E G T R";
-                body = _hudTourIsMaze
-                    ? "The maze controls stay hidden until you hold Tab. This card is a quick reference; L toggles the torch, F uses a nearby object, and Caps Lock is held to look behind."
-                    : "The MEMORY strip holds the verbs Mara has learned. Press V or click its tab to open it; E echoes, G anchors, T traces, and R releases a memory.";
+                title = "Mara's Powers (E, G, T, R)";
+                body = "Mara learns four powers. They appear here. When a room needs one, a gold button at the bottom tells you which key to press.";
                 break;
             default:
-                title = "THE BAG · B";
-                body = _hudTourIsMaze
-                    ? "The satchel keeps collected tools and clues. Press B to open it; J opens the journal, H asks for a hint, and Esc pauses or closes a panel."
-                    : "The satchel keeps collected tools and clues. Press B to open it; J opens the journal, H asks for a hint, F interacts, and Esc pauses or closes a panel.";
+                title = "Your Bag (B)";
+                body = "Everything you pick up goes in here. Press B to open it. J opens the Journal, H gives you a hint, and Esc pauses the game.";
                 break;
         }
 
         _hudTourTitle.Text = $"{_hudTourStep + 1} / 4  ·  {title}";
         _hudTourBody.Text = body;
         _hudTourContinue.Text = _hudTourStep == 3
-            ? "Click anywhere to begin"
-            : "Click anywhere for the next tip";
+            ? "Click Anywhere to Begin"
+            : "Click Anywhere for the Next Tip";
         UpdateHudTourLayout();
     }
 
@@ -1203,16 +1075,11 @@ public partial class GameUI : CanvasLayer
         {
             if (Settings.Instance != null)
             {
-                if (_hudTourIsMaze)
-                    Settings.Instance.MazeHudTourSeen = true;
-                else
+                Settings.Instance.HouseHudTourSeen = true;
+                if ((SceneManager.CurrentScenePath ?? string.Empty).EndsWith("bedroom_prologue.tscn"))
                 {
-                    Settings.Instance.HouseHudTourSeen = true;
-                    if ((SceneManager.CurrentScenePath ?? string.Empty).EndsWith("bedroom_prologue.tscn"))
-                    {
-                        Settings.Instance.PrologueTutorialSeen = true;
-                        Settings.Instance.TutorialSeen = true;
-                    }
+                    Settings.Instance.PrologueTutorialSeen = true;
+                    Settings.Instance.TutorialSeen = true;
                 }
                 Settings.Instance.Save();
             }
@@ -1234,7 +1101,7 @@ public partial class GameUI : CanvasLayer
         {
             0 => _objectivePanel,
             1 => _statusPanel,
-            2 => _hudTourIsMaze ? _controlsChip : _verbToggleButton,
+            2 => _verbToggleButton,
             _ => _bagButton,
         };
     }
@@ -1318,45 +1185,9 @@ public partial class GameUI : CanvasLayer
         return Mathf.Clamp(v, 0f, 1f);
     }
 
-    /// <summary>During the collapse the shader itself is the takeover: it
-    /// starts half-drowned and closes to full corruption as the count ends,
-    /// whatever the underlying corruption value says.</summary>
-    private float CollapseShaderTarget()
-    {
-        float left = GameState.Instance?.CollapseSecondsLeft ?? GameState.CollapseGraceSeconds;
-        float progress = 1f - Mathf.Clamp(left / GameState.CollapseGraceSeconds, 0f, 1f);
-        float v = 0.5f + progress * 0.5f;
-        if (Settings.ReduceMotionOrDefault())
-            v *= 0.6f;
-        return Mathf.Clamp(v * Settings.CorruptionIntensityOrDefault(), 0f, 1f);
-    }
-
     /// <summary>True while any modal surface owns the screen. GameState asks
-    /// this so the collapse count never drains behind a menu.</summary>
+    /// this so nothing runs down behind a menu.</summary>
     public bool IsBlockingOverlayOpen() => AnyPanelOpen();
-
-    /// <summary>True while the shatter sequence owns the screen. Rooms
-    /// that can force a shatter (a crumbling memory, a broken bridge)
-    /// watch this to know when Mara has been given back to them.</summary>
-    public bool IsShatterPlaying => _shatterPlaying;
-
-    private void UpdateCollapsePulse()
-    {
-        if (!_collapseUiActive || GameState.Instance == null)
-            return;
-
-        float left = GameState.Instance.CollapseSecondsLeft;
-        float progress = 1f - Mathf.Clamp(left / GameState.CollapseGraceSeconds, 0f, 1f);
-
-        // Cracks spread with the count; the red drown pulses faster late.
-        _collapseCracks?.SetFracture(0.08f + progress * 0.84f);
-        double period = progress > 0.66f ? 130.0 : 230.0;
-        float pulse = Settings.ReduceMotionOrDefault()
-            ? 0.5f
-            : 0.5f + 0.5f * (float)Math.Sin(Time.GetTicksMsec() / period);
-        if (_collapseTint != null)
-            _collapseTint.Color = new Color(0.38f, 0.02f, 0.05f, 0.10f + progress * 0.17f + pulse * 0.05f);
-    }
 
     // =================================================================== input
 
@@ -1420,17 +1251,6 @@ public partial class GameUI : CanvasLayer
                 Dialogue.NotifySkipPressed();
         }
 
-        // Right-click on the Recollection choice means "not all of it" — it
-        // closes the choice while leaving Clarity armed for one object.
-        if ((_recollectionPanel?.Visible ?? false)
-            && @event is InputEventMouseButton recRight && recRight.Pressed
-            && recRight.ButtonIndex == MouseButton.Right)
-        {
-            CloseRecollectionPanel();
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-
         if (_context == UiContext.Game && MemoryVerbSystem.Active != MemoryVerb.None
             && @event is InputEventMouseButton verbRight && verbRight.Pressed
             && verbRight.ButtonIndex == MouseButton.Right)
@@ -1438,15 +1258,6 @@ public partial class GameUI : CanvasLayer
             MemoryVerbSystem.Cancel();
             GetViewport().SetInputAsHandled();
             return;
-        }
-
-        // Right-click releases Clarity from anywhere (ExamineHandler also does
-        // this over tiles; this covers clicks over empty space/UI).
-        if (_context == UiContext.Game && ClaritySystem.IsArmed
-            && @event is InputEventMouseButton rmb && rmb.Pressed && rmb.ButtonIndex == MouseButton.Right)
-        {
-            ClaritySystem.Disarm();
-            GetViewport().SetInputAsHandled();
         }
     }
 
@@ -1458,16 +1269,6 @@ public partial class GameUI : CanvasLayer
             if (@event.IsActionPressed(InputSetup.PauseGame) && AnyPanelOpen())
             {
                 HandleEscape();
-                GetViewport().SetInputAsHandled();
-            }
-            return;
-        }
-
-        if (_recollectionPanel?.Visible ?? false)
-        {
-            if (@event.IsActionPressed(InputSetup.PauseGame))
-            {
-                CloseRecollectionPanel();
                 GetViewport().SetInputAsHandled();
             }
             return;
@@ -1552,48 +1353,12 @@ public partial class GameUI : CanvasLayer
             return;
         }
 
-        // A click nothing claimed. Claimed clicks (examines, doors,
-        // triggers) call SetInputAsHandled and never reach here. In an
-        // active room, testing empty air now strains MEMORY: 2.0× the old
-        // repeat-look unit, or 2.3× for another loose click in nearly the
-        // same place. HUD-only areas are exempt; GameState also excludes
-        // journeys, thresholds and sealed rooms.
-        if (@event is InputEventMouseButton emptyClick && emptyClick.Pressed &&
-            emptyClick.ButtonIndex == MouseButton.Left && !FocusIsTextEditing() && !AnyPanelOpen())
-        {
-            float penalty = 0f;
-            var gs = GameState.Instance;
-            if (gs != null && !Dialogue.IsShowing && !Dialogue.IsInputBlocked &&
-                !_heldShowing && !SceneManager.IsChanging &&
-                !IsHudOnlyClick(emptyClick.Position))
-            {
-                penalty = gs.RegisterNonInteractableClick(emptyClick.Position);
-            }
-
-            AudioManager.Play(Sfx.UiClick, -17f, 0.9f);
-            if (penalty >= GameState.RepeatedNonInteractableClickPenalty)
-                AudioManager.Play(Sfx.CorruptionGlitch, -18f, 0.75f);
-            if (penalty > 0f && gs != null && gs.SetFlag("click_penalty_warned", save: false))
-            {
-                gs.SaveGame("click penalty learned");
-                gs.Toast("Empty clicks strain the memory. Repeated looks strain it more.");
-            }
-            return;
-        }
-
         // C remains reserved for crouching in the maze. Memory verbs
         // use E/G/T/R there too; the controls are revealed with Tab.
 
         if (@event.IsActionPressed(InputSetup.OpenJournal) && !FocusIsTextEditing())
         {
             OpenJournal();
-            GetViewport().SetInputAsHandled();
-        }
-        else if (@event.IsActionPressed(InputSetup.ToggleClarity) &&
-                 SceneManager.Instance?.CurrentScene is not HedgeMaze && !FocusIsTextEditing())
-        {
-            if (!Dialogue.IsShowing)
-                ClaritySystem.Toggle();
             GetViewport().SetInputAsHandled();
         }
         else if (@event.IsActionPressed(InputSetup.MemoryEcho) && !FocusIsTextEditing())
@@ -1652,7 +1417,7 @@ public partial class GameUI : CanvasLayer
         if (gs.DevToolsEnabled && gs.DevFreeFlashlight)
         {
             gs.ClearFlag("house_flashlight_off", save: false);
-            ShowToast("Developer light is locked on.", 1.6f, true);
+            ShowToast("The light is locked on (Dev Mode).", 1.6f, true);
             return true;
         }
 
@@ -1661,7 +1426,7 @@ public partial class GameUI : CanvasLayer
         {
             if (!gs.TryPrepareFlashlight())
             {
-                ShowToast("The flashlight has no charge. Find a spare cell.", 2f, true);
+                ShowToast("The flashlight is still recharging. Wait a moment.", 2f, true);
                 return true;
             }
             gs.ClearFlag("house_flashlight_off", save: false);
@@ -1671,10 +1436,44 @@ public partial class GameUI : CanvasLayer
 
         bool isNowOn = wasOff;
         AudioManager.Play(Sfx.FlashlightClick, isNowOn ? -7f : -9f);
-        ShowToast(isNowOn ? "Flashlight on — mouse aims the beam." :
-            "Flashlight off — press L to turn it back on.", 1.8f, true);
+        ShowToast(isNowOn ? "Flashlight on. Move the mouse to aim it." :
+            "Flashlight off. It is recharging. Press L to turn it on.", 1.8f, true);
         return true;
     }
+
+    /// <summary>A left click in the game picture that nothing claimed; see
+    /// <see cref="LooseClicks"/>. In a room this wears the memory down: 2.0,
+    /// or 2.3 for another click in nearly the same place. It is free on the
+    /// HUD, right after a line closes and while a memory skill is ready.
+    /// GameState also excludes journeys, puzzles, dark and sealed rooms.</summary>
+    public void OnLooseClick(Vector2 position)
+    {
+        var gs = GameState.Instance;
+        if (gs == null || _context != UiContext.Game || _endingPlaying || _cutscenePlaying ||
+            _shatterPlaying || GetTree().Paused || FocusIsTextEditing() || AnyPanelOpen() ||
+            Dialogue.IsShowing || Dialogue.IsInputBlocked || _heldShowing || SceneManager.IsChanging ||
+            MemoryVerbSystem.Active != MemoryVerb.None ||
+            Time.GetTicksMsec() - _lastBusyMsec <= LooseClickGraceMsec ||
+            IsHudOnlyClick(position) ||
+            (SceneManager.Instance?.CurrentScene is MemoryRoomBase room && !room.IsEmptySpot(position)))
+            return;
+
+        float penalty = gs.RegisterNonInteractableClick(position);
+        if (penalty <= 0f)
+            return;
+
+        AudioManager.Play(Sfx.UiClick, -17f, 0.9f);
+        if (penalty >= GameState.RepeatedNonInteractableClickPenalty)
+            AudioManager.Play(Sfx.CorruptionGlitch, -18f, 0.75f);
+        if (gs.SetFlag("click_penalty_warned", save: false))
+        {
+            gs.SaveGame("click penalty learned");
+            gs.Toast("Careful: clicking on nothing makes Mara's memory drop.");
+        }
+    }
+
+    private const ulong LooseClickGraceMsec = 450;
+    private ulong _lastBusyMsec;
 
     /// <summary>Screen furniture that is allowed to receive a harmless
     /// click even where its labels are mouse-transparent. Actual buttons
@@ -1685,7 +1484,7 @@ public partial class GameUI : CanvasLayer
             return true;
         if (position.X < 520f && position.Y < 132f) // objective / room label
             return true;
-        if (position.X > 780f && position.Y < 252f) // MEMORY, bag, Remember It All
+        if (position.X > 780f && position.Y < 252f) // MEMORY, bag
             return true;
         if ((_backButton?.Visible ?? false) && _backButton.GetGlobalRect().Grow(6f).HasPoint(position))
             return true;
@@ -1721,10 +1520,8 @@ public partial class GameUI : CanvasLayer
             return control.GetGlobalRect().Grow(2f).HasPoint(position);
         }
 
-        if (Over(_bagButton) || Over(_clarityButton) || Over(_backButton) || Over(_forwardButton) ||
-            Over(_verbToggleButton))
-            return true;
-        if (_topHudAlpha > 0.02f && Over(_rememberButton))
+        if (Over(_bagButton) || Over(_backButton) || Over(_forwardButton) ||
+            Over(_verbToggleButton) || Over(_skillPrompt))
             return true;
 
         foreach (var button in _verbButtons.Values)
@@ -1743,6 +1540,16 @@ public partial class GameUI : CanvasLayer
             var cancel = _confirmCancelAction;
             CloseConfirm();
             cancel?.Invoke();
+            return;
+        }
+        if (_slotPanel?.Visible ?? false)
+        {
+            CloseSlots();
+            return;
+        }
+        if (_mazeGuide?.Visible ?? false)
+        {
+            CloseMazeGuide();
             return;
         }
         if (_devPanel?.Visible ?? false)
@@ -1780,13 +1587,6 @@ public partial class GameUI : CanvasLayer
             MemoryVerbSystem.Cancel();
             return;
         }
-        if (ClaritySystem.IsArmed && !GetTree().Paused)
-        {
-            // First Esc releases Clarity; it takes a second Esc to pause.
-            ClaritySystem.Disarm();
-            return;
-        }
-
         if (GetTree().Paused)
             ResumeGame();
         else
@@ -1809,9 +1609,10 @@ public partial class GameUI : CanvasLayer
                || (_journalPanel?.Visible ?? false) || (_bagPanel?.Visible ?? false) || (_tutorialPanel?.Visible ?? false)
                || (_cutsceneRoot?.Visible ?? false) || (_endingRoot?.Visible ?? false)
                || (_shatterRoot?.Visible ?? false)
-               || (_recollectionPanel?.Visible ?? false)
                || (_photoPanel?.Visible ?? false)
                || (_confirmPanel?.Visible ?? false)
+               || (_slotPanel?.Visible ?? false)
+               || (_mazeGuide?.Visible ?? false)
                || _hudTourShowing;
     }
 
@@ -1831,7 +1632,7 @@ public partial class GameUI : CanvasLayer
 
     private void BuildBackButton()
     {
-        _backButton = new Button { Text = "\u2190 Step Back", Visible = false };
+        _backButton = new Button { Text = "\u2190 Go Back", Visible = false };
         if (_font != null)
             _backButton.AddThemeFontOverride("font", _font);
         _backButton.AddThemeFontSizeOverride("font_size", 22);
@@ -1869,7 +1670,7 @@ public partial class GameUI : CanvasLayer
         _backButton.OffsetRight = 268;
         _backButton.OffsetTop = -88;
         _backButton.OffsetBottom = -44;
-        _backButton.TooltipText = "Return to the previous view (Q)";
+        _backButton.TooltipText = "Go Back (Q)";
         _backButton.FocusMode = Control.FocusModeEnum.None;
         _backButton.MouseEntered += () => AudioManager.Play(Sfx.UiHover, -9f);
         _backButton.Pressed += GoBack;
@@ -1916,13 +1717,13 @@ public partial class GameUI : CanvasLayer
         row.AddThemeConstantOverride("separation", 6);
         _verbPanel.AddChild(row);
 
-        // The title is the tab handle: collapse the four verbs away when
+        // The title is the tab handle: fold the four verbs away when
         // the thing Mara needs to touch is on the floor beneath them.
-        _verbToggleButton = MakeButton("MEMORY  −", 16);
+        _verbToggleButton = MakeButton("Memory  −", 16);
         _verbToggleButton.Name = "MemoryVerbToggleButton";
         _verbToggleButton.CustomMinimumSize = new Vector2(132, 36);
         _verbToggleButton.FocusMode = Control.FocusModeEnum.None;
-        _verbToggleButton.TooltipText = "Collapse or expand the Memory Verb bar";
+        _verbToggleButton.TooltipText = "Show or Hide Mara's Powers";
         _verbToggleButton.Pressed += () =>
         {
             _memoryVerbBarExpanded = !_memoryVerbBarExpanded;
@@ -1944,7 +1745,7 @@ public partial class GameUI : CanvasLayer
             row.AddChild(button);
         }
 
-        _memoryEmptyLabel = MakeLabel("New verbs appear here as she learns", 12,
+        _memoryEmptyLabel = MakeLabel("Mara's powers will appear here", 12,
             new Color(0.76f, 0.72f, 0.64f, 0.86f));
         _memoryEmptyLabel.CustomMinimumSize = new Vector2(205f, 36f);
         _memoryEmptyLabel.HorizontalAlignment = HorizontalAlignment.Center;
@@ -1952,7 +1753,7 @@ public partial class GameUI : CanvasLayer
         _memoryEmptyLabel.Visible = false;
         row.AddChild(_memoryEmptyLabel);
 
-        _mazeJournalButton = MakeButton("J — Journal", 16);
+        _mazeJournalButton = MakeButton("J: Journal", 16);
         _mazeJournalButton.Name = "MazeJournalButton";
         _mazeJournalButton.CustomMinimumSize = new Vector2(132, 36);
         _mazeJournalButton.FocusMode = Control.FocusModeEnum.None;
@@ -1989,8 +1790,8 @@ public partial class GameUI : CanvasLayer
             bool active = unlocked && gs.ActiveVerb == verb;
             button.Visible = unlocked && showExpanded;
             button.Disabled = false;
-            button.Text = $"{(active ? "◆ " : string.Empty)}{MemoryVerbSystem.HotkeyLabel(verb)} — {MemoryVerbSystem.DisplayName(verb)}";
-            button.TooltipText = MemoryVerbSystem.Description(verb) + " Right-click or Esc releases it.";
+            button.Text = $"{(active ? "◆ " : string.Empty)}{MemoryVerbSystem.HotkeyLabel(verb)}: {MemoryVerbSystem.DisplayName(verb)}";
+            button.TooltipText = MemoryVerbSystem.Description(verb) + " Right-click or press Esc to turn it off.";
             button.AddThemeColorOverride("font_color", active
                 ? new Color(1f, 0.9f, 0.62f)
                 : new Color(0.93f, 0.89f, 0.82f));
@@ -2002,15 +1803,15 @@ public partial class GameUI : CanvasLayer
             _verbToggleButton.Visible = anyUnlocked || keepTabVisible;
             string shortcutHint = inMaze ? "  V" : string.Empty;
             _verbToggleButton.Text = showExpanded
-                ? $"MEMORY  −{shortcutHint}"
+                ? $"Memory  −{shortcutHint}"
                 : activeVerb != MemoryVerb.None
                     ? $"◆ {MemoryVerbSystem.DisplayName(activeVerb)}  +{shortcutHint}"
-                    : $"MEMORY  +{shortcutHint}";
+                    : $"Memory  +{shortcutHint}";
             _verbToggleButton.TooltipText = showExpanded
-                ? $"Collapse the Memory Verb bar{(inMaze ? " (V)" : string.Empty)}"
+                ? $"Hide Mara's Powers{(inMaze ? " (V)" : string.Empty)}"
                 : activeVerb != MemoryVerb.None
-                    ? $"{MemoryVerbSystem.DisplayName(activeVerb)} is held — expand the Memory Verb bar{(inMaze ? " (V)" : string.Empty)}"
-                    : $"Expand the Memory Verb bar{(inMaze ? " (V)" : string.Empty)}";
+                    ? $"{MemoryVerbSystem.DisplayName(activeVerb)} is on. Show Mara's powers{(inMaze ? " (V)" : string.Empty)}"
+                    : $"Show Mara's Powers{(inMaze ? " (V)" : string.Empty)}";
             _verbToggleButton.AddThemeColorOverride("font_color", activeVerb != MemoryVerb.None
                 ? new Color(1f, 0.9f, 0.62f)
                 : new Color(0.88f, 0.78f, 0.60f));
@@ -2094,7 +1895,7 @@ public partial class GameUI : CanvasLayer
             if (chestLock)
             {
                 _backTargetPath = "res://scenes/world/hedge_maze.tscn";
-                _backButton.Text = "Back to maze";
+                _backButton.Text = "Back to the Maze";
             }
             else if (SceneManager.TryGetBackTarget(current, out string target, out string label))
             {
@@ -2123,8 +1924,6 @@ public partial class GameUI : CanvasLayer
             return;
 
         MemoryVerbSystem.Cancel(silent: true);
-        if (ClaritySystem.IsArmed)
-            ClaritySystem.Disarm(silent: true);
         Hotspots.HideAll();
         AudioManager.Play(Sfx.UiBack, -6f);
         var gs = GameState.Instance;
@@ -2179,7 +1978,7 @@ public partial class GameUI : CanvasLayer
         _forwardButton.OffsetRight = -16;
         _forwardButton.OffsetTop = -136;
         _forwardButton.OffsetBottom = -92;
-        _forwardButton.TooltipText = "Leave this room — walked, like everywhere in this house";
+        _forwardButton.TooltipText = "Leave This Room";
         _forwardButton.FocusMode = Control.FocusModeEnum.None;
         _forwardButton.MouseEntered += () => AudioManager.Play(Sfx.UiHover, -9f);
         _forwardButton.Pressed += GoForward;
@@ -2208,8 +2007,8 @@ public partial class GameUI : CanvasLayer
             if (gs != null && gs.TryGetLeaveScene(out string leaveTarget))
             {
                 _forwardTargetPath = leaveTarget;
-                _forwardButton.Text = $"Leave for {ForwardSceneName(leaveTarget)} \u2192";
-                _forwardButton.TooltipText = "Leave this room — what you carry is enough, and you can come back";
+                _forwardButton.Text = $"Go to {ForwardSceneName(leaveTarget)} \u2192";
+                _forwardButton.TooltipText = "Leave this room. You can come back later.";
             }
             else
             {
@@ -2237,6 +2036,7 @@ public partial class GameUI : CanvasLayer
         for (int i = 0; i < 6; i++)
             sig += gs.IsShardRecovered(i) ? "1" : "0";
         sig += gs.HasFlag("backup_power_on") ? "1" : "0";
+        sig += gs.HasFlag("blackout_active") ? "1" : "0";
         return sig;
     }
 
@@ -2248,23 +2048,23 @@ public partial class GameUI : CanvasLayer
             file = file.Substring(slash + 1);
         return file switch
         {
-            "bedroom_prologue.tscn" => "the bedroom",
-            "journey_to_room_2.tscn" => "the way to the sitting room",
-            "journey_to_room_3.tscn" => "the way to the kept room",
-            "journey_to_room_4.tscn" => "the way to the hallway",
-            "journey_to_hedge_maze.tscn" => "the empty road",
-            "room_1.tscn" => "the kitchen",
-            "room_1_puzzle.tscn" => "the kitchen drawer",
-            "room_2.tscn" => "the sitting room",
-            "room_2_puzzle.tscn" => "the table drawer",
-            "room_3.tscn" => "the kept room",
-            "room_4.tscn" => "the hallway",
-            "Room_4_puzzle.tscn" => "the brass door",
-            "room_5.tscn" => "the sliding room",
-            "room_6.tscn" => "the last afternoon",
-            "hedge_maze.tscn" => "the green walls",
-            "room_7.tscn" => "the last room",
-            _ => "the new room",
+            "bedroom_prologue.tscn" => "the Bedroom",
+            "journey_to_room_2.tscn" => "the Sitting Room",
+            "journey_to_room_3.tscn" => "Ida's Room",
+            "journey_to_room_4.tscn" => "the Hallway",
+            "journey_to_hedge_maze.tscn" => "the Empty Road",
+            "room_1.tscn" => "the Kitchen",
+            "room_1_puzzle.tscn" => "the Kitchen Lock",
+            "room_2.tscn" => "the Sitting Room",
+            "room_2_puzzle.tscn" => "the Desk Drawer",
+            "room_3.tscn" => "Ida's Room",
+            "room_4.tscn" => "the Hallway",
+            "Room_4_puzzle.tscn" => "the Brass Door",
+            "room_5.tscn" => "Mara's Room",
+            "room_6.tscn" => "the Garden",
+            "hedge_maze.tscn" => "the Hedge Maze",
+            "room_7.tscn" => "the Last Room",
+            _ => "the New Room",
         };
     }
 
@@ -2287,80 +2087,9 @@ public partial class GameUI : CanvasLayer
         }
 
         MemoryVerbSystem.Cancel(silent: true);
-        if (ClaritySystem.IsArmed)
-            ClaritySystem.Disarm(silent: true);
         Hotspots.HideAll();
         AudioManager.Play(Sfx.UiClick, -6f);
         SceneManager.ChangeScene(_forwardTargetPath);
-    }
-
-    /// <summary>"Remember it all" as a standing HUD affordance: while a
-    /// Recollection is available it sits just below the persistent status chip,
-    /// in gold, instead of depending on the player arming Clarity at the lucky moment.</summary>
-    private void BuildRememberButton()
-    {
-        _rememberButton = new Button { Name = "RememberItAllButton", Text = "\u2726 Remember it all", Visible = false };
-        if (_font != null)
-            _rememberButton.AddThemeFontOverride("font", _font);
-        _rememberButton.AddThemeFontSizeOverride("font_size", 20);
-        _rememberButton.AddThemeColorOverride("font_color", new Color(1f, 0.88f, 0.58f));
-        _rememberButton.AddThemeColorOverride("font_hover_color", new Color(1f, 0.95f, 0.75f));
-
-        var normal = new StyleBoxFlat
-        {
-            BgColor = new Color(0.16f, 0.11f, 0.04f, 0.62f),
-            BorderColor = new Color(1f, 0.82f, 0.45f, 0.55f),
-        };
-        normal.SetBorderWidthAll(1);
-        normal.SetCornerRadiusAll(4);
-        normal.SetContentMarginAll(8);
-        var hover = new StyleBoxFlat
-        {
-            BgColor = new Color(0.85f, 0.65f, 0.3f, 0.3f),
-            BorderColor = new Color(1f, 0.9f, 0.6f, 0.85f),
-        };
-        hover.SetBorderWidthAll(1);
-        hover.SetCornerRadiusAll(4);
-        hover.SetContentMarginAll(8);
-        _rememberButton.AddThemeStyleboxOverride("normal", normal);
-        _rememberButton.AddThemeStyleboxOverride("hover", hover);
-        _rememberButton.AddThemeStyleboxOverride("pressed", hover);
-        _rememberButton.AddThemeStyleboxOverride("focus", hover);
-
-        // Just below the persistent top-right status chip.
-        _rememberButton.AnchorLeft = 1;
-        _rememberButton.AnchorRight = 1;
-        _rememberButton.AnchorTop = 0;
-        _rememberButton.AnchorBottom = 0;
-        _rememberButton.OffsetLeft = -316;
-        _rememberButton.OffsetRight = -88;
-        _rememberButton.OffsetTop = 140;
-        _rememberButton.OffsetBottom = 184;
-        _rememberButton.TooltipText = "Spend ALL Clarity: everything left in this room shows itself truly";
-        _rememberButton.FocusMode = Control.FocusModeEnum.None;
-        _rememberButton.MouseEntered += () => AudioManager.Play(Sfx.UiHover, -9f);
-        _rememberButton.Pressed += () =>
-        {
-            _recollectionOfferedThisArming = true;
-            MaybeOfferRecollection();
-        };
-        _hud.AddChild(_rememberButton);
-    }
-
-    private void RefreshRememberButton()
-    {
-        if (_rememberButton == null)
-            return;
-
-        var gs = GameState.Instance;
-        _rememberButton.Visible = _context == UiContext.Game
-                                  && gs != null
-                                  && InTileRoom()
-                                  && gs.CanRecollect(out _, out _)
-                                  && !AnyPanelOpen()
-                                  && !Dialogue.IsShowing
-                                  && !SceneManager.IsChanging
-                                  && !GetTree().Paused;
     }
 
     // ================================================================= context
@@ -2407,6 +2136,7 @@ public partial class GameUI : CanvasLayer
                 _devPanel.Visible = false;
             _journalPanel.Visible = false;
             _bagPanel.Visible = false;
+            _slotPanel.Visible = false;
             _openedBagFromPause = false;
             if (_cutscenePlaying)
                 RequestCutsceneSkip();
@@ -2446,14 +2176,30 @@ public partial class GameUI : CanvasLayer
         _bagPanel.Visible = false;
         _openedBagFromPause = false;
         _settingsPanel.Visible = false;
+        _slotPanel.Visible = false;
         AudioManager.Instance?.SetPausedDuck(false);
+    }
+
+    private void AskQuitToMenu()
+    {
+        if (Settings.AutoSaveOrDefault() || GameState.Instance?.DeveloperModeActive == true)
+            QuitToMenu();
+        else
+            ShowConfirm("Quit to the main menu? Autosave is off. Anything since your last save will be lost.",
+                QuitToMenu, "Yes, Quit", "Stay");
     }
 
     private void QuitToMenu()
     {
         GameState.Instance?.SaveGame("quit to menu");
+        LeaveToMenu();
+    }
+
+    private void LeaveToMenu()
+    {
         MemoryVerbSystem.Cancel(silent: true);
-        ClaritySystem.Disarm(silent: true);
+        // Whatever Mara was saying stays in the room it was said in.
+        Dialogue.CancelAll();
         ResumeGame();
         AudioManager.Instance?.StopAmbience();
         GetTree().ChangeSceneToFile(MainMenuScenePath);
@@ -2470,7 +2216,7 @@ public partial class GameUI : CanvasLayer
     {
         if (GameState.Instance?.DeveloperModeActive == true)
         {
-            OpenDeveloperPanel(fromPause: _context == UiContext.Game);
+            OpenDeveloperPanel();
             return;
         }
 
@@ -2505,16 +2251,15 @@ public partial class GameUI : CanvasLayer
         if (gs == null || !gs.BeginDeveloperSession())
             return;
 
-        AudioManager.Play(Sfx.ClarifyReveal, -6f, 1.08f);
-        OpenDeveloperPanel(fromPause: _context == UiContext.Game);
+        AudioManager.Play(Sfx.Reveal, -6f, 1.08f);
+        OpenDeveloperPanel();
     }
 
-    private void OpenDeveloperPanel(bool fromPause = false)
+    private void OpenDeveloperPanel()
     {
         if (_devPanel == null || GameState.Instance?.DeveloperModeActive != true)
             return;
 
-        _openedDevFromPause = fromPause || (_pausePanel?.Visible ?? false);
         if (_pausePanel != null)
             _pausePanel.Visible = false;
         if (_settingsPanel != null)
@@ -2538,7 +2283,6 @@ public partial class GameUI : CanvasLayer
             GetTree().Paused = true;
             RefreshDeveloperChrome();
         }
-        _openedDevFromPause = false;
     }
 
     private void RefreshDeveloperChrome()
@@ -2550,8 +2294,8 @@ public partial class GameUI : CanvasLayer
         if (_pauseSaveButton != null)
         {
             _pauseSaveButton.Text = active
-                ? "Preserve Memory (off in Dev Mode)"
-                : "Preserve Memory (Save)";
+                ? "Save (Off in Dev Mode)"
+                : "Save Game";
         }
         if (_devStatusLabel != null)
         {
@@ -2561,8 +2305,8 @@ public partial class GameUI : CanvasLayer
                     ? "no location loaded"
                     : SceneManager.CurrentScenePath;
             _devStatusLabel.Text = active
-                ? $"ACTIVE — choose a location. Every jump refills Mara's Bag with all fragments, practical items, negatives, verbs, clues, Clarity and lockpicks. Progress in this session is not saved. Current: {current}"
-                : "Dev Mode is not active.";
+                ? $"Dev Mode is on. Choose a place to go to. Mara's bag is always full here, and nothing is saved. You are at: {current}"
+                : "Dev Mode is off.";
         }
     }
 
@@ -2571,13 +2315,13 @@ public partial class GameUI : CanvasLayer
         if (SceneManager.Instance?.CurrentScene is not HedgeMaze maze)
         {
             if (_devStatusLabel != null)
-                _devStatusLabel.Text = "Coordinates can be copied while the hedge maze is loaded.";
+                _devStatusLabel.Text = "This only works in the hedge maze.";
             return;
         }
 
         string coordinates = maze.CopyCoordinatesToClipboard();
         if (_devStatusLabel != null)
-            _devStatusLabel.Text = $"COPIED TO CLIPBOARD — {coordinates}";
+            _devStatusLabel.Text = $"Copied: {coordinates}";
     }
 
     private void TeleportToDeveloperLocation(string label, string scenePath)
@@ -2587,10 +2331,7 @@ public partial class GameUI : CanvasLayer
             return;
 
         MemoryVerbSystem.Cancel(silent: true);
-        ClaritySystem.Disarm(silent: true);
         Hotspots.HideAll();
-        RoomJourney.PendingJourneyId = null;
-        RoomJourney.PendingDestination = null;
 
         bool fromMenu = _context == UiContext.Menu;
         bool prepared = fromMenu
@@ -2599,18 +2340,14 @@ public partial class GameUI : CanvasLayer
         if (!prepared)
         {
             if (_devStatusLabel != null)
-                _devStatusLabel.Text = "Developer jump could not be prepared. The preserved memory was not touched.";
+                _devStatusLabel.Text = "That place could not be opened. Your saved game is safe.";
             return;
         }
-
-        if (scenePath.EndsWith("/lockpick_rewind.tscn"))
-            LockpickRewindJourney.Arm(false, false, false, 0);
 
         if (_devPanel != null)
             _devPanel.Visible = false;
         if (_settingsPanel != null)
             _settingsPanel.Visible = false;
-        _openedDevFromPause = false;
         GetTree().Paused = false;
         AudioManager.Instance?.SetPausedDuck(false);
         RefreshHud();
@@ -2624,7 +2361,8 @@ public partial class GameUI : CanvasLayer
         }
         else
         {
-            ShowToast($"DEV MODE — {label}. Full Bag; this test session is not saved.", 4.5f);
+            ForgetHeldMoments(); // a full bag is not nineteen things just found
+            ShowToast($"Dev Mode: {label}. Your bag is full. Nothing here is saved.", 4.5f);
             SceneManager.ChangeSceneDirect(scenePath);
         }
     }
@@ -2643,7 +2381,6 @@ public partial class GameUI : CanvasLayer
             _devPanel.Visible = false;
         if (_settingsPanel != null)
             _settingsPanel.Visible = false;
-        _openedDevFromPause = false;
         RefreshDeveloperChrome();
         RefreshHud();
 
@@ -2654,6 +2391,7 @@ public partial class GameUI : CanvasLayer
         AudioManager.Instance?.SetPausedDuck(false);
         if (!string.IsNullOrWhiteSpace(restoredScene))
         {
+            ForgetHeldMoments();
             SceneManager.ChangeSceneDirect(restoredScene);
         }
         else
@@ -2742,24 +2480,24 @@ public partial class GameUI : CanvasLayer
                     AudioManager.Play(Sfx.PageTurn, -10f);
                     string body = gs != null && !string.IsNullOrWhiteSpace(gs.ShardFragments[index])
                         ? gs.ShardFragments[index]
-                        : "Recovered, but its words are still surfacing.";
+                        : "You found this one, but its words are not clear yet.";
                     string placed = gs != null && System.Array.IndexOf(gs.PlacedShardBySlot, index) >= 0
-                        ? "\n\n[ Safe: returned to the house. ]"
+                        ? "\n\n[ In its place in the last room. ]"
                         : gs?.IsFragmentLost(index) == true
                             ? gs.HasFlag(MazeStory.SealedFlag)
-                                ? "\n\n[ Lost in the hedge maze, for good. ]"
-                                : "\n\n[ Lost in the hedge maze. ]"
-                            : "\n\n[ Carried. ]";
+                                ? "\n\n[ Lost in the hedge maze for good. ]"
+                                : "\n\n[ Lost in the hedge maze. You can still get it back. ]"
+                            : "\n\n[ In your bag. ]";
                     _journalBody.Text = $"[b]{title}[/b]\n\n{body}{placed}";
                 };
                 _journalList.AddChild(btn);
             }
-            _journalBody.Text = "[i]Choose a fragment. What was recovered can be re-read; " +
-                                "what is still missing keeps its silence.[/i]";
+            _journalBody.Text = "[i]Choose a fragment to read it again. " +
+                                "The ones you have not found yet are empty.[/i]";
         }
         else if (_journalTab == 1)
         {
-            var btnAll = MakeButton("All echoes");
+            var btnAll = MakeButton("All Lines");
             btnAll.Pressed += () => ShowEchoes(gs, null);
             _journalList.AddChild(btnAll);
             ShowEchoes(gs, null);
@@ -2776,7 +2514,7 @@ public partial class GameUI : CanvasLayer
     {
         if (gs == null || gs.UnlockedClues.Count == 0)
         {
-            var none = MakeLabel("No clues noted yet.\nExamine things closely —\nwhat matters will be kept here.", 19,
+            var none = MakeLabel("No clues yet.\nLook closely at things.\nImportant ones are saved here.", 19,
                 new Color(0.85f, 0.8f, 0.72f, 0.75f));
             none.AutowrapMode = TextServer.AutowrapMode.Word;
             _journalList.AddChild(none);
@@ -2797,8 +2535,8 @@ public partial class GameUI : CanvasLayer
             }
         }
 
-        _journalBody.Text = "[i]What the house has shown you, kept in one place. " +
-                            "Choose a clue — and use the page below for your own reckoning.[/i]";
+        _journalBody.Text = "[i]All the clues you have found are here. " +
+                            "Choose one to read it. You can write your own notes below.[/i]";
 
         // Sync the free-notes page; clear dirty AFTER setting Text in case
         // the assignment itself raises TextChanged synchronously.
@@ -2810,7 +2548,7 @@ public partial class GameUI : CanvasLayer
     {
         if (gs == null || gs.EchoLog.Count == 0)
         {
-            _journalBody.Text = "[i]Nothing has been said in this house yet.[/i]";
+            _journalBody.Text = "[i]Nobody has said anything yet.[/i]";
             return;
         }
 
@@ -2969,7 +2707,7 @@ public partial class GameUI : CanvasLayer
         vbox.AddThemeConstantOverride("separation", 16);
         panel.AddChild(vbox);
 
-        _confirmEyebrow = MakeLabel("THE HOUSE ASKS", 16, new Color(0.82f, 0.72f, 0.54f, 0.9f));
+        _confirmEyebrow = MakeLabel("Are You Sure?", 16, new Color(0.82f, 0.72f, 0.54f, 0.9f));
         _confirmEyebrow.HorizontalAlignment = HorizontalAlignment.Center;
         vbox.AddChild(_confirmEyebrow);
 
@@ -3023,7 +2761,7 @@ public partial class GameUI : CanvasLayer
         }
 
         if (_confirmEyebrow != null)
-            _confirmEyebrow.Text = string.IsNullOrWhiteSpace(eyebrow) ? "THE HOUSE ASKS" : eyebrow;
+            _confirmEyebrow.Text = string.IsNullOrWhiteSpace(eyebrow) ? "Are You Sure?" : eyebrow;
         _confirmTextLabel.Text = text;
         _confirmOkButton.Text = okText;
         _confirmCancelButton.Text = cancelText;
@@ -3063,19 +2801,19 @@ public partial class GameUI : CanvasLayer
 
         string nag = roomName switch
         {
-            "Room1" => "The brass key's heavy in my hand. But an opened drawer can hold more than the one thing I came for…",
-            "Room2" => "I have the photograph. But its backing still nags at me — Dad's pencil, and a room the house keeps editing behind the glass…",
-            "Room3" => "The name tape's mine. But jars keep things in layers, and something small and cold may still be sleeping underneath what I came for…",
-            "Room4" => "The hallway's said its sentence. But this was a locksmith's house — his tools are somewhere ordinary, in some drawer I may have walked straight past…",
-            _ => "I have what this room was holding in its heart. It may still be keeping something practical in its pockets…",
+            "Room1" => "I have the brass key. But there was something else in that cabinet...",
+            "Room2" => "I have the photograph. But something is taped behind it...",
+            "Room3" => "I have the name tape. But there was something else in that jar...",
+            "Room4" => "I'm done with the photographs. But Dad was a locksmith. His tools must be somewhere in this hallway...",
+            _ => "I found the fragment. But there may be something else useful in this room...",
         };
 
-        ShowConfirm($"Am I sure I'm ready to leave?\n\n{nag}",
+        ShowConfirm($"Am I ready to leave?\n\n{nag}",
             () => _ = LeaveAnswerAsync(go: true),
-            "I'm ready — go",
-            "Not yet",
+            "I'm Ready",
+            "Not Yet",
             () => _ = LeaveAnswerAsync(go: false),
-            "Mara, TO HERSELF");
+            "Mara (Thinking)");
         return _confirmPanel.Visible;
     }
 
@@ -3087,9 +2825,9 @@ public partial class GameUI : CanvasLayer
         try
         {
             await Dialogue.ShowText(this,
-                go ? "Okay. Let's do this. I can go back anyway… I hope."
-                   : "Okay. Let me get ready first.",
-                3.4f, 576f, 486f, fontSize: 24);
+                go ? "Okay. Let's go. I can always come back."
+                   : "Okay. Let me look around first.",
+                3.4f, fontSize: 24);
         }
         finally
         {
@@ -3145,7 +2883,7 @@ public partial class GameUI : CanvasLayer
         _photoFlipCard.AddChild(_photoFlipImage);
         _photoPanel.AddChild(_photoFlipCard);
 
-        var hint = MakeLabel("Mouse wheel — look closer · drag — move over it", 18,
+        var hint = MakeLabel("Scroll: Zoom · Drag: Move the Picture", 18,
             new Color(0.85f, 0.79f, 0.67f, 0.85f));
         hint.AnchorLeft = 0.5f; hint.AnchorRight = 0.5f;
         hint.AnchorTop = 1f; hint.AnchorBottom = 1f;
@@ -3155,7 +2893,7 @@ public partial class GameUI : CanvasLayer
         hint.MouseFilter = Control.MouseFilterEnum.Ignore;
         _photoPanel.AddChild(hint);
 
-        var close = MakeButton("Put the photograph away");
+        var close = MakeButton("Put the Photograph Away");
         close.AnchorLeft = 0.5f; close.AnchorRight = 0.5f;
         close.AnchorTop = 1f; close.AnchorBottom = 1f;
         close.OffsetLeft = -150; close.OffsetRight = 150;
@@ -3227,7 +2965,7 @@ public partial class GameUI : CanvasLayer
         if (gen != _photoFlipGen || !GodotObject.IsInstanceValid(this))
             return;
 
-        _photoFlipImage.Texture = GD.Load<Texture2D>(SittingRoomDetails.BackgroundPath);
+        _photoFlipImage.Texture = GD.Load<Texture2D>(SittingRoomDetails.PhotographPath);
         AudioManager.Play(Sfx.PageTurn, -9f, 0.85f);
         _photoFlipCard.Rotation = -0.024f;
 
@@ -3269,8 +3007,6 @@ public partial class GameUI : CanvasLayer
         callback?.Invoke();
     }
 
-    public bool IsPhotoOpen => _photoPanel?.Visible ?? false;
-
     /// <summary>Putting the bag's photograph away while standing in
     /// the very room it remembers: if that room still hasn't been
     /// remembered right, Mara raises the wind herself — from here.
@@ -3296,8 +3032,8 @@ public partial class GameUI : CanvasLayer
         try
         {
             await Dialogue.ShowText(this,
-                "The room as it was is in my bag. The room as it isn't is waiting. All right, house. Blow.",
-                5.0f, 576f, 324f, fontSize: 24);
+                "I have the photo now. I know how the room really looked. Let's go.",
+                5.0f, fontSize: 24);
         }
         finally
         {
@@ -3336,12 +3072,12 @@ public partial class GameUI : CanvasLayer
 
     private static readonly string[] HeldFragmentInspectLines =
     [
-        "Her voice, first thing. I can still hear the exact shape of it. Hello to you too.",
-        "Pages turning quietly, so somebody small could sleep. I was careful even then.",
-        "Names for spiders. Jars for safekeeping. We each had our own way of not being afraid.",
-        "\"She would have loved to see how far you've come.\" Mum's voice. It's allowed to help, finally hearing it.",
-        "The letter I never send. Holding it doesn't wound the way it used to. It aches. There's a difference, and the difference is mine.",
-        "The swing. The trees. The rest of it. I know it now — so I can carry it like this. In the open.",
+        "I can still hear her voice in the morning. Good morning, Ida.",
+        "I turned the pages quietly so she could sleep. I was careful, even then.",
+        "She gave them names. I kept the jars. That was how we both dealt with being scared.",
+        "\"She would have loved to see how far you've come.\" It's good to finally hear it.",
+        "The letter I never sent. It still hurts. But I can hold it now.",
+        "The swing. The trees. The road. I know what happened now, and I can carry it.",
     ];
 
     private void InspectSelectedInHand()
@@ -3357,7 +3093,7 @@ public partial class GameUI : CanvasLayer
         {
             if (!item.InBag)
             {
-                ShowToast("It's standing in the hallway door. She'd have to take it out to hold it.");
+                ShowToast("This key is in the brass door right now. Go there to take it out.");
                 return;
             }
             CloseBag(backToPause: false);
@@ -3387,31 +3123,31 @@ public partial class GameUI : CanvasLayer
 
     private static string BagInspectLine(string id, GameState gs) => id switch
     {
-        "item_hairpin" => "Still bent. Still true. Mum did more with this than I do with both hands.",
-        "item_hall_key_bridge" => "Two posts. One arch. Hold it up and it could almost be the bridge itself — small, and possible.",
-        "item_hall_key_door" => "The little door has its own little knob. Somewhere, Dad is still delighted with himself.",
-        "item_hall_key_circle" => "Round and round, and it never ends anywhere. That used to frighten me. Now it feels like a promise being kept.",
+        "item_hairpin" => "Still bent, still useful. Just like Mum.",
+        "item_hall_key_bridge" => "The top looks like a little bridge.",
+        "item_hall_key_door" => "The tiny door even has a tiny doorknob. Dad must have loved this one.",
+        "item_hall_key_circle" => "It goes round and round and never ends.",
         "item_lockpick_set" => LockpickInspectLine(gs),
-        "item_fine_tension_wrench" => "FOR MARA'S HANDS. I keep reading it like it might change. It doesn't need to.",
-        "item_flashlight" => "On. Off. On. It's stupid, how much comfort lives in a switch that still works.",
-        "item_iron_cellar_key" => "Plain iron. No games, no pictures cut into it. The only key in this house that never pretended.",
-        "item_hammer_nails" => "The handle fits like an argument settled years ago. Some of the mending is still mine to do.",
-        "item_paper_crown" => "Baby-sized. She cut the points herself; you can see where the scissors changed their mind.",
-        _ => "Hers, and carried. That's reason enough to look at it twice.",
+        "item_fine_tension_wrench" => "\"For Mara's hands.\" I keep reading it.",
+        "item_flashlight" => "On. Off. On. It still works. That makes me feel better.",
+        "item_iron_cellar_key" => "A plain iron key. No pictures on it.",
+        "item_hammer_nails" => "It fits my hand. There's still something I need to fix.",
+        "item_paper_crown" => "I cut the points myself. You can see where the scissors slipped.",
+        _ => "It was hers. I want to look at it for a while.",
     };
 
     private static string LockpickInspectLine(GameState gs)
     {
         int left = gs.PicksLeft;
         return left >= GameState.LockpickTotal
-            ? "Seven, all sound, counted by touch the way he did it. Steel remembers hands."
-            : $"{left} sound. The broken ones ride in their pockets where my fingers can find them. Steel remembers hands — mine included, now.";
+            ? "All seven picks are still good. I counted them the way Dad did."
+            : $"{left} picks left. The broken ones are still in the roll.";
     }
 
     /// <summary>The trunk's negatives, used the only way negatives
     /// can be: taken in hand and held to whatever light the room
     /// has. Once in any place the reversed weather steadies her —
-    /// a little corruption undone, a breath of Clarity back — and
+    /// a little corruption undone — and
     /// the first light that ever goes through them finds the frame
     /// that makes them a map. After that, in a place whose light
     /// has spoken, they can still be held and looked at: looking
@@ -3436,16 +3172,16 @@ public partial class GameUI : CanvasLayer
         string line;
         if (usedHere)
         {
-            line = "Still reversed. Still bearable. This light has already told her everything it knows — but looking was never the part that cost anything.";
+            line = "I've already looked at these here. They're still beautiful.";
         }
         else
         {
             gs.SetFlag(flag, save: false);
             string[] lines =
             [
-                "Held to the light, the negatives burn backwards: dark faces, bright grass, the canal gone white as bone. Two girls at the edge of an ordinary afternoon. Unprinted isn't unloved. Some of it was only too much, that year, to look at straight.",
-                "Reversed weather. Ida mid-laugh, black against a burning garden. She never saw these. Neither did Mum, in the end. I'm the only one left who looks — so I look.",
-                "The light through them turns everything honest-side-out: the dark things bright, the bright things bearable. Breathe. Even this can be held up and looked at.",
+                "Everything is backwards. Faces are dark and the grass is white. But that's us. That's Ida, looking right at me.",
+                "She's laughing in this one. She never got to see these photos. Neither did Mum. So I'll look at them for all of us.",
+                "When I hold them up to the light, I can really see her. Breathe. I can do this.",
             ];
             int pick = 0;
             foreach (char ch in flag)
@@ -3457,11 +3193,8 @@ public partial class GameUI : CanvasLayer
             _heldInspectOnDismiss = () =>
             {
                 gs.AddCorruption(-3);
-                bool clarity = gs.RefillClarity(1);
                 AudioManager.Play(Sfx.WordChime, -10f, 0.95f);
-                ShowToast(clarity
-                    ? "Steadier. MEMORY eased, Clarity +1."
-                    : "Steadier. MEMORY eased.");
+                ShowToast("Mara feels better. Memory up.");
                 gs.SaveGame("negatives held to the light");
                 if (developedNow)
                     _ = RevealNegativesFrameAsync();
@@ -3471,7 +3204,7 @@ public partial class GameUI : CanvasLayer
         _heldShowingItem = true;
         _heldCurrentItem = null;
         AudioManager.Play(Sfx.PageTurn, -10f, 0.9f);
-        ShowHeldPickup("Photograph negatives",
+        ShowHeldPickup("Old Negatives",
             "res://assets/images/items/negatives.png", line,
             itemId: "basement_negatives_taken", firstPickup: false);
     }
@@ -3490,8 +3223,8 @@ public partial class GameUI : CanvasLayer
         try
         {
             await Dialogue.ShowText(this,
-                "Wait. This frame. Not the garden — the cellar. Dad, in lamplight, hanging his claw hammer on the inside of the little tool cabinet's door. The inside. She photographed him mid-chore and never printed it. It's been a map this whole time, waiting for a light.",
-                7f, 576f, 486f, fontSize: 24);
+                "Wait. This one isn't Ida. It's Dad, in the basement. He's hanging his hammer on the inside of the tool cabinet's door. The inside! That's where it is.",
+                7f, fontSize: 24);
         }
         finally
         {
@@ -3499,7 +3232,7 @@ public partial class GameUI : CanvasLayer
         }
         if (!GodotObject.IsInstanceValid(this))
             return;
-        ShowToast("A map in reverse: the hammer hangs inside the cellar cabinet's door — the mending tools, found the moment she's back down there.");
+        ShowToast("Now you know: the hammer hangs on the inside of the tool cabinet's door in the basement.");
         gs.SaveGame("negatives developed");
     }
 
@@ -3526,7 +3259,7 @@ public partial class GameUI : CanvasLayer
             if (!_memoryWarned)
             {
                 _memoryWarned = true;
-                ShowToast("MEMORY is about to shatter — ease off, or finish what's in front of her.");
+                ShowToast("Mara's memory is almost empty! Be careful where you click.");
                 AudioManager.Play(Sfx.ScreenCrack2, -10f, 0.85f);
             }
         }
@@ -3545,7 +3278,7 @@ public partial class GameUI : CanvasLayer
     private void BuildBagButton()
     {
         // Icon only — a worn satchel, no words. Keep it at the lower-right
-        // edge so the always-visible MEMORY / Clarity chip stays clear.
+        // edge so the always-visible MEMORY chip stays clear.
         _bagButton = new Button { Name = "BagButton", Text = string.Empty };
         _bagButton.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         var icon = GD.Load<Texture2D>("res://assets/images/ui/bag.png");
@@ -3598,73 +3331,12 @@ public partial class GameUI : CanvasLayer
         _bagButton.Pressed += ToggleBag;
         _hud.AddChild(_bagButton);
         RefreshBagButton();
-        BuildClarityButton(normal, hover);
     }
-
-    /// <summary>Clarity by mouse, beside the bag, in the three rooms that
-    /// have something false to look through. C does the same.</summary>
-    private void BuildClarityButton(StyleBox normal, StyleBox hover)
-    {
-        _clarityButton = new Button
-        {
-            Name = "ClarityButton",
-            Icon = GD.Load<Texture2D>(ClaritySystem.EyeCursorPath),
-            ExpandIcon = true,
-            Visible = false,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-            FocusMode = Control.FocusModeEnum.None,
-            CustomMinimumSize = new Vector2(60f, 60f),
-        };
-        _clarityButton.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
-        _clarityButton.OffsetLeft = -130;
-        _clarityButton.OffsetRight = -70;
-        _clarityButton.OffsetTop = -78;
-        _clarityButton.OffsetBottom = -18;
-        _clarityButton.AddThemeStyleboxOverride("normal", normal);
-        foreach (string state in new[] { "hover", "pressed", "focus" })
-            _clarityButton.AddThemeStyleboxOverride(state, hover);
-        _clarityButton.MouseEntered += () => AudioManager.Play(Sfx.UiHover, -9f);
-        _clarityButton.Pressed += () =>
-        {
-            if (!Dialogue.IsShowing)
-                ClaritySystem.Toggle();
-        };
-
-        _clarityButtonCount = MakeLabel(string.Empty, 23, new Color(1f, 0.92f, 0.7f));
-        _clarityButtonCount.AddThemeConstantOverride("outline_size", 7);
-        _clarityButtonCount.AddThemeColorOverride("font_outline_color", new Color(0.04f, 0.03f, 0.03f));
-        _clarityButtonCount.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _clarityButtonCount.OffsetRight = -5;
-        _clarityButtonCount.HorizontalAlignment = HorizontalAlignment.Right;
-        _clarityButtonCount.VerticalAlignment = VerticalAlignment.Bottom;
-        _clarityButtonCount.MouseFilter = Control.MouseFilterEnum.Ignore;
-        _clarityButton.AddChild(_clarityButtonCount);
-        _hud.AddChild(_clarityButton);
-    }
-
-    /// <summary>The three rooms with false surfaces: the only places Clarity
-    /// and "Remember it all" have anything to show.</summary>
-    private static bool InTileRoom() =>
-        AmbientSceneFileName(SceneManager.CurrentScenePath) is "room_1.tscn" or "room_2.tscn" or "room_3.tscn";
 
     /// <summary>Close-ups that bring their own way out. Q still works.</summary>
     private static bool HasOwnWayOut(string scenePath) =>
         AmbientSceneFileName(scenePath) is "kitchen_cabinet.tscn" or "jar_closeup.tscn" or
             "breaker_box.tscn" or "bridge_repair.tscn" or "lockpick_puzzle.tscn";
-
-    private void RefreshClarityButton()
-    {
-        if (_clarityButton == null)
-            return;
-        _clarityButton.Visible = InTileRoom();
-        if (!_clarityButton.Visible)
-            return;
-        int left = GameState.Instance?.ClarityCount ?? 0;
-        _clarityButtonCount.Text = left.ToString();
-        _clarityButton.TooltipText = $"Clarity (C): see one thing as it truly is. {left} left.";
-        _clarityButton.Modulate = ClaritySystem.IsArmed ? new Color(1f, 0.86f, 0.5f)
-            : left > 0 ? Colors.White : new Color(1f, 1f, 1f, 0.4f);
-    }
 
     private void BuildBagPanel()
     {
@@ -3718,7 +3390,7 @@ public partial class GameUI : CanvasLayer
         bagContents.AddThemeConstantOverride("separation", 8);
         bagScroll.AddChild(bagContents);
 
-        var fragmentHeading = MakeLabel("MEMORY FRAGMENTS", 16, new Color(0.95f, 0.84f, 0.57f, 0.95f));
+        var fragmentHeading = MakeLabel("Memory Fragments", 16, new Color(0.95f, 0.84f, 0.57f, 0.95f));
         fragmentHeading.HorizontalAlignment = HorizontalAlignment.Left;
         bagContents.AddChild(fragmentHeading);
 
@@ -3732,7 +3404,7 @@ public partial class GameUI : CanvasLayer
         _bagGrid.AddThemeConstantOverride("v_separation", 8);
         bagContents.AddChild(_bagGrid);
 
-        var itemHeading = MakeLabel("THINGS MARA'S HANDS CARRY", 16, new Color(0.95f, 0.84f, 0.57f, 0.95f));
+        var itemHeading = MakeLabel("Useful Things", 16, new Color(0.95f, 0.84f, 0.57f, 0.95f));
         itemHeading.HorizontalAlignment = HorizontalAlignment.Left;
         bagContents.AddChild(itemHeading);
 
@@ -3763,7 +3435,7 @@ public partial class GameUI : CanvasLayer
         detail.AddChild(_bagDetailStatus);
 
         // One keepsake can be held to the light: the photograph.
-        _bagPhotoButton = MakeButton("Look at the photograph");
+        _bagPhotoButton = MakeButton("Look at the Photograph");
         _bagPhotoButton.Visible = false;
         _bagPhotoButton.FocusMode = Control.FocusModeEnum.None;
         _bagPhotoButton.Pressed += () =>
@@ -3778,7 +3450,7 @@ public partial class GameUI : CanvasLayer
         // and looked at again — held up to the light the same way
         // it first was. For the negatives that IS the using: the
         // light through them is the whole trick they know.
-        _bagInspectButton = MakeButton("Take it in hand");
+        _bagInspectButton = MakeButton("Take It in Hand");
         _bagInspectButton.Visible = false;
         _bagInspectButton.FocusMode = Control.FocusModeEnum.None;
         _bagInspectButton.Pressed += InspectSelectedInHand;
@@ -3820,7 +3492,7 @@ public partial class GameUI : CanvasLayer
         vbox.AddChild(_bagVerbsLabel);
 
         vbox.AddChild(new HSeparator());
-        var close = MakeButton("Close the bag");
+        var close = MakeButton("Close the Bag");
         close.Pressed += () => CloseBag(backToPause: _openedBagFromPause);
         vbox.AddChild(close);
 
@@ -3829,8 +3501,8 @@ public partial class GameUI : CanvasLayer
 
     private static readonly string[] VentCrawlBagBlockedLines =
     [
-        "Uh, it's too tight in here. I can't reach my bag.",
-        "I should get out of here first to inspect. It's too tight.",
+        "It's too tight in here. I can't reach my bag.",
+        "It's too tight in here. I'll look at it when I get out.",
         "It's too tight to move.",
     ];
 
@@ -3850,7 +3522,7 @@ public partial class GameUI : CanvasLayer
                 % VentCrawlBagBlockedLines.Length;
         _lastVentCrawlBagBlockedLine = index;
         _ = Dialogue.ShowText(this, VentCrawlBagBlockedLines[index],
-            5.5f, 576f, 324f, fontSize: 24, forceAboveUi: true);
+            5.5f, fontSize: 24, forceAboveUi: true);
         return true;
     }
 
@@ -3865,7 +3537,6 @@ public partial class GameUI : CanvasLayer
             return;
 
         MemoryVerbSystem.Cancel(silent: true);
-        ClaritySystem.Disarm(silent: true);
         Hotspots.HideAll();
 
         _openedBagFromPause = fromPause || _pausePanel.Visible;
@@ -3917,11 +3588,11 @@ public partial class GameUI : CanvasLayer
         {
             items.Add(new PracticalItemView(
                 "item_hairpin",
-                "Mum's bent hairpin",
+                "Mum's Hairpin",
                 "res://assets/images/items/hairpin.png",
-                "IN BAG",
-                "Taken from the bedroom nightstand drawer",
-                "One of her mother's hairpins, bent from years of being borrowed for jobs it was never made for. It waited in the little drawer of Mara's childhood nightstand, in the very first room.\n\nThin enough to worry the last preserve jar open without breaking Ida's glass — tap true as the working line crosses where the rubber gives. Small practical things travel farther in this house than grand gestures do."));
+                "In Bag",
+                "Found in the drawer beside Mara's childhood bed",
+                "One of Mum's old hairpins, bent from years of use.\n\nIt is thin enough to open the last jar in Ida's room. Click when it crosses the red part of the seal."));
         }
 
         // Where a hallway key currently sleeps, if anywhere: its own
@@ -3942,14 +3613,14 @@ public partial class GameUI : CanvasLayer
             bool inserted = bed != null;
             items.Add(new PracticalItemView(
                 "item_hall_key_bridge",
-                "Copper bridge key",
+                "Copper Bridge Key",
                 "res://assets/images/items/bridge_key.png",
-                inserted ? $"{bed.ToUpperInvariant()} KEYHOLE" : "IN BAG",
+                inserted ? $"In the {bed} keyhole" : "In Bag",
                 inserted
-                    ? home ? "Standing in the hallway door's left keyhole"
-                           : $"Standing in the hallway door's {bed} keyhole — somebody else's bed"
-                    : "Found beside the brass key in the kitchen drawer",
-                "A smaller copper key gone green at the edges. Its bow is cut like a little bridge: two posts, one arch.\n\nIt is not a fragment. It has actual weight and actual teeth, and it belongs beneath the hallway door's bridge plate.",
+                    ? home ? "In the left keyhole of the brass door"
+                           : $"In the {bed} keyhole of the brass door. That is the wrong one."
+                    : "Found in the kitchen cabinet, next to the brass key",
+                "A small copper key. The top is shaped like a bridge.\n\nIt fits the left keyhole of the brass door in the hallway.",
                 inBag: !inserted));
         }
 
@@ -3959,14 +3630,14 @@ public partial class GameUI : CanvasLayer
             bool inserted = bed != null;
             items.Add(new PracticalItemView(
                 "item_hall_key_door",
-                "Little door key",
+                "Little Door Key",
                 "res://assets/images/items/door_key.png",
-                inserted ? $"{bed.ToUpperInvariant()} KEYHOLE" : "IN BAG",
+                inserted ? $"In the {bed} keyhole" : "In Bag",
                 inserted
-                    ? home ? "Standing in the hallway door's centre keyhole"
-                           : $"Standing in the hallway door's {bed} keyhole — somebody else's bed"
-                    : "Left waiting beside the sitting room globe",
-                "A little iron key whose bow is a miniature door, complete with its own impossible knob.\n\nIt waited behind the photograph until Mara remembered that room right while it crumbled around her. It belongs beneath the hallway door's little-door plate.",
+                    ? home ? "In the middle keyhole of the brass door"
+                           : $"In the {bed} keyhole of the brass door. That is the wrong one."
+                    : "Found on the desk in the sitting room",
+                "A small iron key. The top is shaped like a tiny door.\n\nIt fits the middle keyhole of the brass door in the hallway.",
                 inBag: !inserted));
         }
 
@@ -3976,14 +3647,14 @@ public partial class GameUI : CanvasLayer
             bool inserted = bed != null;
             items.Add(new PracticalItemView(
                 "item_hall_key_circle",
-                "Circle key",
+                "Circle Key",
                 "res://assets/images/items/circle_key.png",
-                inserted ? $"{bed.ToUpperInvariant()} KEYHOLE" : "IN BAG",
+                inserted ? $"In the {bed} keyhole" : "In Bag",
                 inserted
-                    ? home ? "Standing in the hallway door's right keyhole"
-                           : $"Standing in the hallway door's {bed} keyhole — somebody else's bed"
-                    : "Preserved under Ida's folded name tape",
-                "A round-bowed key with no beginning and no end to its ring, kept at the bottom of the last preserve jar.\n\nIt belongs beneath the hallway door's empty brass circle.",
+                    ? home ? "In the right keyhole of the brass door"
+                           : $"In the {bed} keyhole of the brass door. That is the wrong one."
+                    : "Found in the last jar, under Ida's name tape",
+                "A key with a plain circle on top.\n\nIt fits the right keyhole of the brass door in the hallway.",
                 inBag: !inserted));
         }
 
@@ -3991,33 +3662,33 @@ public partial class GameUI : CanvasLayer
         {
             items.Add(new PracticalItemView(
                 "item_lockpick_set",
-                "Father's lockpick set",
+                "Dad's Lockpicks",
                 "res://assets/images/items/lockpick_set.png",
-                "IN BAG",
-                "Father's oilcloth roll, carried in Mara's bag",
-                "An oilcloth roll of slender picks and a flat tension wrench, kept clean long after the hands that used them were gone.\n\nThe pick follows the mouse around the top of the lock, locked to it; hold A (or D) to turn. How far it turns before it shakes is the whole secret. There is no gauge for the steel: force a binding pick and the damage stays in it, told only by the worsening tremble and the thinning sound, until it snaps. The roll holds seven. She never saw him break one. The house is teaching her otherwise."));
+                "In Bag",
+                "Found in the hall table",
+                "Seven thin lockpicks and a wrench, rolled in cloth. They belonged to Dad.\n\nMove the mouse to move the pick. Hold A to turn the lock. Let go as soon as it shakes. If you keep holding, the pick breaks."));
         }
 
         if (gs.HasFlag("item_fine_tension_wrench"))
         {
             items.Add(new PracticalItemView(
                 "item_fine_tension_wrench",
-                "Fine tension wrench",
+                "Fine Wrench",
                 "res://assets/images/items/fine_wrench.png",
-                "FITTED",
-                "Wrapped in tissue under the apology letters",
-                "One flat strip of spring steel, thinner than anything in her father's roll. His pencil on the tissue says FOR MARA'S HANDS.\n\nFitted to the lockpick set, deep pins read about a degree sooner and binds bite a little less. It does not pick a lock for her. It only listens more kindly."));
+                "Fitted",
+                "Found under the letters in Mara's desk",
+                "A thin strip of steel. Dad wrote on the tissue: FOR MARA'S HANDS.\n\nIt works by itself. Every lock is a little easier to pick."));
         }
 
         if (gs.HasFlag(MazeStory.CrownFlag))
         {
             items.Add(new PracticalItemView(
                 MazeStory.CrownFlag,
-                "Tiny paper crown",
+                "Paper Crown",
                 "res://assets/images/items/paper_crown.png",
-                "IN BAG",
-                "Given by the child in the hedge maze",
-                "Yellow paper, four points, held together with too much glue. Mara made it at eight, for a baby who was coming home that afternoon.\n\nIt opens nothing. It was never lost, only put somewhere nobody could get at it."));
+                "In Bag",
+                "From the child in the hedge maze",
+                "A small crown made of yellow paper and too much glue. Mara made it when she was eight, on the day baby Ida came home.\n\nIt does not open anything. It is just to keep."));
         }
 
         if (gs.HasFlag("item_flashlight"))
@@ -4026,54 +3697,42 @@ public partial class GameUI : CanvasLayer
                 "item_flashlight",
                 "Flashlight",
                 "res://assets/images/items/flashlight.png",
-                "IN BAG",
-                "Her father's — top shelf of the kitchen cabinet that was never there",
-                "Her father's flashlight, heavy as a small hammer, from where his hand could find it blind in any blackout.\n\nA full cell gives about three minutes of continuous light. The HUD shows its charge; a low cell flickers, then a spare is fitted automatically. The maze uses L to switch it on or off. In the house, L controls it in the dark. Move the mouse to aim its beam, including over anything Mara is holding in her hand."));
-        }
-
-        if (gs.FlashlightSpareCells > 0)
-        {
-            int cells = gs.FlashlightSpareCells;
-            items.Add(new PracticalItemView(
-                "flashlight_spare_cells",
-                $"Flashlight spare cells ×{cells}",
-                "res://assets/images/items/spare_battery.png",
-                $"{cells} IN BAG",
-                "Cells recovered from the garden and the rooms below",
-                $"{cells} spare flashlight cell{(cells == 1 ? "" : "s")}. The next one fits automatically when the cell in Father's torch runs out."));
+                "In Bag",
+                "Found on the top shelf of the kitchen cabinet",
+                "Dad's old flashlight.\n\nMove the mouse to aim it. Press L to switch it on or off. When it runs empty it goes out, recharges by itself, and comes back on. It runs down faster in the hedge maze."));
         }
 
         if (gs.HasFlag("item_iron_cellar_key"))
         {
             items.Add(new PracticalItemView(
                 "item_iron_cellar_key",
-                "Iron cellar key",
+                "Iron Key",
                 "res://assets/images/items/iron_key.png",
-                "IN BAG",
-                "Kept beneath the loose stone by the garden gate",
-                "Their father kept the below-stairs spare where a child was trusted not to look: under a loose stone by the gate.\n\nIts plain iron teeth belong to the little tool cabinet in the basement wall."));
+                "In Bag",
+                "Found behind the loose stone in the garden wall",
+                "A plain iron key that Dad kept hidden.\n\nIt opens the tool cabinet in the basement."));
         }
 
         if (gs.HasFlag("item_hammer_nails"))
         {
             items.Add(new PracticalItemView(
                 "item_hammer_nails",
-                "Father's hammer & nails",
+                "Dad's Hammer and Nails",
                 "res://assets/images/items/hammer_nails.png",
-                "IN BAG",
-                "From the little tool cabinet under the house",
-                "A claw hammer worn smooth where his hand lived, and a twist of paper holding bridge nails older than Mara. Screwdrivers in that cabinet stood in size order; the hammer lay on top, where a reaching hand falls first.\n\nSome things in this memory are broken the plain way, and want mending the plain way."));
+                "In Bag",
+                "Found in the tool cabinet in the basement",
+                "A hammer with a worn handle, and some old nails wrapped in paper.\n\nUse them to fix the broken bridge."));
         }
 
         if (gs.HasFlag("basement_negatives_taken"))
         {
             items.Add(new PracticalItemView(
                 "basement_negatives_taken",
-                "Photograph negatives",
+                "Old Negatives",
                 "res://assets/images/items/negatives.png",
-                "IN BAG",
-                "Taken from the locked trunk below the house",
-                "A tin of negatives their mother never had printed. Held to a light they are all reversed weather: dark faces, bright grass, two girls at the edge of an ordinary afternoon.\n\nNot everything unprinted was unloved. Some of it was only too much, that year, to look at straight. Held up and looked at, they steady her — once in any place (MEMORY eased, Clarity +1)."));
+                "In Bag",
+                "Found in the trunk in the basement",
+                "Photographs of Mara and Ida that Mum never had printed.\n\nHold them up to the light to make Mara feel better: her memory gets better. This works once in each place."));
         }
 
         return items;
@@ -4102,7 +3761,7 @@ public partial class GameUI : CanvasLayer
         int practical = BuildPracticalItemViews(gs).Count;
         // The button itself stays wordless (satchel icon); the count lives
         // in the tooltip and in the bag panel.
-        _bagButton.TooltipText = $"Mara's bag — {carried} fragments carried, {recovered}/6 recovered, {practical} practical thing{(practical == 1 ? "" : "s")} (B or I)";
+        _bagButton.TooltipText = $"Mara's Bag: {carried} fragments carried, {recovered}/6 found, {practical} useful thing{(practical == 1 ? "" : "s")} (B or I)";
     }
 
     private void RefreshBag(bool selectFirstUsable = false)
@@ -4117,10 +3776,10 @@ public partial class GameUI : CanvasLayer
         {
             if (_bagPhotoButton != null) _bagPhotoButton.Visible = false;
             if (_bagInspectButton != null) _bagInspectButton.Visible = false;
-            _bagSummary.Text = "Nothing can be carried yet.";
-            _bagDetailTitle.Text = "An empty bag";
+            _bagSummary.Text = "Your bag is empty.";
+            _bagDetailTitle.Text = "Your Bag Is Empty";
             _bagDetailStatus.Text = "";
-            _bagDetailBody.Text = "[i]Recover a memory fragment and it will be kept here.[/i]";
+            _bagDetailBody.Text = "[i]Fragments you find are kept here.[/i]";
             if (_bagItemsLabel != null) _bagItemsLabel.Text = "";
             _bagVerbsLabel.Text = "";
             return;
@@ -4182,10 +3841,10 @@ public partial class GameUI : CanvasLayer
         }
 
         int placed = gs.CountPlaced();
-        _bagSummary.Text = $"Fragments carried {gs.CountCarried()} · Recovered {gs.CountRecovered()}/{GameState.MaxShards}" +
-                           (placed > 0 ? $" · Returned {placed}" : "") +
+        _bagSummary.Text = $"In Bag {gs.CountCarried()} · Found {gs.CountRecovered()}/{GameState.MaxShards}" +
+                           (placed > 0 ? $" · Placed {placed}" : "") +
                            (gs.LostFragmentCount > 0 ? $" · Lost {gs.LostFragmentCount}" : "") +
-                           $" · Practical things {practicalItems.Count}";
+                           $" · Useful Things {practicalItems.Count}";
 
         foreach (var child in _bagGrid.GetChildren())
             child.QueueFree();
@@ -4210,7 +3869,7 @@ public partial class GameUI : CanvasLayer
             slot.CustomMinimumSize = new Vector2(164, 138);
             slot.FocusMode = Control.FocusModeEnum.None;
             slot.Disabled = !recovered;
-            slot.TooltipText = recovered ? GameState.ShardTitles[index] : "Not recovered yet";
+            slot.TooltipText = recovered ? GameState.ShardTitles[index] : "Not Found Yet";
             slot.Pressed += () =>
             {
                 _bagSelectedItemId = string.Empty;
@@ -4268,7 +3927,7 @@ public partial class GameUI : CanvasLayer
             name.MouseFilter = Control.MouseFilterEnum.Ignore;
             slotBox.AddChild(name);
 
-            var status = MakeLabel(carried ? "IN BAG" : lost ? "LOST" : placedSlot >= 0 ? "RETURNED" : "NOT FOUND", 14,
+            var status = MakeLabel(carried ? "In Bag" : lost ? "Lost" : placedSlot >= 0 ? "In Its Frame" : "Not Found", 14,
                 carried ? new Color(1f, 0.84f, 0.5f)
                         : lost ? new Color(0.9f, 0.5f, 0.45f)
                         : placedSlot >= 0 ? new Color(0.66f, 0.8f, 1f)
@@ -4284,7 +3943,7 @@ public partial class GameUI : CanvasLayer
         {
             if (practicalItems.Count == 0)
             {
-                var empty = MakeLabel("Nothing practical yet — Mara's hands are empty.", 17,
+                var empty = MakeLabel("You have not found any useful things yet.", 17,
                     new Color(0.68f, 0.62f, 0.52f, 0.72f));
                 empty.CustomMinimumSize = new Vector2(540, 48);
                 empty.HorizontalAlignment = HorizontalAlignment.Center;
@@ -4301,7 +3960,7 @@ public partial class GameUI : CanvasLayer
                     var slot = MakeButton(string.Empty, 16);
                     slot.CustomMinimumSize = new Vector2(164, 118);
                     slot.FocusMode = Control.FocusModeEnum.None;
-                    slot.TooltipText = $"{itemView.Name} — {itemView.DetailStatus}";
+                    slot.TooltipText = $"{itemView.Name}: {itemView.DetailStatus}";
                     slot.Pressed += () =>
                     {
                         _bagSelectedItemId = itemView.Id;
@@ -4375,9 +4034,9 @@ public partial class GameUI : CanvasLayer
                 _bagInspectButton.Visible = selectedItem.InBag;
                 _bagInspectButton.Text = negatives
                     ? (gs.HasFlag(NegativesHeldHereFlag()) && gs.HasFlag("negatives_developed")
-                        ? "Take in hand — this light has spoken"
-                        : "Take in hand — hold to the light")
-                    : "Take it in hand";
+                        ? "Take in Hand (Already Used Here)"
+                        : "Take in Hand (Hold to the Light)")
+                    : "Take in Hand";
             }
             _bagDetailTitle.Text = selectedItem.Name;
             _bagDetailStatus.Text = selectedItem.DetailStatus;
@@ -4389,15 +4048,15 @@ public partial class GameUI : CanvasLayer
             if (_bagInspectButton != null)
             {
                 _bagInspectButton.Visible = gs.IsCarried(index);
-                _bagInspectButton.Text = "Take it in hand";
+                _bagInspectButton.Text = "Take in Hand";
             }
             if (_bagPhotoButton != null) _bagPhotoButton.Visible = index == 1 && !gs.IsFragmentLost(1);
             _bagDetailTitle.Text = GameState.ShardTitles[index];
             _bagDetailStatus.Text = gs.IsCarried(index)
-                ? "In Mara's bag"
+                ? "In Mara's Bag"
                 : gs.IsFragmentLost(index)
-                    ? "Lost in the hedge maze"
-                    : "Returned to the last room";
+                    ? "Lost in the Hedge Maze"
+                    : "In Its Place in the Last Room";
             string body = !string.IsNullOrWhiteSpace(gs.ShardFragments[index])
                 ? gs.ShardFragments[index]
                 : GameState.DefaultShardFragments[index];
@@ -4407,9 +4066,9 @@ public partial class GameUI : CanvasLayer
         {
             if (_bagPhotoButton != null) _bagPhotoButton.Visible = false;
             if (_bagInspectButton != null) _bagInspectButton.Visible = false;
-            _bagDetailTitle.Text = "Nothing carried yet";
-            _bagDetailStatus.Text = "The bag is light.";
-            _bagDetailBody.Text = "[i]Fragments Mara recovers will be kept here until the last room asks for them back. The Memory Journal (J) still keeps everything she has heard.[/i]";
+            _bagDetailTitle.Text = "Nothing Here Yet";
+            _bagDetailStatus.Text = "Your bag is light.";
+            _bagDetailBody.Text = "[i]Fragments are kept here until you place them in the last room. Your Journal (J) also saves everything Mara has heard.[/i]";
         }
 
         var learned = new List<string>();
@@ -4419,14 +4078,14 @@ public partial class GameUI : CanvasLayer
                 learned.Add($"{GameState.VerbDisplayName(verb)} ({MemoryVerbSystem.HotkeyLabel(verb)})");
         }
         _bagVerbsLabel.Text = learned.Count > 0
-            ? "Ways of remembering: " + string.Join(" · ", learned) + " — Mara's notes are in the Journal (J)."
-            : "Ways of remembering: none learned yet — the house will teach them as the story gives them to her.";
+            ? "Powers learned: " + string.Join(" · ", learned) + ". How to use them is in your Journal (J)."
+            : "Powers learned: none yet. Mara will learn them as you play.";
 
         if (_bagItemsLabel != null)
         {
             _bagItemsLabel.Text = practicalItems.Count > 0
-                ? $"Practical things are pictured in the bag below the fragments ({practicalItems.Count}). Click one to turn it over in Mara's hands."
-                : "Practical things Mara picks up will be pictured in the bag below the fragments.";
+                ? $"Useful things are shown below the fragments ({practicalItems.Count}). Click one to look at it."
+                : "Useful things you pick up are shown below the fragments.";
         }
     }
 
@@ -4531,24 +4190,14 @@ public partial class GameUI : CanvasLayer
                 + Mathf.Max(objectiveH, 25f) + 20f;
         }
 
-        // Clarity pips (ColorRects — no font-glyph roulette).
-        int clarity = gs?.ClarityCount ?? 0;
-        for (int i = 0; i < _clarityPips.GetChildCount(); i++)
-        {
-            if (_clarityPips.GetChild(i) is ColorRect pip)
-                pip.Color = i < clarity
-                    ? new Color(0.95f, 0.87f, 0.65f, 0.95f)
-                    : new Color(0.4f, 0.36f, 0.3f, 0.5f);
-        }
-
         var tier = gs?.CurrentTier ?? CorruptionTier.Calm;
-        _integrityLabel.Text = "MEMORY — " + GameState.TierDisplayName(tier).ToUpperInvariant();
+        _integrityLabel.Text = "Memory: " + GameState.TierDisplayName(tier);
         _integrityBar.Value = 1f - (gs?.Corruption01 ?? 0f);
 
         _shardLabel.Text = gs != null
             ? $"Fragments  {gs.CountRecovered() - gs.LostFragmentCount}/{GameState.MaxShards}" +
               (gs.LostFragmentCount > 0 ? $"   ·   Lost {gs.LostFragmentCount}" : "") +
-              (gs.CountPlaced() > 0 && gs.LostFragmentCount == 0 ? $"   ·   Returned {gs.CountPlaced()}" : "")
+              (gs.CountPlaced() > 0 && gs.LostFragmentCount == 0 ? $"   ·   Placed {gs.CountPlaced()}" : "")
             : string.Empty;
 
         RefreshBagButton();
@@ -4570,22 +4219,22 @@ public partial class GameUI : CanvasLayer
         if (!show || gs == null)
             return;
 
-        int spares = gs.FlashlightSpareCells;
-        string reserve = spares == 1 ? "1 spare cell" : $"{spares} spare cells";
         if (infinite)
         {
-            _flashlightBatteryLabel.Text = "FLASHLIGHT · INFINITE BATTERY";
+            _flashlightBatteryLabel.Text = "Flashlight: Never Runs Out";
             _flashlightBatteryLabel.AddThemeColorOverride("font_color", new Color(0.78f, 0.9f, 0.76f));
         }
         else
         {
-            _flashlightBatteryLabel.Text = !gs.FlashlightHasCharge
-                ? $"FLASHLIGHT · EMPTY · {reserve}"
-                : gs.FlashlightBatteryLow
-                    ? $"FLASHLIGHT · LOW · {reserve}"
-                    : $"FLASHLIGHT · {reserve}";
+            _flashlightBatteryLabel.Text = gs.FlashlightRecharging
+                ? "Flashlight: Recharging..."
+                : gs.HasFlag("house_flashlight_off")
+                    ? "Flashlight: Off (L)"
+                    : gs.FlashlightBatteryLow
+                        ? "Flashlight: Low"
+                        : "Flashlight (L)";
             _flashlightBatteryLabel.AddThemeColorOverride("font_color",
-                !gs.FlashlightHasCharge
+                gs.FlashlightRecharging
                     ? new Color(1f, 0.44f, 0.34f)
                     : gs.FlashlightBatteryLow
                         ? new Color(1f, 0.7f, 0.38f)
@@ -4666,7 +4315,7 @@ public partial class GameUI : CanvasLayer
     }
 
     /// <summary>Translucent sibling of MakePanel for surfaces that float
-    /// over the room itself (objective, MEMORY/Clarity status): the memory
+    /// over the room itself (objective, MEMORY status): the memory
     /// stays visible underneath them. Modal panels keep the solid panel.</summary>
     private static PanelContainer MakeHudPanel()
     {
@@ -4711,146 +4360,6 @@ public partial class GameUI : CanvasLayer
         var rect = new ColorRect { Color = new Color(0, 0, 0, 0.55f), MouseFilter = Control.MouseFilterEnum.Stop };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         return rect;
-    }
-
-    /// <summary>The house taking a room back: a drowning red tint, spreading
-    /// cracks, an explanation, and a huge corrupt count. Sits above the
-    /// world and the corruption shader, below the HUD chips and menus;
-    /// every part ignores the mouse so play never stops.</summary>
-    private void BuildCollapseOverlay()
-    {
-        _collapseRoot = new Control { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, Name = "CollapseOverlay" };
-        _collapseRoot.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        AddChild(_collapseRoot);
-
-        _collapseTint = new ColorRect
-        {
-            Color = new Color(0.38f, 0.02f, 0.05f, 0f),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        _collapseTint.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _collapseRoot.AddChild(_collapseTint);
-
-        _collapseCracks = new ShatterCrackOverlay { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _collapseCracks.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _collapseRoot.AddChild(_collapseCracks);
-
-        var warningPanel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        var warningStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0.09f, 0.015f, 0.025f, 0.84f),
-            BorderColor = new Color(0.72f, 0.14f, 0.16f, 0.85f),
-        };
-        warningStyle.SetBorderWidthAll(1);
-        warningStyle.SetCornerRadiusAll(4);
-        warningStyle.ContentMarginLeft = 18;
-        warningStyle.ContentMarginRight = 18;
-        warningStyle.ContentMarginTop = 10;
-        warningStyle.ContentMarginBottom = 10;
-        warningPanel.AddThemeStyleboxOverride("panel", warningStyle);
-        warningPanel.AnchorLeft = 0.5f;
-        warningPanel.AnchorRight = 0.5f;
-        warningPanel.OffsetLeft = -452;
-        warningPanel.OffsetRight = 452;
-        warningPanel.OffsetTop = 76;
-        warningPanel.OffsetBottom = 146;
-        var warning = MakeLabel(
-            "CLARITY IS GONE — the house is taking this room back. Find what remains and open its lock before the count ends, or everything here corrupts.",
-            21, new Color(0.98f, 0.88f, 0.8f, 0.98f));
-        warning.AutowrapMode = TextServer.AutowrapMode.Word;
-        warning.HorizontalAlignment = HorizontalAlignment.Center;
-        warning.MouseFilter = Control.MouseFilterEnum.Ignore;
-        warningPanel.AddChild(warning);
-        _collapseRoot.AddChild(warningPanel);
-
-        var timerPanel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        var timerStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0.05f, 0.008f, 0.014f, 0.88f),
-            BorderColor = new Color(0.8f, 0.18f, 0.2f, 0.9f),
-            ShadowColor = new Color(0.4f, 0.02f, 0.03f, 0.55f),
-            ShadowSize = 14,
-        };
-        timerStyle.SetBorderWidthAll(2);
-        timerStyle.SetCornerRadiusAll(6);
-        timerStyle.ContentMarginLeft = 22;
-        timerStyle.ContentMarginRight = 22;
-        timerStyle.ContentMarginTop = 2;
-        timerStyle.ContentMarginBottom = 6;
-        timerPanel.AddThemeStyleboxOverride("panel", timerStyle);
-        timerPanel.AnchorLeft = 0.5f;
-        timerPanel.AnchorRight = 0.5f;
-        timerPanel.OffsetLeft = -78;
-        timerPanel.OffsetRight = 78;
-        timerPanel.OffsetTop = 156;
-        timerPanel.OffsetBottom = 240;
-        _collapseTimerLabel = MakeLabel("15", 64, new Color(1f, 0.92f, 0.82f));
-        _collapseTimerLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        _collapseTimerLabel.VerticalAlignment = VerticalAlignment.Center;
-        _collapseTimerLabel.MouseFilter = Control.MouseFilterEnum.Ignore;
-        timerPanel.AddChild(_collapseTimerLabel);
-        _collapseRoot.AddChild(timerPanel);
-    }
-
-    private void OnCollapseStarted()
-    {
-        _collapseUiActive = true;
-        if (_collapseRoot != null)
-            _collapseRoot.Visible = true;
-        _collapseCracks?.ResetCracks();
-        _collapseCracks?.SetFracture(0.08f);
-
-        AudioManager.Play(Sfx.CorruptionGlitch, -4f, 0.8f);
-        AudioManager.Play(Sfx.ScreenCrack1, -6f);
-        AudioManager.Play(Sfx.CorruptionWhisper, -11f, 0.75f);
-        AudioManager.Instance?.PlayCollapseMusic();
-        UpdateCollapseTimer(GameState.CollapseGraceSeconds);
-    }
-
-    private void OnCollapseTicked(float secondsLeft)
-    {
-        UpdateCollapseTimer(secondsLeft);
-        int whole = Mathf.CeilToInt(Mathf.Max(secondsLeft, 0f));
-
-        // The count, audible — rising and louder as the room goes.
-        AudioManager.PlayVaried(Sfx.ClockTick, whole <= 5 ? -3.5f : -8f,
-            1f + (GameState.CollapseGraceSeconds - whole) * 0.02f, 0.01f);
-        if (whole == 10)
-            AudioManager.Play(Sfx.ScreenCrack2, -7f, 0.95f);
-        else if (whole == 5)
-        {
-            AudioManager.Play(Sfx.ScreenCrack2, -5f, 1.08f);
-            AudioManager.Play(Sfx.CorruptionWhisper, -10f, 0.85f);
-        }
-    }
-
-    private void UpdateCollapseTimer(float secondsLeft)
-    {
-        if (_collapseTimerLabel == null)
-            return;
-        int whole = Mathf.CeilToInt(Mathf.Max(secondsLeft, 0f));
-        _collapseTimerLabel.Text = whole.ToString();
-        float danger = 1f - Mathf.Clamp(secondsLeft / GameState.CollapseGraceSeconds, 0f, 1f);
-        _collapseTimerLabel.AddThemeColorOverride("font_color",
-            new Color(1f, Mathf.Lerp(0.92f, 0.3f, danger), Mathf.Lerp(0.82f, 0.2f, danger)));
-    }
-
-    private void OnCollapseEnded(bool rescued)
-    {
-        _collapseUiActive = false;
-        if (_collapseRoot != null)
-            _collapseRoot.Visible = false;
-        _collapseCracks?.ResetCracks();
-        if (_collapseTint != null)
-            _collapseTint.Color = new Color(0.38f, 0.02f, 0.05f, 0f);
-
-        if (rescued)
-        {
-            AudioManager.Instance?.RestoreSceneMusic();
-            AudioManager.Play(Sfx.ClarifyReveal, -6f, 0.9f);
-        }
-        // Not rescued: either the shatter sequence owns the audio now, or a
-        // scene change already picked the next room's score.
     }
 
     private void BuildCorruptionOverlay()
@@ -4924,8 +4433,8 @@ public partial class GameUI : CanvasLayer
         _gameplayTorchLensIndicator.AnchorBottom = 1f;
         // Keep the lit lens as a sibling, not a child, so the hand's
         // beam-based dimming cannot wash out the on-state indicator.
-        // Layer 1 puts both over the room's darkness, below the speech
-        // bubble (2) and the HUD proper (90).
+        // Layer 1 puts both over the room's darkness, below the
+        // dialogue box (2) and the HUD proper (90).
         _blackoutLayer.AddChild(_gameplayTorchHand);
         _blackoutLayer.AddChild(_gameplayTorchLensIndicator);
     }
@@ -4988,8 +4497,10 @@ public partial class GameUI : CanvasLayer
         float swayWeight = 1f - Mathf.Exp(-Mathf.Max(delta, 0f) * 10f);
         _torchHandSway = _torchHandSway.Lerp(targetSway, swayWeight);
 
-        const float rightInset = 24f;
-        const float bottomInset = 12f;
+        // Past the corner by as much as it can sway, so the sleeve never
+        // ends in mid-air before the edge of the screen.
+        const float rightInset = -18f;
+        const float bottomInset = -10f;
         _gameplayTorchHand.OffsetLeft = -width - rightInset + _torchHandSway.X;
         _gameplayTorchHand.OffsetRight = -rightInset + _torchHandSway.X;
         _gameplayTorchHand.OffsetTop = -height - bottomInset + _torchHandSway.Y;
@@ -5027,8 +4538,8 @@ public partial class GameUI : CanvasLayer
         float beamFalloff = 1f - Mathf.Clamp(
             (distance - beamRadius * 0.35f) / Mathf.Max(beamRadius * 0.65f, 1f), 0f, 1f);
         float lightLevel = beamCanLightHand
-            ? Mathf.Lerp(0.16f, 1f, beamFalloff)
-            : 0.16f;
+            ? Mathf.Lerp(0.42f, 1f, beamFalloff)
+            : 0.42f;
         // No added amber glow: only the aimed circle lifts the hand out
         // of shadow, in neutral light with a dim silhouette outside it.
         _gameplayTorchHand.Modulate = new Color(lightLevel, lightLevel, lightLevel, 0.96f);
@@ -5067,7 +4578,7 @@ public partial class GameUI : CanvasLayer
         objectivePanel.AddChild(_objectiveLabel);
         _topHud.AddChild(objectivePanel);
 
-        // Integrity + clarity (top-right) — translucent over the room.
+        // Integrity (top-right) — translucent over the room.
         _statusPanel = MakeHudPanel();
         var statusPanel = _statusPanel;
         statusPanel.AnchorLeft = 1;
@@ -5075,12 +4586,12 @@ public partial class GameUI : CanvasLayer
         statusPanel.OffsetLeft = -316;
         statusPanel.OffsetRight = -16;
         statusPanel.OffsetTop = 14;
-        statusPanel.OffsetBottom = 168;
+        statusPanel.OffsetBottom = 14; // as tall as what is in it
         statusPanel.MouseFilter = Control.MouseFilterEnum.Ignore;
 
         var statusBox = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         statusBox.AddThemeConstantOverride("separation", 5);
-        _integrityLabel = MakeLabel("MEMORY — INTACT", 21);
+        _integrityLabel = MakeLabel("Memory: Intact", 21);
         statusBox.AddChild(_integrityLabel);
 
         _integrityBar = new ProgressBar
@@ -5097,23 +4608,6 @@ public partial class GameUI : CanvasLayer
         _integrityBar.AddThemeStyleboxOverride("background", barBg);
         _integrityBar.AddThemeStyleboxOverride("fill", barFill);
         statusBox.AddChild(_integrityBar);
-
-        var clarityRow = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        clarityRow.AddThemeConstantOverride("separation", 8);
-        clarityRow.AddChild(MakeLabel("Clarity", 19));
-        _clarityPips = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _clarityPips.AddThemeConstantOverride("separation", 5);
-        for (int i = 0; i < Globals.MaxClarity; i++)
-        {
-            _clarityPips.AddChild(new ColorRect
-            {
-                CustomMinimumSize = new Vector2(13, 13),
-                Color = new Color(0.95f, 0.87f, 0.65f, 0.95f),
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            });
-        }
-        clarityRow.AddChild(_clarityPips);
-        statusBox.AddChild(clarityRow);
 
         _shardLabel = MakeLabel("", 19);
         statusBox.AddChild(_shardLabel);
@@ -5160,6 +4654,7 @@ public partial class GameUI : CanvasLayer
         _toastPanel.OffsetTop = 138;
         _toastPanel.OffsetBottom = 206;
         _hud.AddChild(_toastPanel);
+        BuildSkillPrompt();
 
         _toastLabel = MakeLabel("", 23, new Color(0.96f, 0.9f, 0.78f, 0.95f));
         _toastLabel.AnchorLeft = 0.5f;
@@ -5173,36 +4668,6 @@ public partial class GameUI : CanvasLayer
         _toastLabel.Visible = false;
         _toastLabel.MouseFilter = Control.MouseFilterEnum.Ignore;
         _hud.AddChild(_toastLabel);
-
-        // Controls reminder (bottom-left). Bare pale text washed out against
-        // the bright rooms, so it sits on a slim dark chip like the toasts.
-        var controlsChip = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        var controlsStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0.05f, 0.045f, 0.04f, 0.9f),
-            BorderColor = new Color(0.72f, 0.62f, 0.45f, 0.3f),
-        };
-        controlsStyle.SetBorderWidthAll(1);
-        controlsStyle.SetCornerRadiusAll(4);
-        controlsStyle.ContentMarginLeft = 12;
-        controlsStyle.ContentMarginRight = 12;
-        controlsStyle.ContentMarginTop = 5;
-        controlsStyle.ContentMarginBottom = 5;
-        controlsChip.AddThemeStyleboxOverride("panel", controlsStyle);
-        controlsChip.AnchorTop = 1;
-        controlsChip.AnchorBottom = 1;
-        controlsChip.OffsetLeft = 12;
-        // Wide enough for the whole line of keys (including Tab's new
-        // HUD peek; the panel takes its own minimum, so clear it comfortably).
-        controlsChip.OffsetRight = 1004;
-        controlsChip.OffsetTop = -40;
-        controlsChip.OffsetBottom = -8;
-        _controlsLabel = MakeLabel("Tab — room target      C — clarity      E/G/T/R — memory verbs      F — use      H — hint      B — bag      J — journal      Q — back      Esc — pause",
-            16, new Color(0.93f, 0.89f, 0.82f, 0.92f));
-        _controlsLabel.MouseFilter = Control.MouseFilterEnum.Ignore;
-        controlsChip.AddChild(_controlsLabel);
-        _hud.AddChild(controlsChip);
-        _controlsChip = controlsChip;
     }
 
     private void BuildPausePanel()
@@ -5225,7 +4690,7 @@ public partial class GameUI : CanvasLayer
         vbox.AddThemeConstantOverride("separation", 10);
         panel.AddChild(vbox);
 
-        var title = MakeLabel("The house holds its breath.", 30);
+        var title = MakeLabel("Paused", 30);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         vbox.AddChild(title);
         vbox.AddChild(new HSeparator());
@@ -5235,15 +4700,15 @@ public partial class GameUI : CanvasLayer
         resume.Pressed += ResumeGame;
         vbox.AddChild(resume);
 
-        var journal = MakeButton("Memory Journal");
+        var journal = MakeButton("Journal");
         journal.Pressed += () => OpenJournal(fromPause: true);
         vbox.AddChild(journal);
 
-        var bag = MakeButton("Bag / Inventory");
+        var bag = MakeButton("Bag");
         bag.Pressed += () => OpenBag(fromPause: true);
         vbox.AddChild(bag);
 
-        var hudTour = MakeButton("HUD Tour");
+        var hudTour = MakeButton("Show the Tips Again");
         hudTour.Pressed += StartHudTourFromPause;
         vbox.AddChild(hudTour);
 
@@ -5253,24 +4718,25 @@ public partial class GameUI : CanvasLayer
 
         _devPauseButton = MakeButton("Dev Locations");
         _devPauseButton.Visible = false;
-        _devPauseButton.Pressed += () => OpenDeveloperPanel(fromPause: true);
+        _devPauseButton.Pressed += () => OpenDeveloperPanel();
         vbox.AddChild(_devPauseButton);
 
-        _pauseSaveButton = MakeButton("Preserve Memory (Save)");
+        _pauseSaveButton = MakeButton("Save Game");
         _pauseSaveButton.Pressed += () =>
         {
             if (GameState.Instance?.DeveloperModeActive == true)
-            {
-                ShowToast("DEV MODE: this throwaway test session is not saved.");
-                return;
-            }
-            GameState.Instance?.SaveGame("manual");
-            ShowToast("Memory preserved.");
+                ShowToast("Dev Mode: nothing here is saved.");
+            else
+                OpenSlots(SlotMode.Save);
         };
         vbox.AddChild(_pauseSaveButton);
 
-        var quit = MakeButton("Leave to Main Menu");
-        quit.Pressed += QuitToMenu;
+        var load = MakeButton("Load Game");
+        load.Pressed += () => OpenSlots(SlotMode.Load);
+        vbox.AddChild(load);
+
+        var quit = MakeButton("Quit to Main Menu");
+        quit.Pressed += AskQuitToMenu;
         vbox.AddChild(quit);
 
         AddChild(_pausePanel);
@@ -5312,23 +4778,26 @@ public partial class GameUI : CanvasLayer
 
         vbox.AddChild(new HSeparator());
 
-        AddSliderRow(vbox, "Text speed", 0, 160, 5,
+        AddSliderRow(vbox, "Text Speed", 0, 160, 5,
             () => Settings.Instance.TextSpeedCps,
             v => Settings.Instance.TextSpeedCps = v,
-            v => v <= 0 ? "instant" : $"{(int)v} chars/s");
-        AddToggle(vbox, "Auto-advance dialogue",
+            v => v <= 0 ? "instant" : $"{(int)v} Letters per Second");
+        AddToggle(vbox, "Next Line Automatically",
             () => Settings.Instance.AutoAdvanceDialogue,
             v => Settings.Instance.AutoAdvanceDialogue = v);
+        AddToggle(vbox, "Autosave (Slot 1)",
+            () => Settings.Instance.AutoSave,
+            v => Settings.Instance.AutoSave = v);
 
         vbox.AddChild(new HSeparator());
 
-        AddToggle(vbox, "Fullscreen (keep game resolution)",
+        AddToggle(vbox, "Fullscreen",
             () => Settings.Instance.Fullscreen,
             v => Settings.Instance.Fullscreen = v);
-        AddToggle(vbox, "Reduce motion / flashing",
+        AddToggle(vbox, "Less Motion and Flashing",
             () => Settings.Instance.ReduceMotion,
             v => Settings.Instance.ReduceMotion = v);
-        AddSliderRow(vbox, "Corruption effects", 0, 1, 0.05,
+        AddSliderRow(vbox, "Screen Distortion", 0, 1, 0.05,
             () => Settings.Instance.CorruptionIntensity,
             v => Settings.Instance.CorruptionIntensity = v,
             v => $"{(int)(v * 100)}%");
@@ -5378,7 +4847,7 @@ public partial class GameUI : CanvasLayer
         inner.AddThemeConstantOverride("separation", 9);
         scroll.AddChild(inner);
 
-        var title = MakeLabel("DEV MODE — LOCATIONS", 32, new Color(1f, 0.84f, 0.5f, 0.98f));
+        var title = MakeLabel("Dev Mode: Places", 32, new Color(1f, 0.84f, 0.5f, 0.98f));
         title.HorizontalAlignment = HorizontalAlignment.Center;
         inner.AddChild(title);
 
@@ -5393,7 +4862,7 @@ public partial class GameUI : CanvasLayer
         // autoload, so a place being tested on its own can use them
         // without the whole throwaway session.
         inner.AddChild(new HSeparator());
-        var toolsTitle = MakeLabel("DEV TOOLS", 21, new Color(0.72f, 0.88f, 0.7f, 0.95f));
+        var toolsTitle = MakeLabel("Dev Tools", 21, new Color(0.72f, 0.88f, 0.7f, 0.95f));
         toolsTitle.HorizontalAlignment = HorizontalAlignment.Center;
         inner.AddChild(toolsTitle);
 
@@ -5408,44 +4877,44 @@ public partial class GameUI : CanvasLayer
         toolsRight.AddThemeConstantOverride("separation", 2);
         toolsRow.AddChild(toolsRight);
 
-        AddDevToggle(toolsLeft, "Dev tools", () => GameState.Instance?.DevToolsEnabled ?? false,
+        AddDevToggle(toolsLeft, "Dev Tools", () => GameState.Instance?.DevToolsEnabled ?? false,
             v => GameState.Instance?.SetDevToolsEnabled(v), isMaster: true);
         AddDevToggle(toolsLeft, "Coordinates", () => GameState.Instance?.DevShowCoordinates ?? false,
             v => GameState.Instance?.SetDevShowCoordinates(v));
-        var copyCoordinates = MakeButton("Copy coordinates", 18);
+        var copyCoordinates = MakeButton("Copy Position", 18);
         copyCoordinates.CustomMinimumSize = new Vector2(190, 36);
         copyCoordinates.FocusMode = Control.FocusModeEnum.None;
-        copyCoordinates.TooltipText = "Copy Mara's maze coordinates and heading; also copies the free-camera position when it is detached.";
+        copyCoordinates.TooltipText = "Copy where Mara is standing in the maze and which way she is facing.";
         copyCoordinates.Pressed += CopyMazeCoordinatesToClipboard;
         toolsLeft.AddChild(copyCoordinates);
-        AddDevToggle(toolsLeft, "Free roam (walk through hedges)", () => GameState.Instance?.DevNoClip ?? false,
+        AddDevToggle(toolsLeft, "Walk Through Hedges", () => GameState.Instance?.DevNoClip ?? false,
             v => GameState.Instance?.SetDevNoClip(v));
-        AddDevToggle(toolsLeft, "Infinite lockpicks", () => GameState.Instance?.DevInfiniteLockpicks ?? false,
+        AddDevToggle(toolsLeft, "Picks Never Break", () => GameState.Instance?.DevInfiniteLockpicks ?? false,
             v => GameState.Instance?.SetDevInfiniteLockpicks(v));
-        AddDevToggle(toolsLeft, "Camera follows the mouse", () => GameState.Instance?.DevMouseCamera ?? false,
+        AddDevToggle(toolsLeft, "Camera Follows the Mouse", () => GameState.Instance?.DevMouseCamera ?? false,
             v => GameState.Instance?.SetDevMouseCamera(v));
-        AddDevToggle(toolsRight, "Free camera", () => GameState.Instance?.DevFreeCamera ?? false,
+        AddDevToggle(toolsRight, "Free Camera", () => GameState.Instance?.DevFreeCamera ?? false,
             v => GameState.Instance?.SetDevFreeCamera(v));
-        AddDevToggle(toolsRight, "Light circle follows the mouse", () => GameState.Instance?.DevMouseLight ?? false,
+        AddDevToggle(toolsRight, "Light Follows the Mouse", () => GameState.Instance?.DevMouseLight ?? false,
             v => GameState.Instance?.SetDevMouseLight(v));
-        AddDevToggle(toolsRight, "Flashlight always on", () => GameState.Instance?.DevFreeFlashlight ?? false,
+        AddDevToggle(toolsRight, "Flashlight Always On", () => GameState.Instance?.DevFreeFlashlight ?? false,
             v => GameState.Instance?.SetDevFreeFlashlight(v));
-        AddDevToggle(toolsRight, "Infinite flashlight battery", () => GameState.Instance?.DevInfiniteFlashlightBattery ?? false,
+        AddDevToggle(toolsRight, "Flashlight Never Runs Out", () => GameState.Instance?.DevInfiniteFlashlightBattery ?? false,
             v => GameState.Instance?.SetDevInfiniteFlashlightBattery(v));
-        AddDevToggle(toolsRight, "Map overlay", () => GameState.Instance?.DevShowMap ?? false,
+        AddDevToggle(toolsRight, "Show the Maze Map", () => GameState.Instance?.DevShowMap ?? false,
             v => GameState.Instance?.SetDevShowMap(v));
-        AddDevToggle(toolsRight, "Hide gameplay UI", () => GameState.Instance?.DevHideHud ?? false,
+        AddDevToggle(toolsRight, "Hide the Screen Text", () => GameState.Instance?.DevHideHud ?? false,
             v => GameState.Instance?.SetDevHideHud(v));
 
-        AddDevSlider(toolsLeft, "Light circle size", 0.5, 3, 0.1,
+        AddDevSlider(toolsLeft, "Size of the Light", 0.5, 3, 0.1,
             () => GameState.Instance?.DevFlashlightScale ?? 1f,
             v => GameState.Instance?.SetDevFlashlightScale((float)v),
             v => $"{v:0.0}×");
-        AddDevSlider(toolsLeft, "Dev mouse sensitivity", 0.25, 3, 0.05,
+        AddDevSlider(toolsLeft, "Mouse Speed", 0.25, 3, 0.05,
             () => GameState.Instance?.DevMouseSensitivity ?? 0.25f,
             v => GameState.Instance?.SetDevMouseSensitivity((float)v),
             v => $"{v:0.00}×");
-        AddDevSlider(toolsLeft, "Flashlight hand size", 0.55, 2.2, 0.05,
+        AddDevSlider(toolsLeft, "Size of the Flashlight Hand", 0.55, 2.2, 0.05,
             () => GameState.Instance?.DevFlashlightHandScale ?? 1f,
             v => GameState.Instance?.SetDevFlashlightHandScale((float)v),
             v => $"{v:0.00}×");
@@ -5497,7 +4966,7 @@ public partial class GameUI : CanvasLayer
         close.Pressed += () => CloseDeveloperPanel(backToPause: _context == UiContext.Game);
         footer.AddChild(close);
 
-        var exit = MakeButton("Exit Dev Mode — Restore Save", 20);
+        var exit = MakeButton("Leave Dev Mode and Restore Save", 20);
         exit.FocusMode = Control.FocusModeEnum.None;
         exit.AddThemeColorOverride("font_color", new Color(1f, 0.72f, 0.62f));
         exit.Pressed += ExitDeveloperMode;
@@ -5688,7 +5157,7 @@ public partial class GameUI : CanvasLayer
         vbox.AddThemeConstantOverride("separation", 10);
         panel.AddChild(vbox);
 
-        var title = MakeLabel("Memory Journal", 34);
+        var title = MakeLabel("Journal", 34);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         vbox.AddChild(title);
 
@@ -5701,9 +5170,9 @@ public partial class GameUI : CanvasLayer
         tabs.AddThemeConstantOverride("separation", 8);
         var fragTab = MakeButton("Fragments", 22);
         fragTab.Pressed += () => { _journalTab = 0; RefreshJournal(); };
-        var echoTab = MakeButton("Echoes (recent words)", 22);
+        var echoTab = MakeButton("Recent Lines", 22);
         echoTab.Pressed += () => { _journalTab = 1; RefreshJournal(); };
-        var notesTab = MakeButton("Notes & Clues", 22);
+        var notesTab = MakeButton("Notes and Clues", 22);
         notesTab.Pressed += () => { _journalTab = 2; RefreshJournal(); };
         tabs.AddChild(fragTab);
         tabs.AddChild(echoTab);
@@ -5759,11 +5228,11 @@ public partial class GameUI : CanvasLayer
         _notesBox = new VBoxContainer { Visible = false };
         _notesBox.AddThemeConstantOverride("separation", 6);
         _notesBox.AddChild(new HSeparator());
-        _notesBox.AddChild(MakeLabel("Your notes — kept with this memory", 18, new Color(0.85f, 0.8f, 0.7f, 0.85f)));
+        _notesBox.AddChild(MakeLabel("Your Own Notes (Saved With Your Game)", 18, new Color(0.85f, 0.8f, 0.7f, 0.85f)));
         _notesEdit = new TextEdit
         {
             CustomMinimumSize = new Vector2(0, 110),
-            PlaceholderText = "Write what you want to remember — numbers, names, suspicions…",
+            PlaceholderText = "Write anything you want to remember here...",
             WrapMode = TextEdit.LineWrappingMode.Boundary,
         };
         if (_font != null)
@@ -5786,7 +5255,7 @@ public partial class GameUI : CanvasLayer
         rightCol.AddChild(_notesBox);
 
         vbox.AddChild(new HSeparator());
-        var close = MakeButton("Close the journal");
+        var close = MakeButton("Close the Journal");
         close.Pressed += () =>
         {
             bool back = _openedJournalFromPause;
@@ -5806,23 +5275,20 @@ public partial class GameUI : CanvasLayer
 
     private static readonly (string Title, string Body, string Visual)[] TutorialPages =
     [
-        ("The House",
-         "Mara's childhood home, as she remembers it — which is not the same as how it was.\n\nFace everything a room is holding, and its locked place opens.",
+        ("Where You Are",
+         "You are inside Mara's memory of the house she grew up in.\n\nClick on things to look at them. Look again, and you may see something new. When you have looked at everything in a room, you can open its lock.",
          "house"),
-        ("Look Deeper — Gently",
-         "Looking again looks deeper, and deeper looks fray the memory. If the MEMORY meter ever empties, the memory shatters — that is an ending, the hollow one.",
+        ("Watch Your Memory Bar",
+         "Clicking on nothing makes Mara's memory drop. So does staring at something you have already seen. Finishing a room fills it up a little.\n\nIf the bar runs out, the memory shatters. You can retry, but every retry takes Mara further back.",
          "meter"),
-        ("Clarity",
-         "Clarity shows a thing as it truly is, and steadies the memory a little. Spend the LAST charge in an unfinished room and the house starts taking it back: fifteen seconds, in red.\n\nIn a room you nearly know, you may instead Remember it all: spend everything, and everything left shows itself.",
-         "clarity"),
-        ("Memory Verbs",
-         "Four ways of remembering, learned one fragment at a time and written down in Mara's Journal when they wake. Their grammar never changes: choose the verb, then touch the memory.",
+        ("Mara's Four Powers",
+         "Mara learns four powers as you play. When a room needs one, a gold button appears at the bottom and tells you which key to press. Press the key first, then click.",
          "verbs"),
-        ("Finding Things",
-         "The house notices being noticed. If you are stuck, it would rather nudge than tell — and finished rooms behind you go quiet, so the way forward is the Return button.",
+        ("When You Are Stuck",
+         "Press H for a hint. Press it again for a better one. Hold Tab to see a ring around your goal. The line at the top left always tells you what to do next.",
          "finding"),
-        ("What You Are Doing Here",
-         "Recover the six fragments of what actually happened, and return them in the last room. Nothing there is labelled.\n\nSome of what the house shows you is a kindness. Your work is to tell the difference.",
+        ("Your Goal",
+         "Find the six fragments of one day. Then put them in order in the last room.\n\nHold Ctrl at any time to skip what is being said.",
          "fragments"),
     ];
 
@@ -6028,11 +5494,11 @@ public partial class GameUI : CanvasLayer
         {
             case "house":
             {
-                _tutorialVisual.AddChild(TutorialImage("res://assets/images/rooms/kitchen.png", new Vector2(400, 205), cover: true));
+                _tutorialVisual.AddChild(TutorialImage("res://assets/images/ui/slots/kitchen.png", new Vector2(400, 205), cover: true));
                 var col = TutorialColumn();
-                col.AddChild(TutorialChip("CLICK — look closer", gold));
-                col.AddChild(TutorialChip("look again — deeper, at a cost", gold));
-                col.AddChild(TutorialChip("Tab — circle the room target", gold));
+                col.AddChild(TutorialChip("Click: Look Closer", gold));
+                col.AddChild(TutorialChip("Look Again: See More", gold));
+                col.AddChild(TutorialChip("Tab: Show Goal", gold));
                 _tutorialVisual.AddChild(col);
                 break;
             }
@@ -6047,38 +5513,11 @@ public partial class GameUI : CanvasLayer
                 _tutorialVisual.AddChild(cracks);
                 cracks.SetFracture(0.55f);
                 var col = TutorialColumn();
-                col.AddChild(MakeLabel("MEMORY", 20, new Color(0.85f, 0.79f, 0.67f)));
+                col.AddChild(MakeLabel("Memory", 20, new Color(0.85f, 0.79f, 0.67f)));
                 col.AddChild(TutorialChip("Intact", new Color(0.82f, 0.71f, 0.5f, 0.9f), new Color(0.3f, 0.25f, 0.14f, 0.9f)));
                 col.AddChild(TutorialChip("Strained", new Color(0.8f, 0.62f, 0.38f, 0.9f), new Color(0.32f, 0.2f, 0.1f, 0.9f)));
                 col.AddChild(TutorialChip("Fractured", new Color(0.78f, 0.45f, 0.3f, 0.9f), new Color(0.3f, 0.14f, 0.08f, 0.9f)));
                 col.AddChild(TutorialChip("Shattered", new Color(0.75f, 0.25f, 0.22f, 0.95f), new Color(0.28f, 0.06f, 0.05f, 0.95f)));
-                _tutorialVisual.AddChild(col);
-                break;
-            }
-
-            case "clarity":
-            {
-                _tutorialVisual.AddChild(TutorialImage(ClaritySystem.EyeCursorPath, new Vector2(150, 150), cover: false));
-                var col = TutorialColumn();
-                var pips = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-                pips.AddThemeConstantOverride("separation", 6);
-                for (int i = 0; i < Globals.MaxClarity; i++)
-                {
-                    pips.AddChild(new ColorRect
-                    {
-                        CustomMinimumSize = new Vector2(18, 18),
-                        Color = i < Globals.MaxClarity - 1
-                            ? new Color(0.95f, 0.87f, 0.65f, 0.95f)
-                            : new Color(0.4f, 0.36f, 0.3f, 0.5f),
-                        MouseFilter = Control.MouseFilterEnum.Ignore,
-                    });
-                }
-                col.AddChild(MakeLabel("C — Clarity, and its charges", 19));
-                col.AddChild(pips);
-                col.AddChild(TutorialChip("0:15 — spend the last one carelessly",
-                    new Color(0.85f, 0.25f, 0.22f, 0.95f), new Color(0.3f, 0.05f, 0.06f, 0.92f)));
-                col.AddChild(TutorialChip("\u2726 Remember it all — spend everything, see everything",
-                    new Color(1f, 0.82f, 0.45f, 0.9f), new Color(0.2f, 0.14f, 0.05f, 0.92f)));
                 _tutorialVisual.AddChild(col);
                 break;
             }
@@ -6088,12 +5527,12 @@ public partial class GameUI : CanvasLayer
                 var col = TutorialColumn(14);
                 var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
                 row.AddThemeConstantOverride("separation", 10);
-                row.AddChild(TutorialChip("E · Echo\nlisten", gold));
-                row.AddChild(TutorialChip("G · Anchor\nhold still", gold));
-                row.AddChild(TutorialChip("T · Trace\njoin", gold));
-                row.AddChild(TutorialChip("R · Release\ndecide", gold));
+                row.AddChild(TutorialChip("E · Echo\nListen", gold));
+                row.AddChild(TutorialChip("G · Anchor\nHold Still", gold));
+                row.AddChild(TutorialChip("T · Trace\nFollow", gold));
+                row.AddChild(TutorialChip("R · Release\nDecide", gold));
                 col.AddChild(row);
-                var arrow = MakeLabel("choose the verb  \u2192  touch the memory      ·      right-click puts it down", 19,
+                var arrow = MakeLabel("Press the Key  \u2192  Then Click      ·      Right-Click Turns It Off", 19,
                     new Color(0.88f, 0.83f, 0.72f, 0.9f));
                 arrow.HorizontalAlignment = HorizontalAlignment.Center;
                 col.AddChild(arrow);
@@ -6105,10 +5544,10 @@ public partial class GameUI : CanvasLayer
             {
                 _tutorialVisual.AddChild(TutorialImage("res://assets/images/ui/bag.png", new Vector2(150, 150), cover: false));
                 var col = TutorialColumn();
-                col.AddChild(TutorialChip("Tab — room target    ·    H — a nudge", gold));
-                col.AddChild(TutorialChip("B — Mara's bag    ·    J — her journal", gold));
-                col.AddChild(TutorialChip("Q — step back    ·    Return \u2192 — the new room", gold));
-                col.AddChild(TutorialChip("click — dialogue    ·    Esc — pause", gold));
+                col.AddChild(TutorialChip("Tab: Show Goal    ·    H: Hint", gold));
+                col.AddChild(TutorialChip("B: Bag    ·    J: Journal", gold));
+                col.AddChild(TutorialChip("Q: Go Back    ·    Ctrl: Skip Talking", gold));
+                col.AddChild(TutorialChip("Click: Next Line    ·    Esc: Pause", gold));
                 _tutorialVisual.AddChild(col);
                 break;
             }
@@ -6134,266 +5573,29 @@ public partial class GameUI : CanvasLayer
     private static readonly (string ImagePath, string Caption, float HoldSeconds)[] CutsceneShots =
     [
         ("",
-         "Mara Voss is thirty-four years old, and she has not truly slept in months.", 4.5f),
+         "Mara Voss is thirty-four years old. She has not slept well in months.", 4.5f),
         ("res://assets/images/rooms/kitchen.png",
-         "So tonight her mind does what it has done since she was twenty-two: it takes her back to Eldfen — to the childhood house, kept exactly as warm as she needs it to be.", 7f),
+         "Every night, she dreams of the same place: the house in Eldfen where she grew up. In the dream, it is always warm.", 7f),
         ("res://assets/images/rooms/sitting_room.png",
-         "Almost exactly. In the true house there was always someone else in the next room. Here, every chair is empty. It has been empty for twelve years.", 6.5f),
+         "But something is wrong. The house is empty. It has been empty for twelve years.", 6.5f),
         ("res://assets/images/rooms/idas_room.png",
-         "Her sister Ida died at fourteen, on an October afternoon when Mara was supposed to come for her at four o'clock — and forgot. That is the sentence this whole house was built to keep Mara from saying.", 8f),
+         "Mara had a little sister, Ida. One October afternoon, Mara was supposed to pick her up at four o'clock. She forgot. Ida was fourteen when she died. Mara has never been able to say it.", 8f),
         ("res://assets/images/rooms/hallway.png",
-         "Seven rooms. Six fragments of what actually happened. Some of what they show her is memory. Some of it is mercy, arranged nightly by a mind that loves her.", 6.5f),
+         "There are seven rooms, and six pieces of what really happened that day. Some of what the house shows her is true. Some of it is only what she wishes were true.", 6.5f),
         ("res://assets/images/rooms/garden.png",
-         "You are the part of Mara that still knows the difference. Walk the rooms. Face what each one is holding. Do not let the house be kind at the truth's expense.", 7f),
+         "You are the part of Mara that wants to know the truth. Look at everything. Don't let the house hide it from you.", 7f),
         ("res://assets/images/closeups/hallway_door.png",
-         "Recover the six fragments. Put that day back in its order. And let Mara Voss wake up.", 6f),
+         "Find the six pieces. Put them in order. And help Mara wake up.", 6f),
     ];
-
-    // =========================================================== recollection
-
-    private void BuildRecollectionPanel()
-    {
-        _recollectionPanel = new Control { Visible = false };
-        _recollectionPanel.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _recollectionPanel.AddChild(DimBackdrop());
-
-        var center = new CenterContainer();
-        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        RegisterMenuCenter(center);
-        _recollectionPanel.AddChild(center);
-
-        var panelStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(0.055f, 0.045f, 0.036f, 0.97f),
-            BorderColor = new Color(0.78f, 0.65f, 0.43f, 0.78f),
-            ShadowColor = new Color(0f, 0f, 0f, 0.55f),
-            ShadowSize = 18,
-        };
-        panelStyle.SetBorderWidthAll(1);
-        panelStyle.SetCornerRadiusAll(5);
-        panelStyle.ContentMarginLeft = 36;
-        panelStyle.ContentMarginRight = 36;
-        panelStyle.ContentMarginTop = 28;
-        panelStyle.ContentMarginBottom = 28;
-
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(688, 0) };
-        panel.AddThemeStyleboxOverride("panel", panelStyle);
-        center.AddChild(panel);
-
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 13);
-        panel.AddChild(box);
-
-        box.AddChild(MakeLabel("CLARITY  ·  RECOLLECTION", 17, new Color(0.78f, 0.65f, 0.43f, 0.95f)));
-        var title = MakeLabel("This room is almost known to you.", 36, new Color(0.97f, 0.92f, 0.82f));
-        box.AddChild(title);
-
-        var rule = new HSeparator();
-        var ruleStyle = new StyleBoxLine { Color = new Color(0.78f, 0.65f, 0.43f, 0.45f), Thickness = 1 };
-        rule.AddThemeStyleboxOverride("separator", ruleStyle);
-        box.AddChild(rule);
-
-        _recollectionBody = MakeLabel(string.Empty, 23, new Color(0.93f, 0.89f, 0.82f, 0.97f));
-        _recollectionBody.AutowrapMode = TextServer.AutowrapMode.Word;
-        _recollectionBody.CustomMinimumSize = new Vector2(612, 0);
-        box.AddChild(_recollectionBody);
-
-        _recollectionHeldLabel = MakeLabel(string.Empty, 19, new Color(0.84f, 0.79f, 0.70f, 0.95f));
-        box.AddChild(_recollectionHeldLabel);
-        _recollectionBeforePips = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _recollectionBeforePips.AddThemeConstantOverride("separation", 6);
-        for (int i = 0; i < Globals.MaxClarity; i++)
-        {
-            _recollectionBeforePips.AddChild(new ColorRect
-            {
-                CustomMinimumSize = new Vector2(17, 13),
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            });
-        }
-        box.AddChild(_recollectionBeforePips);
-
-        _recollectionNextLabel = MakeLabel(string.Empty, 19, new Color(0.74f, 0.86f, 1f, 0.95f));
-        box.AddChild(_recollectionNextLabel);
-        _recollectionAfterPips = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _recollectionAfterPips.AddThemeConstantOverride("separation", 6);
-        for (int i = 0; i < Globals.MaxClarity; i++)
-        {
-            _recollectionAfterPips.AddChild(new ColorRect
-            {
-                CustomMinimumSize = new Vector2(17, 13),
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            });
-        }
-        box.AddChild(_recollectionAfterPips);
-
-        _recollectionCost = MakeLabel(string.Empty, 21, new Color(0.74f, 0.86f, 1f, 0.96f));
-        _recollectionCost.AutowrapMode = TextServer.AutowrapMode.Word;
-        box.AddChild(_recollectionCost);
-
-        var choices = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        choices.AddThemeConstantOverride("separation", 18);
-        _recollectionConfirmButton = MakeButton("Remember it all", 25);
-        _recollectionConfirmButton.CustomMinimumSize = new Vector2(226, 52);
-        _recollectionConfirmButton.Pressed += OnRecollectionConfirmed;
-        _recollectionCancelButton = MakeButton("One at a time", 25);
-        _recollectionCancelButton.CustomMinimumSize = new Vector2(226, 52);
-        _recollectionCancelButton.Pressed += CloseRecollectionPanel;
-        choices.AddChild(_recollectionConfirmButton);
-        choices.AddChild(_recollectionCancelButton);
-        box.AddChild(choices);
-
-        var hint = MakeLabel("Esc or right-click keeps Clarity armed for one careful look.", 17,
-            new Color(0.76f, 0.72f, 0.65f, 0.78f));
-        hint.HorizontalAlignment = HorizontalAlignment.Center;
-        box.AddChild(hint);
-
-        AddChild(_recollectionPanel);
-    }
-
-    private void ShowRecollectionPanel(int charges, int remainingCount, int nextRoomClarity, Action onConfirm)
-    {
-        _recollectionBody.Text =
-            $"Spend all {charges} Clarity, and let the room remember itself. " +
-            $"The {remainingCount} thing(s) still hidden will take their true forms now, one by one. " +
-            "A blue ring will stay around each until you touch it and hear what it remembers.";
-        _recollectionHeldLabel.Text = $"Held now — {charges}";
-        _recollectionNextLabel.Text = $"In the next room — {nextRoomClarity}";
-        _recollectionCost.Text = "Here, remembering will spend every charge you hold — and emptied light invites the house. " +
-                                 "If this room's lock is still shut, the red count starts the moment the revealing ends.";
-
-        for (int i = 0; i < _recollectionBeforePips.GetChildCount(); i++)
-        {
-            if (_recollectionBeforePips.GetChild(i) is ColorRect pip)
-                pip.Color = i < charges
-                    ? new Color(0.95f, 0.87f, 0.65f, 0.98f)
-                    : new Color(0.38f, 0.34f, 0.29f, 0.55f);
-        }
-        for (int i = 0; i < _recollectionAfterPips.GetChildCount(); i++)
-        {
-            if (_recollectionAfterPips.GetChild(i) is ColorRect pip)
-                pip.Color = i < nextRoomClarity
-                    ? new Color(0.62f, 0.82f, 1f, 0.98f)
-                    : new Color(0.30f, 0.36f, 0.45f, 0.55f);
-        }
-
-        _recollectionConfirmAction = onConfirm;
-        _recollectionPanel.Visible = true;
-        _recollectionCancelButton.GrabFocus();
-        AudioManager.Play(Sfx.PageTurn, -10f);
-    }
-
-    private void OnRecollectionConfirmed()
-    {
-        var action = _recollectionConfirmAction;
-        _recollectionConfirmAction = null;
-        _recollectionPanel.Visible = false;
-        action?.Invoke();
-    }
-
-    private void CloseRecollectionPanel()
-    {
-        _recollectionConfirmAction = null;
-        if (_recollectionPanel != null)
-            _recollectionPanel.Visible = false;
-    }
-
-    private async void PlayRecollectionVisualAsync(List<string> objectNames)
-    {
-        if (_recollectionVisualPlaying)
-            return;
-
-        _recollectionVisualPlaying = true;
-        Dialogue.BeginInputBlock();
-        try
-        {
-            AudioManager.Play(Sfx.ClarifyReveal, -5f);
-            foreach (string objectName in objectNames)
-            {
-                if (_shatterPlaying)
-                    break;
-
-                var layer = Hotspots.FindLayerForObject(objectName);
-                if (layer == null)
-                    continue;
-
-                Vector2 center = Hotspots.GetLayerCenter(layer);
-                Hotspots.SpawnRipple(center, new Color(0.62f, 0.84f, 1f, 0.98f));
-                layer.PlayRecollectionCue();
-                await ShatterTimer(0.24f);
-
-                var clarified = ExamineHelper.ApplyClarifyVisual(layer);
-                if (clarified != null)
-                {
-                    PulseClarifiedLayer(clarified);
-                    Hotspots.SpawnRipple(center, new Color(0.95f, 0.87f, 0.65f, 0.95f));
-                }
-
-                Hotspots.RefreshPersistent();
-                await ShatterTimer(0.42f);
-            }
-        }
-        finally
-        {
-            Dialogue.EndInputBlock();
-            _recollectionVisualPlaying = false;
-            RefreshHud();
-            Hotspots.RefreshPersistent();
-            GameState.Instance?.Toast(objectNames.Count == 1
-                ? "One last thing has shown its true form. All Clarity spent."
-                : $"The room has remembered its remaining {objectNames.Count} things. All Clarity spent.");
-        }
-    }
-
-    private void PulseClarifiedLayer(TileMapLayer layer)
-    {
-        if (layer == null || !GodotObject.IsInstanceValid(layer))
-            return;
-
-        var modulate = layer.Modulate;
-        modulate.A = 0.15f;
-        layer.Modulate = modulate;
-        var selfModulate = layer.SelfModulate;
-        selfModulate.A = 0.15f;
-        layer.SelfModulate = selfModulate;
-
-        var tween = CreateTween();
-        if (tween == null)
-            return;
-        tween.TweenProperty(layer, "modulate:a", 1f, 0.48f);
-        tween.Parallel().TweenProperty(layer, "self_modulate:a", 1f, 0.48f);
-    }
-
-    private void MaybeOfferRecollection()
-    {
-        var gs = GameState.Instance;
-        if (gs == null || _context != UiContext.Game || _shatterPlaying || _cutscenePlaying
-            || _recollectionVisualPlaying || Dialogue.IsShowing || AnyPanelOpen())
-            return;
-        if (!gs.CanRecollect(out var remaining, out int carry))
-            return;
-
-        _recollectionOfferedThisArming = true;
-        int charges = gs.ClarityCount;
-        var remembered = new List<string>(remaining);
-        ShowRecollectionPanel(charges, remembered.Count, carry, () =>
-        {
-            if (gs.PerformRecollection(announce: false) > 0)
-            {
-                ClaritySystem.Disarm(silent: true);
-                RefreshHud();
-                PlayRecollectionVisualAsync(remembered);
-            }
-        });
-    }
 
     // ============================================================ bad ending
 
     private static readonly string[] ShatterCards =
     [
-        "You looked, and looked, until looking was all that was left.",
-        "A memory can be handled only so many times before it handles you.",
-        "The rooms fold inward. The light goes out of the kitchen first.",
-        "Somewhere, in an apartment whose door never opens, Mara Voss sits down in the dark — and does not get up.",
+        "You kept looking, again and again, until it was too much.",
+        "A memory can only take so much.",
+        "The rooms go dark, one by one. The kitchen is first.",
+        "Somewhere, in an apartment, Mara Voss sits down in the dark. She does not get up.",
     ];
 
     private void BuildShatterOverlay()
@@ -6436,9 +5638,16 @@ public partial class GameUI : CanvasLayer
         _shatterChoices.AnchorTop = 0.5f; _shatterChoices.AnchorBottom = 0.5f;
         _shatterChoices.OffsetLeft = -340; _shatterChoices.OffsetRight = 340;
         _shatterChoices.OffsetTop = 120; _shatterChoices.OffsetBottom = 180;
-        var gather = MakeButton("Gather the pieces", 24);
+        var gather = MakeButton("Gather the Pieces (Retry)", 24);
         gather.Pressed += OnGatherPiecesPressed;
-        var letGo = MakeButton("Let it go", 24);
+        var letGo = MakeButton("Let It Go (Quit)", 24);
+        foreach (var choice in new[] { gather, letGo })
+        {
+            choice.CustomMinimumSize = new Vector2(310, 58);
+            choice.AddThemeStyleboxOverride("normal", ChoiceBox(new Color(0.07f, 0.055f, 0.05f, 0.92f), 0.6f));
+            foreach (string state in new[] { "hover", "pressed", "focus" })
+                choice.AddThemeStyleboxOverride(state, ChoiceBox(new Color(0.24f, 0.16f, 0.1f, 0.96f), 1f));
+        }
         letGo.Pressed += OnLetGoPressed;
         _shatterChoices.AddChild(gather);
         _shatterChoices.AddChild(letGo);
@@ -6451,6 +5660,126 @@ public partial class GameUI : CanvasLayer
         };
     }
 
+    private static StyleBoxFlat ChoiceBox(Color fill, float edge)
+    {
+        var box = new StyleBoxFlat { BgColor = fill, BorderColor = new Color(0.86f, 0.7f, 0.46f, edge) };
+        box.SetBorderWidthAll(2);
+        box.SetCornerRadiusAll(4);
+        box.SetContentMarginAll(10);
+        return box;
+    }
+
+    // ------------------------------------------------------ hold to skip
+
+    private Label _skippingLabel;
+    private bool _skipHeld;
+    private ulong _skippingUntilMsec;
+
+    /// <summary>Holding Ctrl runs through whatever is being said, line after
+    /// line, for as long as it is held.</summary>
+    private void UpdateHoldToSkip()
+    {
+        bool held = Input.IsPhysicalKeyPressed(Key.Ctrl) && _context == UiContext.Game && !FocusIsTextEditing() &&
+            (!GetTree().Paused || _shatterPlaying || _endingPlaying || _cutscenePlaying);
+        if (!held)
+        {
+            if (_skipHeld)
+                Dialogue.EndSkip();
+            _skipHeld = false;
+            if (_skippingLabel != null)
+                _skippingLabel.Visible = false;
+            return;
+        }
+        _skipHeld = true;
+
+        bool skipping = true;
+        if (_endingPlaying)
+            _endingAdvanceRequested = true;
+        else if (_cutscenePlaying)
+            RequestCutsceneAdvance();
+        else if (_shatterPlaying)
+            _shatterAdvanceRequested = true;
+        else if (Dialogue.IsShowing)
+            Dialogue.NotifySkipPressed();
+        else
+            skipping = false;
+
+        // Stays up across the short gaps between two lines.
+        ulong now = Time.GetTicksMsec();
+        if (skipping)
+            _skippingUntilMsec = now + 450;
+        if (_skippingLabel == null)
+        {
+            _skippingLabel = MakeLabel("Skipping...", 24, new Color(1f, 0.9f, 0.66f));
+            _skippingLabel.MouseFilter = Control.MouseFilterEnum.Ignore;
+            _skippingLabel.ZIndex = 120;
+            _skippingLabel.AnchorTop = _skippingLabel.AnchorBottom = 1f;
+            _skippingLabel.OffsetLeft = 22;
+            _skippingLabel.OffsetTop = -42;
+            _skippingLabel.OffsetBottom = -8;
+            _skippingLabel.AddThemeConstantOverride("outline_size", 8);
+            _skippingLabel.AddThemeColorOverride("font_outline_color", new Color(0.04f, 0.03f, 0.03f, 0.95f));
+            AddChild(_skippingLabel);
+        }
+        _skippingLabel.Visible = now < _skippingUntilMsec;
+    }
+
+    // ------------------------------------------------------- skill prompt
+    //
+    // When a room is waiting for one of Mara's four powers, say so where it
+    // cannot be missed, with the key on it, until the player has done it.
+
+    private Button _skillPrompt;
+    private MemoryVerb _skillPromptVerb;
+
+    private void BuildSkillPrompt()
+    {
+        _skillPrompt = MakeButton(string.Empty, 23);
+        _skillPrompt.Name = "SkillPrompt";
+        _skillPrompt.Visible = false;
+        _skillPrompt.FocusMode = Control.FocusModeEnum.None;
+        _skillPrompt.AnchorLeft = _skillPrompt.AnchorRight = 0.5f;
+        _skillPrompt.AnchorTop = _skillPrompt.AnchorBottom = 1f;
+        _skillPrompt.GrowHorizontal = Control.GrowDirection.Both;
+        _skillPrompt.OffsetTop = -96f;
+        _skillPrompt.OffsetBottom = -50f;
+        _skillPrompt.AddThemeColorOverride("font_color", new Color(1f, 0.9f, 0.62f));
+        _skillPrompt.AddThemeStyleboxOverride("normal", ChoiceBox(new Color(0.09f, 0.06f, 0.035f, 0.94f), 1f));
+        foreach (string state in new[] { "hover", "pressed" })
+            _skillPrompt.AddThemeStyleboxOverride(state, ChoiceBox(new Color(0.26f, 0.17f, 0.08f, 0.97f), 1f));
+        _skillPrompt.Pressed += () =>
+        {
+            if (_skillPromptVerb != MemoryVerb.None && MemoryVerbSystem.Active != _skillPromptVerb)
+                MemoryVerbSystem.Toggle(_skillPromptVerb);
+        };
+        _hud.AddChild(_skillPrompt);
+    }
+
+    private void UpdateSkillPrompt()
+    {
+        if (_skillPrompt == null)
+            return;
+        MemoryVerb verb = MemoryVerb.None;
+        string text = string.Empty;
+        bool show = _context == UiContext.Game && !Dialogue.IsShowing && !Dialogue.IsInputBlocked &&
+            !SceneManager.IsChanging && !AnyPanelOpen() && !_heldShowing && !_hudTourShowing &&
+            !_cutscenePlaying && !_endingPlaying && !_shatterPlaying &&
+            GameState.Instance?.TryGetSkillPrompt(out verb, out text) == true;
+        if (show && !_skillPrompt.Visible)
+            AudioManager.Play(Sfx.WordChime, -10f, 1.1f);
+        _skillPrompt.Visible = show;
+        _skillPromptVerb = verb;
+        if (!show)
+            return;
+        if (_skillPrompt.Text != text)
+            _skillPrompt.Text = text;
+        bool waiting = MemoryVerbSystem.Active != verb;
+        float glow = !waiting || Settings.ReduceMotionOrDefault()
+            ? 1f
+            : 0.86f + 0.3f * (0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() / 260f));
+        _skillPrompt.Modulate = new Color(glow, glow, glow);
+    }
+
     private async void OnMemoryShattered()
     {
         if (_shatterPlaying)
@@ -6460,7 +5789,6 @@ public partial class GameUI : CanvasLayer
         // The world comes apart first — still live behind the effect.
         Dialogue.NotifySkipPressed();
         MemoryVerbSystem.Cancel(silent: true);
-        ClaritySystem.Disarm(silent: true);
         Hotspots.HideAll();
         _shatterRoot.Visible = true;
         _shatterChoices.Visible = false;
@@ -6521,8 +5849,10 @@ public partial class GameUI : CanvasLayer
             await ToSignal(t2, Tween.SignalName.Finished);
         }
 
-        _shatterTitle.Text = "THE HOLLOW ENDING";
-        _shatterCaption.Text = "The memory, shattered.";
+        _shatterTitle.Text = "The Hollow Ending";
+        _shatterCaption.Text = (GameState.Instance?.Retries ?? 0) == 0
+            ? "The memory shattered. A retry goes back a little."
+            : "The memory shattered. Every retry goes back further.";
         _shatterTitle.Modulate = new Color(1, 1, 1, 0);
         _shatterCaption.Modulate = new Color(1, 1, 1, 0);
         var t3 = CreateTween(); t3.SetPauseMode(Tween.TweenPauseMode.Process);
@@ -6558,58 +5888,49 @@ public partial class GameUI : CanvasLayer
 
     private void OnGatherPiecesPressed()
     {
-        AudioManager.Play(Sfx.ClarifyReveal, -6f);
-        GameState.Instance?.RecoverFromShatter();
+        AudioManager.Play(Sfx.Reveal, -6f);
         EndShatter(toMenu: false);
     }
 
-    private void OnLetGoPressed()
-    {
-        // Recover first so a later Continue never loads into the ending.
-        GameState.Instance?.RecoverFromShatter();
-        EndShatter(toMenu: true);
-    }
+    private void OnLetGoPressed() => EndShatter(toMenu: true);
 
     private async void EndShatter(bool toMenu)
     {
         _shatterChoices.Visible = false;
         _shatterTitle.Text = string.Empty;
-        _shatterCaption.Text = toMenu ? string.Empty : "Steady. Breathe. The house holds — barely.";
+        _shatterCaption.Text = string.Empty;
         GetTree().Paused = false;
         RefreshCorruptionShader();
+
+        // Leaving goes back too, so a later Continue never loads into the
+        // ending, and quitting is not a way around the rewind.
+        List<string> places = null;
+        string scene = GameState.Instance?.RewindForRetry(out places);
 
         if (toMenu)
         {
             _shatterPlaying = false;
             _shatterRoot.Visible = false;
             _shatterCracks?.ResetCracks();
-            QuitToMenu();
+            LeaveToMenu();
             return;
         }
 
+        if (places?.Count > 0)
+            await PlayRewindAsync(places);
+        await OpenRewoundScene(scene);
+
         AudioManager.Instance?.PlayMusicForScene(SceneManager.CurrentScenePath);
-        if (_shatterCracks != null)
-            _shatterCracks.Modulate = Colors.White;
+        _shatterCracks?.ResetCracks();
+        _shatterCaption.Text = "Breathe. The house is still standing. Try again.";
+        _shatterCaption.Modulate = Colors.White;
         var fade = CreateTween();
         fade.TweenMethod(Callable.From<float>(SetShatterBlack), 1f, 0f, 1.6f);
         fade.Parallel().TweenProperty(_shatterCaption, "modulate:a", 0f, 1.6f);
-        if (_shatterCracks != null)
-        {
-            float fractureFrom = _shatterCracks.Fracture;
-            fade.Parallel().TweenMethod(Callable.From<float>(_shatterCracks.SetFracture), fractureFrom, 0f, 1.6f);
-        }
         await ToSignal(fade, Tween.SignalName.Finished);
         _shatterRoot.Visible = false;
         _shatterPlaying = false;
         RefreshHud();
-        Hotspots.RefreshPersistent();
-
-        // A seventh-pick collapse leaves its close-up already
-        // on its way out. Fading back to that state would strand
-        // Mara there; the lock scene wakes her in its room
-        // instead, with the gathered roll whole again.
-        if (SceneManager.Instance?.CurrentScene is LockpickPuzzle lockpick)
-            lockpick.RecoverAfterShatter();
     }
 
     private void BuildEndingOverlay()
@@ -6701,7 +6022,7 @@ public partial class GameUI : CanvasLayer
         _endingCaption.AnchorLeft = 0; _endingCaption.AnchorRight = 1;
         _endingCaption.AnchorTop = 1; _endingCaption.AnchorBottom = 1;
         _endingCaption.OffsetLeft = 90; _endingCaption.OffsetRight = -90;
-        _endingCaption.OffsetTop = -204; _endingCaption.OffsetBottom = -96;
+        _endingCaption.OffsetTop = -210; _endingCaption.OffsetBottom = -122;
         _endingRoot.AddChild(_endingCaption);
 
         _endingStats = MakeLabel(string.Empty, 17, new Color(0.9f, 0.86f, 0.78f, 0.72f));
@@ -6712,10 +6033,10 @@ public partial class GameUI : CanvasLayer
         _endingStats.AnchorLeft = 0; _endingStats.AnchorRight = 1;
         _endingStats.AnchorTop = 1; _endingStats.AnchorBottom = 1;
         _endingStats.OffsetLeft = 70; _endingStats.OffsetRight = -70;
-        _endingStats.OffsetTop = -94; _endingStats.OffsetBottom = -62;
+        _endingStats.OffsetTop = -118; _endingStats.OffsetBottom = -62; // two lines, clear of the button
         _endingRoot.AddChild(_endingStats);
 
-        _endingReturnButton = MakeButton("Return to title", 21);
+        _endingReturnButton = MakeButton("Return to Main Menu", 21);
         var normal = new StyleBoxFlat
         {
             BgColor = new Color(0.05f, 0.045f, 0.04f, 0.8f),
@@ -6755,41 +6076,41 @@ public partial class GameUI : CanvasLayer
                 "res://assets/images/endings/unfinished_morning.png",
                 string.Empty,
                 AudioManager.MusicEndingRelease,
-                "THE UNFINISHED MORNING",
-                "She woke. The rest will take longer.",
+                "The Unfinished Morning",
+                "She woke up. The rest will take longer.",
                 new[]
                 {
-                    "It is morning, and she is awake, and it still hurts exactly as much.",
-                    "She picks up the post from behind the door. She doesn't open it. She puts it on the table, where she will see it.",
+                    "It is morning, and she is awake. It hurts just as much as before.",
+                    "She picks up the mail from behind the door. She does not open it. She puts it on the table where she will see it.",
                     "Then she opens the curtains. Not all the way.",
                 }),
             "house_keeps" => (
                 "res://assets/images/endings/house_keeps_kitchen.png",
                 "res://assets/images/endings/kept_mara_curled.png",
                 AudioManager.MusicEndingKept,
-                "THE HOUSE KEEPS HER",
-                "She did not choose to stay. She forgot there was anywhere else.",
+                "The House Keeps Her",
+                "She did not choose to stay. She forgot there was anywhere else to go.",
                 new[]
                 {
-                    "The kettle clicks off in the kitchen. The room fills with warm yellow light. A chair scrapes.",
+                    "The kettle switches off in the kitchen. The room fills with warm yellow light.",
                     "A voice from the kitchen: Mara! Toast!",
-                    "Mara: …Coming!",
-                    "She can't think why she was crying. It's a lovely morning.",
-                    "There are two cups on the table. It is almost four o'clock. It is always almost four o'clock.",
-                    "The front door closes by itself, very gently.",
+                    "Mara: Coming!",
+                    "She can't remember why she was crying. It is a lovely morning.",
+                    "There are two cups on the table. It is almost four o'clock. In this house, it is always almost four o'clock.",
+                    "The front door closes by itself, very softly.",
                 }),
             "kept_house" => (
                 "res://assets/images/endings/kept_house.png",
                 "res://assets/images/endings/kept_mara_curled.png",
                 AudioManager.MusicEndingKept,
-                "THE KEPT HOUSE",
-                "Nothing changes. That was the choice.",
+                "The Kept House",
+                "Nothing changes. That was her choice.",
                 new[]
                 {
-                    "Mara looks at the whole morning — every room, every name, every empty chair in its proper order.",
-                    "Then, very gently, she closes the last door from the inside.",
-                    "The kettle will always be warm here. The swing will never quite finish moving. No one will be asked to leave again.",
-                    "Outside the memory, an apartment grows dark around a woman sitting perfectly still, smiling at a house only she can see.",
+                    "Mara looks around at the whole house. Every room. Every name. Everything in its place.",
+                    "Then, very softly, she closes the last door from the inside.",
+                    "The kettle will always be warm here. The swing will never stop moving. Nobody will ever have to leave again.",
+                    "In a real apartment, it gets dark. A woman sits very still, smiling at a house only she can see.",
                 }),
             _ => (
                 "res://assets/images/endings/waking.png",
@@ -6798,8 +6119,8 @@ public partial class GameUI : CanvasLayer
                 // that used to close it is gone.
                 string.Empty,
                 AudioManager.MusicEndingRelease,
-                "THE WAKING ENDING",
-                "She does not stop grieving. She stops living inside the grief.",
+                "The Waking Ending",
+                "She still misses Ida. But she stops living inside the sadness.",
                 WakingCards()),
         };
     }
@@ -6808,11 +6129,11 @@ public partial class GameUI : CanvasLayer
     {
         var cards = new List<string>
         {
-            "Mara opens her eyes on an ordinary ceiling she has not really seen in four months.",
-            "Ida is not in the kitchen. Ida will not be in the kitchen. The sentence lands all at once — and, this time, Mara does not build a house over it.",
-            "She finds the last unsent letter and writes no address on it. Some apologies are not messages. They are weights set down where they were carried.",
-            "Then she puts on her coat. The stairs are only stairs. The street is wet, and loud, and continuing without permission.",
-            "At the door she says her sister's name once — not to call her back. To take her with her, the way the living are supposed to carry the dead.",
+            "Mara opens her eyes. It is an ordinary ceiling. It is her own ceiling.",
+            "Ida is not in the kitchen. Ida will never be in the kitchen again. This time, Mara lets herself know it.",
+            "She finds the last letter she wrote, and she leaves the envelope blank. She does not need to send it any more.",
+            "Then she puts on her coat and goes down the stairs. The street is wet and loud, and the world is still going.",
+            "At the door she says her sister's name once. Not to call her back. To take her along.",
         };
         if (GameState.Instance?.HasFlag(MazeStory.AnswerYesFlag) == true)
             cards.Add("There is a paper crown in her coat pocket. She has no idea how long it has been there. She leaves it where it is.");
@@ -6830,12 +6151,12 @@ public partial class GameUI : CanvasLayer
                 new[] { "res://assets/images/endings/unfinished_garden.png" },
                 new (int, string, string)[]
                 {
-                    (0, "", "The garden, but the light is grey, and it is early. There are holes in it, where she has lost the pieces."),
-                    (0, "Mara", "I had something to say to you. I had all of it. I've lost some."),
+                    (0, "", "It is the garden, but the light is grey and it is early. There are holes in it, where pieces are missing."),
+                    (0, "Mara", "I wanted to tell you something. I had all of it. But I've lost some of it."),
                     (0, "Ida", "That's all right."),
                     (0, "Mara", "It isn't. I was supposed to bring you everything."),
                     (0, "Ida", "Mara. It wasn't your fault."),
-                    (0, "Mara", "…I can't hear that yet. I'm sorry. I can hear you saying it."),
+                    (0, "Mara", "I can't believe that yet. I'm sorry. But I hear you."),
                     (0, "Ida", "Then I'll say it again next time."),
                     (0, "Mara", "There's a next time?"),
                     (0, "Ida", "There's an October every year. Go on. You'll be late."),
@@ -6853,15 +6174,15 @@ public partial class GameUI : CanvasLayer
                 },
                 new (int, string, string)[]
                 {
-                    (0, "Mara", "Ida. Stay. Please — the house is right here. Everything is where you left it."),
+                    (0, "Mara", "Ida, stay. Please. The house is right here. I kept everything the way you left it."),
                     (1, "Ida", "That's the problem. Nothing here is allowed to change. Not even me."),
-                    (0, "Mara", "I kept it all for you. The jars. Your coat. If I let any of it go, then that day—"),
-                    (1, "Ida", "That day happened whether you keep the coat or not. I'm not in the coat, Mara."),
-                    (0, "Mara", "Then where are you? Tell me where to be sorry. Tell me how to fix it."),
-                    (1, "Ida", "You can't fix it. You can only stop living in the fixing. I didn't wait all this time to watch you do this."),
-                    (2, "Ida", "I'm tired of being the reason you won't wake up."),
+                    (0, "Mara", "I kept it all for you. The jars. Your coat. If I let any of it go, then that day..."),
+                    (1, "Ida", "That day happened, even if you keep the coat. I'm not in the coat, Mara."),
+                    (0, "Mara", "Then where are you? Tell me who to say sorry to. Tell me how to fix it."),
+                    (1, "Ida", "You can't fix it. You can only stop trying to. I don't want to watch you do this forever."),
+                    (2, "Ida", "I don't want to be the reason you never wake up."),
                     (2, "Mara", "Ida—"),
-                    (2, "", "She does not turn back. The rain takes the rest."),
+                    (2, "", "She does not turn around. Then there is only rain."),
                 });
         }
 
@@ -6874,16 +6195,16 @@ public partial class GameUI : CanvasLayer
             },
             new (int, string, string)[]
             {
-                (0, "Mara", "Ida. Ida — look at me. I'm so sorry. I was supposed to come at four."),
-                (1, "Ida", "I know what time you came. I've had twelve years of you telling me."),
-                (0, "Mara", "Then you know. If I'd just— if I hadn't—"),
-                (1, "Ida", "Mara. Listen to me properly, for once. It wasn't your fault."),
-                (0, "Mara", "Don't. Don't be kind about it. I chose what I was doing. I remember choosing."),
-                (1, "Ida", "And I chose too. I chose to stop waiting and walk. No one made me. That's mine."),
+                (0, "Mara", "Ida. Ida, look at me. I'm so sorry. I was supposed to come at four."),
+                (1, "Ida", "I know. You've been telling me for twelve years."),
+                (0, "Mara", "Then you know. If I had just... if I hadn't..."),
+                (1, "Ida", "Mara. Listen to me for once. It wasn't your fault."),
+                (0, "Mara", "Don't be nice about it. I was having a good time, and I chose to stay."),
+                (1, "Ida", "And I got tired of waiting, so I walked. Nobody made me. That was my choice."),
                 (0, "Mara", "You were fourteen."),
-                (1, "Ida", "And you were twenty-two, and late, and human. Late isn't the same as gone. You came."),
-                (2, "Ida", "I let go a long time ago, Mara. I've just been waiting for you to notice I'm not the one holding on."),
-                (2, "Mara", "...Okay. Okay. I'll carry you differently, then."),
+                (1, "Ida", "And you were twenty-two, and you were late. People are late sometimes. You still came."),
+                (2, "Ida", "I let go a long time ago, Mara. You're the one still holding on."),
+                (2, "Mara", "Okay. Okay. Then I'll carry you a different way."),
             });
     }
 
@@ -7133,7 +6454,7 @@ public partial class GameUI : CanvasLayer
         // collects, all at once.
         await EndingBeatAsync(0.9f);
         if (_endingSkipRequested) return;
-        await EndingCaptionAsync("Mara", "The last of it goes where the others went. All of me, in order. And for one moment the whole house holds its breath—", 6.0f);
+        await EndingCaptionAsync("Mara", "The last piece is in place. The whole day, in order. For a moment the house is completely quiet.", 6.0f);
         if (_endingSkipRequested) return;
 
         await EndingMigrainePassOutAsync(convo.Frames[2]);
@@ -7151,22 +6472,22 @@ public partial class GameUI : CanvasLayer
         await EndingWakeShotAsync("res://assets/images/endings/waking_ida_above.png", 1.5f, 1.22f, 9f);
         if (_endingSkipRequested) return;
 
-        await EndingCaptionAsync("Mara", "…sky. Not a ceiling. Sky, going pink, with the evening coming up through it.", 6.0f);
+        await EndingCaptionAsync("Mara", "...Sky. That's not a ceiling. That's the sky, and it's turning pink.", 6.0f);
 
         // Looking around with only her eyes: the frame widens
         // out to the whole of what overhead means now.
         await EndingShotAsync("res://assets/images/endings/waking_ida_above.png", 1.22f, 1.03f, 9f);
-        await EndingCaptionAsync("Mara", "Grass, if I turn my eyes. The garden going gold. Someone close enough to shadow me — someone's hand, keeping the hair off my face the way—", 6.4f);
-        await EndingCaptionAsync("Mara", "Ida? Is— is that you?", 4.8f);
-        await EndingCaptionAsync("Ida", "Steady. You went down like the ceiling did. I caught the important part.", 5.8f);
-        await EndingCaptionAsync("Mara", "Give me a second. Just — one more second of the sky being true.", 6.0f);
-        await EndingCaptionAsync("Ida", "One second. I'm counting. …Done. Up you get. On your feet, Mara.", 6.0f);
+        await EndingCaptionAsync("Mara", "I'm lying in the grass. The garden is all gold. Someone is sitting next to me. Someone is moving the hair out of my face.", 6.4f);
+        await EndingCaptionAsync("Mara", "Ida? Is that you?", 4.8f);
+        await EndingCaptionAsync("Ida", "Careful. You fell over. I caught your head.", 5.8f);
+        await EndingCaptionAsync("Mara", "Give me a second. I just want to look at the sky.", 6.0f);
+        await EndingCaptionAsync("Ida", "One second. I'm counting. Done. Come on, Mara. Up you get.", 6.0f);
         if (_endingSkipRequested) return;
 
         // Standing turns the world — and her — the right way up.
         await EndingShotAsync(convo.Frames[0], 1.22f, 1.06f, 9f);
         AudioManager.Play(Sfx.PhotoPickup, -13f, 0.75f);
-        await EndingCaptionAsync("Mara", "The world tips once, coming up to meet me. Then it holds. So does she.", 6.0f);
+        await EndingCaptionAsync("Mara", "Everything spins, and then it stops. She's still there.", 6.0f);
     }
 
     private async System.Threading.Tasks.Task KeptApproachAsync(
@@ -7177,7 +6498,7 @@ public partial class GameUI : CanvasLayer
         AudioManager.Instance?.PlayCutsceneAmbience(AudioManager.AmbienceRainLoopPath, -19f);
         await EndingBeatAsync(0.8f);
         if (_endingSkipRequested) return;
-        await EndingCaptionAsync("Mara", "Going back is easy. That's the worst part. Somewhere behind me it starts to rain, and the rain just — follows.", 6.4f);
+        await EndingCaptionAsync("Mara", "Going back is easy. That's the worst part. It starts to rain behind me, and the rain follows me in.", 6.4f);
         if (_endingSkipRequested) return;
 
         await EndingMigrainePassOutAsync("res://assets/images/truth/bridge.png");
@@ -7188,14 +6509,14 @@ public partial class GameUI : CanvasLayer
         // in it yet.
         await EndingWakeShotAsync("res://assets/images/endings/kept_rain_sky.png", 1.28f, 1.16f, 12f);
         if (_endingSkipRequested) return;
-        await EndingCaptionAsync("Mara", "Rain. A dark sky, all rain, straight over me. How long was I—", 5.8f);
+        await EndingCaptionAsync("Mara", "Rain. A dark sky, and rain on my face. How long was I lying here?", 5.8f);
         if (_endingSkipRequested) return;
 
         // Left first: the world slides the way a turned head
         // makes it slide, and there is no one in it.
         await EndingLookAsync(82f, 1.35f);
         if (_endingSkipRequested) return;
-        await EndingCaptionAsync("Mara", "Left — more rain tearing out of the dark. Branches. Nobody.", 5.2f);
+        await EndingCaptionAsync("Mara", "I look left. Just rain and branches. Nobody.", 5.2f);
         if (_endingSkipRequested) return;
 
         // Then right, all the way across the empty sky, to
@@ -7205,8 +6526,8 @@ public partial class GameUI : CanvasLayer
         await EndingShotAsync(convo.Frames[0], 1.18f, 1.07f, 12f);
         await EndingCaptionAsync("Mara", "—Ida?", 3.6f);
         AudioManager.Play(Sfx.PhotoPickup, -13f, 0.75f);
-        await EndingCaptionAsync("Mara", "Ida — stay there. Don't go anywhere. I'm getting up. I'm— just stay exactly there.", 6.4f);
-        await EndingCaptionAsync("Ida", "…Mara? You're on the ground. You're all wet.", 5.4f);
+        await EndingCaptionAsync("Mara", "Ida, stay there. Don't go anywhere. I'm getting up. Just stay right there.", 6.4f);
+        await EndingCaptionAsync("Ida", "Mara? You're on the ground. You're all wet.", 5.4f);
         // The rain stays for what she says next. It was always going
         // to: "she does not turn back. The rain takes the rest."
     }
@@ -7227,7 +6548,6 @@ public partial class GameUI : CanvasLayer
         _endingId = endingId;
 
         MemoryVerbSystem.Cancel(silent: true);
-        ClaritySystem.Disarm(silent: true);
         Hotspots.HideAll();
         _endingRoot.Visible = true;
         _endingReturnButton.Visible = false;
@@ -7459,7 +6779,7 @@ public partial class GameUI : CanvasLayer
 
     /// <summary>The blackout's own canvas: layer 1, built after the
     /// ambient life so the dark also covers the weather, but still under
-    /// the speech bubble (2) and the HUD proper (90). All of its
+    /// the dialogue box (2) and the HUD proper (90). All of its
     /// behaviour lives in <see cref="BlackoutOverlay"/>; this only
     /// mounts it.</summary>
     private void BuildBlackoutOverlay()
@@ -7472,7 +6792,7 @@ public partial class GameUI : CanvasLayer
 
     private void BuildAmbientLife()
     {
-        // Canvas layer 1: over the room (0), under the speech bubble (2)
+        // Canvas layer 1: over the room (0), under the dialogue box (2)
         // and under every scrap of GameUI proper (90). By default, no
         // animated sprite ever clips across somebody's words.
         _ambientLayer = new CanvasLayer { Name = "AmbientLife", Layer = 1 };
@@ -7492,6 +6812,9 @@ public partial class GameUI : CanvasLayer
             _ambientRects[i] = rect;
             _ambientLayer.AddChild(rect);
         }
+        // Over the glows: the fire, the rain, the leaves and the dust.
+        _ambientParticles = new AmbientParticles { Name = "Particles" };
+        _ambientLayer.AddChild(_ambientParticles);
     }
 
     private Texture2D[] AmbientFrames(string effect)
@@ -7502,10 +6825,6 @@ public partial class GameUI : CanvasLayer
         string[] paths = effect switch
         {
             "steam" => ["res://assets/images/ambient/steam_0.png", "res://assets/images/ambient/steam_1.png", "res://assets/images/ambient/steam_2.png"],
-            "flame" => ["res://assets/images/ambient/flame_0.png", "res://assets/images/ambient/flame_1.png", "res://assets/images/ambient/flame_2.png"],
-            "leaves" => ["res://assets/images/ambient/leaves_0.png", "res://assets/images/ambient/leaves_1.png", "res://assets/images/ambient/leaves_2.png"],
-            "rain" => ["res://assets/images/ambient/rain_0.png", "res://assets/images/ambient/rain_1.png", "res://assets/images/ambient/rain_2.png"],
-            "dust" => ["res://assets/images/ambient/dust_0.png", "res://assets/images/ambient/dust_1.png", "res://assets/images/ambient/dust_2.png"],
             "moth" => ["res://assets/images/ambient/moth_0.png", "res://assets/images/ambient/moth_1.png", "res://assets/images/ambient/moth_2.png"],
             "branch" => ["res://assets/images/ambient/branch.png"],
             _ => ["res://assets/images/ambient/glow.png"],
@@ -7579,11 +6898,11 @@ public partial class GameUI : CanvasLayer
         WatchAmbientScene();
         if (_ambientRects == null)
             return;
+        _ambientParticles.Enter(_ambientSceneFile);
 
         bool show = _context == UiContext.Game
             && !SceneManager.IsChanging // rain does not fall on the dark between rooms
             && !_cutscenePlaying && !_endingPlaying && !_shatterPlaying
-            && _ambientActive.Length > 0
             // While her eyes are still closed, no weather over the black.
             && !(_ambientSceneFile == "bedroom_prologue.tscn"
                 && GameState.Instance?.HasFlag("prologue_awake") != true)
@@ -7594,6 +6913,7 @@ public partial class GameUI : CanvasLayer
             && !((_ambientSceneFile == "room_2.tscn"
                     || _ambientSceneFile == "difference_investigation.tscn")
                 && (GameState.Instance?.HasFlag("difference_fire_out") ?? false));
+        _ambientParticles.Visible = show;
         if (!show)
         {
             HideAmbientRects();
@@ -7604,6 +6924,7 @@ public partial class GameUI : CanvasLayer
         bool frozen = Settings.ReduceMotionOrDefault();
         if (!frozen && !GetTree().Paused)
             _ambientTime += (float)delta;
+        _ambientParticles.Step((float)delta, frozen || GetTree().Paused);
 
         Vector2 view = GetViewport().GetVisibleRect().Size;
         float scale = view.Y / 648f; // specs are authored at 1152x648
@@ -7623,6 +6944,13 @@ public partial class GameUI : CanvasLayer
                 continue;
             }
             string effect = spec.Effect;
+            // Moths come to the lamp's light, so not while it is off.
+            if (effect == "moth" && GameState.Instance?.HasFlag("blackout_active") == true
+                && GameState.Instance?.HasFlag("backup_power_on") != true)
+            {
+                rect.Visible = false;
+                continue;
+            }
             var frames = AmbientFrames(effect);
             int frame = 0;
             if (frames.Length > 1 && !frozen)
@@ -7735,7 +7063,7 @@ public partial class GameUI : CanvasLayer
         _heldLine.MouseFilter = Control.MouseFilterEnum.Ignore;
         _heldRoot.AddChild(_heldLine);
 
-        _heldHint = MakeLabel("click — put it in the bag", 20, new Color(0.98f, 0.92f, 0.78f));
+        _heldHint = MakeLabel("Click: Put It in the Bag", 20, new Color(0.98f, 0.92f, 0.78f));
         _heldHint.HorizontalAlignment = HorizontalAlignment.Center;
         _heldHint.MouseFilter = Control.MouseFilterEnum.Ignore;
         _heldRoot.AddChild(_heldHint);
@@ -7800,6 +7128,25 @@ public partial class GameUI : CanvasLayer
             itemId: item.Flag, firstPickup: true);
     }
 
+    /// <summary>How big a thing looks in her palm, so a hairpin is small and
+    /// a hammer is not. Her hand is 18 cm long and about 280 pixels; at 1 the
+    /// whole picture of the thing is 300 pixels wide.</summary>
+    public static float HeldScale(string iconPath) => (iconPath ?? string.Empty).GetFile().GetBaseName() switch
+    {
+        "flashlight_bulb" => 0.26f,
+        "hairpin" => 0.3f,
+        "bridge_key" or "door_key" or "circle_key" => 0.34f,
+        "iron_key" or "brass_key" => 0.43f,
+        "fine_wrench" or "spare_battery" or "last_afternoon_apple" => 0.45f,
+        "preserved_names_jar" or "paper_crown" => 0.6f,
+        "photograph" => 0.64f,
+        "hallway_sentence_frame" or "unsent_apology_letter" or "negatives" => 0.8f,
+        "lockpick_set" => 0.9f,
+        "flashlight" => 1f,
+        "hammer_nails" => 1.15f,
+        _ => 0.55f,
+    };
+
     private void ShowHeldPickup(string title, string iconPath, string line,
         string itemId = null, bool firstPickup = false)
     {
@@ -7835,7 +7182,7 @@ public partial class GameUI : CanvasLayer
         _heldLine.Size = new Vector2(760f, 96f);
         _heldLine.Modulate = new Color(1, 1, 1, 0);
 
-        _heldHint.Text = "click";
+        _heldHint.Text = "Click";
         _heldHint.Position = new Vector2(cx - 380f, view.Y * 0.835f);
         _heldHint.Size = new Vector2(760f, 30f);
         _heldHint.Modulate = new Color(1, 1, 1, 0);
@@ -7843,9 +7190,9 @@ public partial class GameUI : CanvasLayer
         // The hand rises into frame from below, the fragment already
         // resting in the palm, close enough to touch.
         // Match the smaller hand used in the first-door held-item cutscene.
-        float handW = 370f;
+        float handW = 462f; // two screen pixels to one of the picture's
         float handH = handW * HeldHandAspect;
-        Vector2 handRest = new Vector2(cx - handW / 2f, view.Y - handH * 0.92f);
+        Vector2 handRest = new Vector2(cx - handW / 2f, view.Y - handH * 0.86f);
         _heldHand.Size = new Vector2(handW, handH);
         _heldHand.Position = handRest + new Vector2(0f, 180f);
         _heldHand.Modulate = Colors.White;
@@ -7855,7 +7202,7 @@ public partial class GameUI : CanvasLayer
         _heldIcon.Texture = GD.Load<Texture2D>(iconPath);
         _heldIcon.Size = new Vector2(300f, 300f);
         _heldIcon.PivotOffset = new Vector2(150f, 150f);
-        _heldIcon.Scale = new Vector2(0.55f, 0.55f);
+        _heldIcon.Scale = Vector2.One * HeldScale(iconPath);
         _heldIcon.Position = palm - _heldIcon.PivotOffset + new Vector2(0f, 180f);
 
         // Blackout light is earned, then aimed by the player.
@@ -7867,8 +7214,8 @@ public partial class GameUI : CanvasLayer
         _heldIcon.Modulate = Colors.White;
         UpdateHeldTorchLighting();
         _heldHint.Text = _heldTorchLit
-            ? "move mouse — aim Dad's torch · click"
-            : "click";
+            ? "Move the Mouse: Aim the Flashlight  ·  Click"
+            : "Click";
 
         _heldRoot.Modulate = new Color(1, 1, 1, 0);
         _heldRoot.Visible = true;
@@ -7903,8 +7250,8 @@ public partial class GameUI : CanvasLayer
         Vector2 view = GetViewport().GetVisibleRect().Size;
         float cx = view.X / 2f;
         _heldHint.Text = _heldTorchLit
-            ? "move mouse — aim Dad's torch · click — put it in the bag"
-            : "click — put it in the bag";
+            ? "Move the Mouse: Aim the Flashlight  ·  Click: Put It in the Bag"
+            : "Click: Put It in the Bag";
 
         // The wrist stays planted; the scene's flashlight circle is
         // aimed independently and only brightens the hand when it lands.
@@ -8070,10 +7417,10 @@ public partial class GameUI : CanvasLayer
         bool applyLocalDarkness = (_heldSceneRoot?.Visible ?? false) && sceneDarknessSitsBehindUi &&
             viewSize.X > 0f && viewSize.Y > 0f;
         bool flashlightOn = applyLocalDarkness && beamActive;
-        float shadowBrightness = activeRoom is HedgeMaze ? 0.15f
-            : activeRoom is VentCrawl ? 0.048f : 0.072f;
-        float penumbraBrightness = activeRoom is HedgeMaze ? 0.58f
-            : activeRoom is VentCrawl ? 0.32f : 0.4f;
+        float shadowBrightness = activeRoom is HedgeMaze ? 0.4f
+            : 0.34f;
+        float penumbraBrightness = activeRoom is HedgeMaze ? 0.7f
+            : 0.62f;
 
         _heldInspectionLightMaterial.SetShaderParameter("darkness_active", applyLocalDarkness);
         _heldInspectionLightMaterial.SetShaderParameter("beam_active", flashlightOn);
@@ -8193,6 +7540,10 @@ public partial class GameUI : CanvasLayer
     /// breath (Room 4's door) is still caught. Outside ordinary play —
     /// menus, pause, cutscenes, endings — the answer is always no: the
     /// house is never held hostage.</summary>
+    /// <summary>Something is up in Mara's hand and covers the middle of the
+    /// screen: a room's own instructions step aside for it.</summary>
+    public bool IsHoldingSomething => _heldShowing;
+
     public bool IsHeldMomentPending()
     {
         if (_heldBusy)
@@ -8259,6 +7610,16 @@ public partial class GameUI : CanvasLayer
     {
         _asideCooldown = Mathf.Max(0f, _asideCooldown - (float)delta);
 
+        // Not over a close-up's instructions, and not over a skill prompt:
+        // a thought already on screen makes way for them too.
+        string where = SceneFileName(SceneManager.CurrentScenePath);
+        bool roomToMutter = where.StartsWith("room_") && !where.Contains("puzzle") && _skillPrompt?.Visible != true;
+        if (!roomToMutter && _maraAsideLabel?.Visible == true)
+        {
+            _maraAsideTween?.Kill();
+            _maraAsideLabel.Visible = false;
+        }
+
         var gs = GameState.Instance;
         if (gs == null || _context != UiContext.Game)
             return;
@@ -8279,6 +7640,8 @@ public partial class GameUI : CanvasLayer
             return;
 
         _lastExaminesPerformed = examines;
+        if (!roomToMutter)
+            return;
         if (_asideCooldown > 0f)
             return;
         if (_asideRandom.NextDouble() > 0.55)
@@ -8412,12 +7775,6 @@ public partial class GameUI : CanvasLayer
         _corruptionMaterial?.SetShaderParameter("flashback", Mathf.Clamp(amount, 0f, 1f));
     }
 
-    /// <summary>The lockpick Clarity rewind is watched in true
-    /// black-and-white from the snapping lock all the way back to
-    /// the kitchen. It borrows the room-flash monochrome for that
-    /// one backwards run and hands the colour back on arrival.</summary>
-    public void SetMonochromeFlashback(float amount) => SetRoomFlashAmount(amount);
-
     private async Task WaitArrivalSeconds(float seconds)
     {
         await ToSignal(GetTree().CreateTimer(seconds, true), SceneTreeTimer.SignalName.Timeout);
@@ -8485,7 +7842,7 @@ public partial class GameUI : CanvasLayer
             {
                 foreach (string line in entry.Lines)
                 {
-                    await Dialogue.ShowText(this, line, 5.2f, 576f, 324f, fontSize: 24);
+                    await Dialogue.ShowText(this, line, 5.2f, fontSize: 24);
                     if (!StillInArrivalScene(scenePath))
                         return;
                 }
@@ -8507,12 +7864,9 @@ public partial class GameUI : CanvasLayer
     private async Task PlayRandomRoomFlashAsync(string scenePath)
     {
         Dialogue.BeginInputBlock();
-        bool revealed = false;
         _roomFlashPlaying = true;
         try
         {
-            Hotspots.RevealAll();
-            revealed = true;
             AudioManager.Play(Sfx.CorruptionGlitch, -10f, 0.72f);
 
             if (Settings.ReduceMotionOrDefault())
@@ -8548,12 +7902,12 @@ public partial class GameUI : CanvasLayer
                 return;
 
             SetRoomFlashAmount(0f);
-            await Dialogue.ShowText(this, "What was that?", 2.8f, 576f, 324f, fontSize: 27);
+            await Dialogue.ShowText(this, "What was that?", 2.8f, fontSize: 27);
             if (!StillInArrivalScene(scenePath))
                 return;
             await Dialogue.ShowText(this,
-                "For a second the room went black and white — and everything in it showed itself at once.",
-                5f, 576f, 324f, fontSize: 24);
+                "For a second everything went black and white. Like an old photograph.",
+                5f, fontSize: 24);
             if (!StillInArrivalScene(scenePath))
                 return;
 
@@ -8563,11 +7917,6 @@ public partial class GameUI : CanvasLayer
         {
             SetRoomFlashAmount(0f);
             _roomFlashPlaying = false;
-            if (revealed && StillInArrivalScene(scenePath) && !_hotspotsHeld)
-            {
-                Hotspots.HideAll();
-                Hotspots.RefreshPersistent();
-            }
             Dialogue.EndInputBlock();
         }
     }
@@ -8705,7 +8054,7 @@ public partial class GameUI : CanvasLayer
         _cutsceneCaption.OffsetBottom = -44;
         _cutsceneRoot.AddChild(_cutsceneCaption);
 
-        _cutsceneHint = MakeLabel("Click — continue      Esc — skip", 16, new Color(0.9f, 0.86f, 0.78f, 0.55f));
+        _cutsceneHint = MakeLabel("Click: Continue      Esc: Skip", 16, new Color(0.9f, 0.86f, 0.78f, 0.55f));
         _cutsceneHint.HorizontalAlignment = HorizontalAlignment.Right;
         _cutsceneHint.MouseFilter = Control.MouseFilterEnum.Ignore;
         _cutsceneHint.AnchorLeft = 1;
@@ -8721,7 +8070,7 @@ public partial class GameUI : CanvasLayer
         // The post-Start introduction has its own unmistakable prompt:
         // centered under the caption and shown only while that still is
         // waiting for the player's click.
-        _cutsceneContinueLabel = MakeLabel("Click to continue", 21,
+        _cutsceneContinueLabel = MakeLabel("Click to Continue", 21,
             new Color(0.96f, 0.92f, 0.83f));
         _cutsceneContinueLabel.HorizontalAlignment = HorizontalAlignment.Center;
         _cutsceneContinueLabel.VerticalAlignment = VerticalAlignment.Center;
@@ -8824,9 +8173,9 @@ public partial class GameUI : CanvasLayer
         try
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            await Dialogue.ShowText(this, "…The kitchen?", 2.6f, 576f, 324f, fontSize: 28);
-            await Dialogue.ShowText(this, "I was in bed. I was just in bed — in my room, upstairs. There was a whole hallway between that door and here.", 5.5f, 576f, 324f, fontSize: 24);
-            await Dialogue.ShowText(this, "No hallway. No upstairs. Just this. …Okay. Okay. One room at a time, Mara.", 5f, 576f, 324f, fontSize: 24);
+            await Dialogue.ShowText(this, "The kitchen?", 2.6f, fontSize: 28);
+            await Dialogue.ShowText(this, "I was in my bedroom. I just walked out of my bedroom door. There should be a hallway here.", 5.5f, fontSize: 24);
+            await Dialogue.ShowText(this, "No hallway. No stairs. Just the kitchen. Okay. One room at a time, Mara.", 5f, fontSize: 24);
         }
         finally
         {
@@ -8878,7 +8227,7 @@ public partial class GameUI : CanvasLayer
                     _cutsceneBand.Visible = false;
                 _cutsceneCaption.Modulate = new Color(1, 1, 1, 0);
                 _cutsceneWash.Color = new Color(1, 1, 1, 0);
-                AudioManager.Play(Sfx.ClarifyReveal, -12f, 0.8f);
+                AudioManager.Play(Sfx.Reveal, -12f, 0.8f);
                 _cutsceneTween = CreateTween();
                 _cutsceneTween.SetPauseMode(Tween.TweenPauseMode.Process);
                 _cutsceneTween.TweenProperty(_cutsceneWash, "color:a", 1f,
@@ -8961,6 +8310,10 @@ public partial class GameUI : CanvasLayer
                 _cutsceneTween.SetPauseMode(Tween.TweenPauseMode.Process);
                 _cutsceneTween.TweenProperty(_cutsceneImage, "modulate:a", 0f, 0.55);
                 _cutsceneTween.Parallel().TweenProperty(_cutsceneCaption, "modulate:a", 0f, 0.55);
+                // A quick click must not leave the white of the first shot
+                // hanging over all the ones after it.
+                if (_cutsceneWash != null)
+                    _cutsceneTween.Parallel().TweenProperty(_cutsceneWash, "color:a", 0f, 0.55);
                 await ToSignal(_cutsceneTween, Tween.SignalName.Finished);
             }
         }
@@ -9039,39 +8392,39 @@ public partial class GameUI : CanvasLayer
     private static readonly (string ImagePath, string Caption, float HoldSeconds)[] TruthShots =
     [
         ("res://assets/images/rooms/garden.png",
-         "“Where... am I?”", 4f),
+         "“Where am I?”", 4f),
         ("res://assets/images/rooms/garden.png",
-         "“This place. I know this place. The apple trees — the swing —”", 5f),
+         "“I know this place. The apple trees. The swing.”", 5f),
         ("res://assets/images/truth/ida_waits.png",
          "“Wai—”", 3f),
         ("res://assets/images/truth/ida_waits.png",
-         "“Ida. Ida, look at me — please look at me.” She doesn't. She can't.", 5f),
+         "“Ida. Ida, look at me. Please look at me.” She doesn't. She can't.", 5f),
         ("res://assets/images/truth/ida_waits.png",
-         "This isn't a place I've walked into. It's that day — the whole of it. And all I can do is watch it the way it actually went.", 6f),
+         "This is not a room. This is that day, all of it. All I can do is watch what really happened.", 6f),
         ("res://assets/images/rooms/kitchen.png",
-         "That day she left home loud — toast in one hand, already talking. I said I'd fetch her at four. I said it like a fact. She believed me.", 6.5f),
+         "She left home that morning with toast in her hand, already talking. I said I would pick her up at four. She believed me.", 6.5f),
         ("res://assets/images/rooms/idas_room.png",
-         "She spent her days naming the things that frightened her so they couldn't jump out of the dark. It was her whole way of being brave.", 6f),
+         "She used to give names to the things that scared her. It was how she was brave.", 6f),
         ("res://assets/images/truth/ida_waits.png",
-         "She waited by the apples, where I'd told her to wait. One swing for every minute she meant not to mind. She counted a long way past four.", 6.5f),
+         "She waited by the apples, where I told her to wait. She counted the swings, one for every minute. She counted a long way past four.", 6.5f),
         ("res://assets/images/rooms/kitchen.png",
-         "And me? A book. Somebody's kitchen. A clock I didn't look at. I remember being sure there would be time. I remember choosing.", 6.5f),
+         "And me? I was reading a book in a friend's kitchen. There was a clock. I didn't look at it. I was sure there was still time.", 6.5f),
         ("res://assets/images/truth/ida_walks.png",
-         "Nobody came for her, so in the end she came for herself. Her own hand worried that latch loose. Her own feet took the road home.", 6.5f),
+         "Nobody came to get her, so she decided to walk home. She opened the old gate by herself, and she went down the road.", 6.5f),
         ("res://assets/images/truth/ida_walks.png",
-         "“Ida, don't —” She never looked back. There was no stranger on that road. No monster waiting. There never was.", 6f),
+         "“Ida, don't!” She never looked back. There was no stranger on the road. There was no monster. There never was.", 6f),
         ("res://assets/images/truth/bridge.png",
-         "The little bridge over the Harren canal, a child's walk from home. Its railing was older than both of us. Rotten through. Nobody's job to mend.", 6.5f),
+         "There is a little bridge over the Harren canal, close to home. The railing was very old, and it was rotten. Nobody had fixed it.", 6.5f),
         ("res://assets/images/truth/bridge.png",
-         "It gave all at once, the way bad wood gives. She went into the black water in her yellow coat. The water keeps moving whether anyone crosses or not.", 7f),
+         "It broke all at once. She fell into the black water in her yellow coat.", 7f),
         ("res://assets/images/rooms/porch_447.png",
-         "4:47. I came through that gate calling her name — and the garden gave me back a swing, still moving, finishing its swing.", 6.5f),
+         "4:47. I came through that gate calling her name. All I found was the swing, still moving.", 6.5f),
         ("res://assets/images/rooms/hallway.png",
-         "That night our mother sat on the landing until morning, under the light she left for latecomers. All of us, waiting for a girl on a road.", 6.5f),
+         "That night Mum sat on the landing until morning, under the light she always left on. We were all waiting for Ida to come home.", 6.5f),
         ("res://assets/images/rooms/apartment_now.png",
-         "Afterwards I built a quieter life and came back here every night instead of living in either. I became the one on the swing. I just count in years.", 6.5f),
+         "After that I stopped living my own life. I came back to this house every night instead.", 6.5f),
         ("res://assets/images/rooms/last_room.png",
-         "Nothing in those rooms was a monster. Only minutes, and who did not come in them. I did not come. Say it the way it was.", 6.5f),
+         "There was no monster in any of these rooms. There was only time, and the person who didn't come. I didn't come. I can say it now.", 6.5f),
     ];
 
     /// <summary>Room 7 calls this after a true Release; the choice is
@@ -9167,6 +8520,6 @@ public partial class GameUI : CanvasLayer
         // start here rather than routing through a best-effort auto-show
         // check that could discard the tour on a transient busy frame.
         _tutorialAutoShown = true;
-        ShowHudTour(isMaze: false);
+        ShowHudTour();
     }
 }

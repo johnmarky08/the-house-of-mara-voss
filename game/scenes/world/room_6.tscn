@@ -34,18 +34,18 @@ position = Vector2(756, 352)
 script = ExtResource("room_area")
 AreaId = "BrokenGate"
 Size = Vector2(140, 194)
-DisplayName = "Broken Garden Gate"
+DisplayName = "Garden Gate"
 
 [node name="LooseGateStone" type="Node2D" parent="Areas"]
 position = Vector2(1018, 478)
 script = ExtResource("room_area")
 AreaId = "LooseGateStone"
 Size = Vector2(80, 66)
-DisplayName = "A Loose Stone"
+DisplayName = "Loose Stone"
 
 [node name="EmptyRoad" type="Node2D" parent="Areas"]
 position = Vector2(930, 255)
 script = ExtResource("room_area")
 AreaId = "EmptyRoad"
 Size = Vector2(210, 145)
-DisplayName = "Empty Road"
+DisplayName = "The Road"

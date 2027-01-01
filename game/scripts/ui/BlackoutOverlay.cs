@@ -5,7 +5,7 @@ using Godot;
 /// Mara is standing in.
 ///
 /// GameUI builds this on canvas layer 1 — above the room paintings (0),
-/// below the speech bubble (2) and every scrap of HUD (90) — so the
+/// below the dialogue box (2) and every scrap of HUD (90) — so the
 /// dark can swallow a whole room while dialogue, the Bag and the way
 /// back stay readable, the way a voice stays findable in a blackout.
 /// It only ever darkens the five remembered rooms themselves: close-ups
@@ -30,6 +30,10 @@ public partial class BlackoutOverlay : Control
         // on the way to the kitchen, the beam on the way back.
         "journey_to_room_2.tscn", "journey_to_room_3.tscn", "journey_to_room_4.tscn",
     ];
+
+    /// <summary>How dark it gets without the flashlight, everywhere in the
+    /// game: night, but a night the player can still find a way through.</summary>
+    public const float NoLightDark = 0.55f;
 
     private Vector2 _beamPosition = new(576, 324);
     private bool _beamReady;
@@ -145,7 +149,7 @@ public partial class BlackoutOverlay : Control
             // Silhouettes only. She knows these rooms by heart; the
             // player has the cursor, the HUD, and the way back.
             DrawRect(new Rect2(Vector2.Zero, ViewSize),
-                new Color(0.002f, 0.002f, 0.005f, 0.94f * _darkAlpha), true);
+                new Color(0.002f, 0.002f, 0.005f, (flickering ? 0.94f : NoLightDark) * _darkAlpha), true);
             return;
         }
 
@@ -158,42 +162,52 @@ public partial class BlackoutOverlay : Control
             radius *= gs.DevFlashlightScale;
             falloffScale = gs.DevFlashlightScale;
         }
-        // Three square-edged passes, darkest only far from the beam —
-        // the same strips the basement uses, so one flashlight feels
-        // like one flashlight everywhere it goes.
-        DrawDarkOutside(_beamPosition, radius + 118f * falloffScale,
-            new Color(0.002f, 0.002f, 0.004f, 0.66f * _darkAlpha));
-        DrawDarkOutside(_beamPosition, radius + 54f * falloffScale,
-            new Color(0.002f, 0.002f, 0.004f, 0.62f * _darkAlpha));
-        DrawDarkOutside(_beamPosition, radius,
-            new Color(0.001f, 0.001f, 0.003f, 0.72f * _darkAlpha));
+        DrawAroundBeam(this, ViewSize, _beamPosition, radius, 118f * falloffScale,
+            new Color(0.002f, 0.002f, 0.004f), 0.55f * _darkAlpha);
     }
 
-    private void DrawDarkOutside(Vector2 center, float radius, Color dark)
+    /// <summary>Everything outside the flashlight's circle goes dark, and the
+    /// dark comes on step by step instead of at one hard edge. Shared by every
+    /// dark place, so one flashlight feels like one flashlight.
+    /// <paramref name="darkness"/> is how dark it is far from the light.</summary>
+    public static void DrawAroundBeam(CanvasItem canvas, Vector2 view, Vector2 beam,
+        float radius, float falloff, Color dark, float darkness)
     {
-        Vector2 view = ViewSize;
-        float width = view.X;
-        float height = view.Y;
-        float top = Mathf.Clamp(center.Y - radius, 0f, height);
-        float bottom = Mathf.Clamp(center.Y + radius, 0f, height);
-        if (top > 0f)
-            DrawRect(new Rect2(0, 0, width, top), dark, true);
-        if (bottom < height)
-            DrawRect(new Rect2(0, bottom, width, height - bottom), dark, true);
+        var layer = new Color(dark.R, dark.G, dark.B, DarknessPerStep(darkness));
+        for (int i = 0; i < BeamSteps; i++)
+            DrawOutsideCircle(canvas, view, beam, BeamStepRadius(radius, falloff, i), layer);
+    }
 
-        const float stripHeight = 9f;
-        for (float y = top; y < bottom; y += stripHeight)
+    public const int BeamSteps = 7;
+
+    public static float DarknessPerStep(float darkness) =>
+        1f - Mathf.Pow(1f - Mathf.Clamp(darkness, 0f, 0.99f), 1f / BeamSteps);
+
+    public static float BeamStepRadius(float radius, float falloff, int step) =>
+        radius - 10f + (falloff + 10f) * step / (BeamSteps - 1);
+
+    // Rows on whole pixels that touch and never overlap: a row laid twice
+    // shows as a thin dark line across the screen.
+    private static void DrawOutsideCircle(CanvasItem canvas, Vector2 view, Vector2 center, float radius, Color dark)
+    {
+        const float row = 3f;
+        float top = Mathf.Clamp(Mathf.Round((center.Y - radius) / row) * row, 0f, view.Y);
+        float bottom = Mathf.Clamp(Mathf.Round((center.Y + radius) / row) * row, 0f, view.Y);
+        if (top > 0f)
+            canvas.DrawRect(new Rect2(0, 0, view.X, top), dark, true);
+        if (bottom < view.Y)
+            canvas.DrawRect(new Rect2(0, bottom, view.X, view.Y - bottom), dark, true);
+        for (float y = top; y < bottom; y += row)
         {
-            float stripBottom = Mathf.Min(stripHeight + 1f, bottom - y);
-            float centreY = y + stripBottom * 0.5f;
-            float dy = centreY - center.Y;
+            float height = Mathf.Min(row, bottom - y);
+            float dy = y + height * 0.5f - center.Y;
             float half = Mathf.Sqrt(Mathf.Max(0f, radius * radius - dy * dy));
-            float leftEdge = Mathf.Clamp(center.X - half, 0f, width);
-            float rightEdge = Mathf.Clamp(center.X + half, 0f, width);
-            if (leftEdge > 0f)
-                DrawRect(new Rect2(0, y, leftEdge, stripBottom), dark, true);
-            if (rightEdge < width)
-                DrawRect(new Rect2(rightEdge, y, width - rightEdge, stripBottom), dark, true);
+            float left = Mathf.Clamp(Mathf.Round((center.X - half) / row) * row, 0f, view.X);
+            float right = Mathf.Clamp(Mathf.Round((center.X + half) / row) * row, 0f, view.X);
+            if (left > 0f)
+                canvas.DrawRect(new Rect2(0, y, left, height), dark, true);
+            if (right < view.X)
+                canvas.DrawRect(new Rect2(right, y, view.X - right, height), dark, true);
         }
     }
 }

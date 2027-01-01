@@ -19,7 +19,6 @@ public abstract partial class MemoryRoomBase : Node2D
     protected const string FontPath = "res://assets/fonts/CormorantGaramond-VariableFont_wght.ttf";
     protected const string SearchCursorPath = "res://assets/images/ui/cursor_magnifier.png";
     protected const string PointerCursorPath = "res://assets/images/ui/cursor_pointer.png";
-    protected const string EyeCursorPath = "res://assets/images/ui/cursor_eye.png";
 
     protected sealed class Hotspot
     {
@@ -63,7 +62,6 @@ public abstract partial class MemoryRoomBase : Node2D
     private Hotspot _hovered;
     private bool _hoverCursorOwned;
     private ulong _lastHoverTickMsec;
-    private ulong _lastClarityDeniedMsec;
 
     /// <summary>Set by a room while it owns a multi-line or transition sequence.</summary>
     protected bool Busy { get; set; }
@@ -116,7 +114,7 @@ public abstract partial class MemoryRoomBase : Node2D
             if (!_hotspotsById.ContainsKey(hotspot.Id))
                 _hotspotsById[hotspot.Id] = hotspot;
 
-            // Hotspots.RevealAll/RevealObject understand these tagged targets,
+            // Hotspots.RevealObject understands these tagged targets,
             // so Tab and third-level hints work exactly as in TileMap rooms.
             string targetName = $"{hotspot.Id}Target";
             int targetSuffix = 2;
@@ -183,6 +181,9 @@ public abstract partial class MemoryRoomBase : Node2D
     /// nightstand drawer) so going back for it always works.</summary>
     protected virtual bool HotspotSealedException(Hotspot hotspot) => false;
 
+    /// <summary>What can still be found in a dark room: the ways out.</summary>
+    protected virtual bool FoundByTouch(Hotspot hotspot) => !hotspot.Examinable;
+
     public override void _Process(double delta)
     {
         if (Busy || Dialogue.IsInputBlocked || Dialogue.IsShowing ||
@@ -195,6 +196,8 @@ public abstract partial class MemoryRoomBase : Node2D
         Vector2 mouse = GetGlobalMousePosition();
         var hovered = IsOverUi(mouse) ? null : FindHotspot(mouse);
         if (hovered != null && SealedHere && hovered.Examinable && !HotspotSealedException(hovered))
+            hovered = null;
+        if (hovered != null && GameState.Instance?.TooDarkToSee == true && !FoundByTouch(hovered))
             hovered = null;
         SetHovered(hovered);
         if (_hovered != null)
@@ -224,6 +227,12 @@ public abstract partial class MemoryRoomBase : Node2D
         if (hotspot == null)
             return;
 
+        if (!FoundByTouch(hotspot) && GameState.Instance?.BlockedByDark() == true)
+        {
+            GetTree().Root.SetInputAsHandled();
+            return;
+        }
+
         if (SealedHere && hotspot.Examinable && !HotspotSealedException(hotspot))
         {
             GetTree().Root.SetInputAsHandled();
@@ -233,21 +242,6 @@ public abstract partial class MemoryRoomBase : Node2D
 
         GetTree().Root.SetInputAsHandled();
         Hotspots.SpawnRipple(position);
-
-        // Clarity reveals TileMap layers in Rooms 1-3. These rooms have no
-        // false tile surface; their puzzle language is the Memory Verbs.
-        if (ClaritySystem.IsArmed)
-        {
-            ulong now = Time.GetTicksMsec();
-            if (now - _lastClarityDeniedMsec > 1200)
-            {
-                _lastClarityDeniedMsec = now;
-                AudioManager.Play(Sfx.Denied, -10f, 1.05f);
-                GameState.Instance?.Toast(
-                    "Clarity finds no false surface to lift here. This room asks to be remembered differently.");
-            }
-            return;
-        }
 
         OnHotspotClicked(hotspot);
     }
@@ -313,6 +307,10 @@ public abstract partial class MemoryRoomBase : Node2D
         return null;
     }
 
+    /// <summary>Nothing to click here, and the room is listening: a real
+    /// thing clicked while the room plays a scene is not a careless click.</summary>
+    public bool IsEmptySpot(Vector2 position) => !Busy && FindHotspot(position) == null;
+
     protected bool WasExamined(string objectId)
     {
         return RoomExamineTracker.GetClickedLayers(RoomName, objectId) != null;
@@ -334,11 +332,6 @@ public abstract partial class MemoryRoomBase : Node2D
         return RoomExamineTracker.HasRoomBeenFullyExamined(RoomName);
     }
 
-    protected void GetProgress(out int done, out int total)
-    {
-        RoomExamineTracker.GetRoomProgress(RoomName, out done, out total, out _);
-    }
-
     /// <summary>The room painting itself, for rooms (Room 5) that redraw
     /// pieces of it changed.</summary>
     protected Texture2D BackgroundTexture => _backgroundTexture;
@@ -355,7 +348,7 @@ public abstract partial class MemoryRoomBase : Node2D
     {
         if (!GodotObject.IsInstanceValid(this) || string.IsNullOrWhiteSpace(text))
             return;
-        await Dialogue.ShowText(this, text, duration, 576f, 324f, FontPath, fontSize);
+        await Dialogue.ShowText(this, text, duration, FontPath, fontSize);
     }
 
     protected async Task SaySequence(params string[] lines)
@@ -474,6 +467,9 @@ public abstract partial class MemoryRoomBase : Node2D
             label.AddThemeFontOverride("font", _font);
         label.AddThemeFontSizeOverride("font_size", fontSize);
         label.AddThemeColorOverride("font_color", color);
+        // These words lie straight on the painting.
+        label.AddThemeConstantOverride("outline_size", 7);
+        label.AddThemeColorOverride("font_outline_color", new Color(0.05f, 0.03f, 0.025f, 0.85f));
         AddChild(label);
         // Size again: until wrapping was on, Godot held the label at least as
         // wide as its unwrapped text, which pushed long lines off the picture.
@@ -510,7 +506,7 @@ public abstract partial class MemoryRoomBase : Node2D
             return;
         }
 
-        CursorHelper.BeginHover(this, _hovered.CursorPath, 32, 32);
+        CursorHelper.BeginHover(this, _hovered.CursorPath);
         _hoverCursorOwned = true;
 
         ulong now = Time.GetTicksMsec();

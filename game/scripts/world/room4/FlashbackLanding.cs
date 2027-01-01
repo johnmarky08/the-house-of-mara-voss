@@ -28,15 +28,15 @@ public partial class FlashbackLanding : MemoryRoomBase
     protected override IEnumerable<Hotspot> BuildHotspots()
     {
         // Broad floor first; later entries win overlaps.
-        yield return new Hotspot("CarpetRunner", "Carpet Runner",
+        yield return new Hotspot("CarpetRunner", "The Carpet",
             new Rect2(330, 462, 480, 158), new Vector2(570, 540), Sfx.Examine, 0.7f);
         yield return new Hotspot("LastPhotograph", "The Last Photograph",
             new Rect2(14, 44, 402, 324), new Vector2(214, 206), Sfx.PhotoPickup, 1f);
         yield return new Hotspot("WallLight", "Wall Light",
             new Rect2(692, 112, 84, 72), new Vector2(734, 148), Sfx.WordChime, 0.9f);
-        yield return new Hotspot("HallEnd", "The Far End of the Hall",
+        yield return new Hotspot("HallEnd", "The End of the Hall",
             new Rect2(428, 132, 236, 254), new Vector2(546, 259),
-            Sfx.DoorCreak, 0.9f, PointerCursorPath, false);
+            Sfx.DoorOpen, 0.9f, PointerCursorPath, false);
     }
 
     protected override void OnRoomReady()
@@ -46,7 +46,7 @@ public partial class FlashbackLanding : MemoryRoomBase
         SetBackgroundTint(new Color(0.62f, 0.72f, 0.95f));
 
         _ = PlayStoryLessonOnceAsync("story_lesson_flashback_landing",
-            "This is the landing as it was that evening — not the hallway the house shows Mara now. The light is wrong because grief remembers light wrong: everything the colour of a held breath.");
+            "This is the upstairs landing, on that evening. Everything looks a bit strange, because this is how I remember it.");
     }
 
     protected override void OnHotspotClicked(Hotspot hotspot)
@@ -65,27 +65,27 @@ public partial class FlashbackLanding : MemoryRoomBase
             case "LastPhotograph":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "September, that year. Her school photo — new jumper, grinning past the camera at whoever stood behind it. She always grinned at the person. Never at the lens.",
-                    "Look down the whole wall. In every photo she's turned half away — over a shoulder, mid-laugh. She wasn't shy. I just can't get her back straight-on any more.",
-                    "Something in this house keeps editing her, gently, all the time. I never asked it to. That's the scariest part — it lies the way a mother would. To be kind.",
-                }, "Half-turned in every frame. The house does its kindnesses without asking me.");
+                    "Ida's last school photo. She has a new jumper, and she's grinning at whoever is taking the picture.",
+                    "In every photo on this wall, she's looking away. She wasn't shy. I just can't remember her face any more, not from the front.",
+                    "The house does that. It changes her a little, to make it hurt less. I never asked it to. That scares me.",
+                }, "She's looking away in every single one.");
                 break;
 
             case "WallLight":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "Mum left this light on every night we were kids — \"for whoever comes home late.\" That night it burned till morning. She sat under it, on the floor, facing Ida's door.",
-                    "Nobody ever told me about that night. I was twenty-two, three towns away, asleep till the phone rang. Everything I know about this landing comes from one sentence Mum said in this hall, years later — to the daughter who was still here to hear it.",
-                }, "The latecomers' light. Still on at dawn. So was she.");
+                    "Mum always left this light on for whoever came home late. That night it was on until morning. She sat under it, on the floor, waiting for Ida.",
+                    "I wasn't here that night. I was still outside, looking for her. Mum only told me about it years later, right here in this hall.",
+                }, "The light for whoever comes home late. It was still on in the morning. Mum was still sitting under it.");
                 break;
 
             case "CarpetRunner":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "If I stand very still, the hall remembers her feet. A girl in socks, arms windmilling, sliding the whole length of it — straight through where I'm standing. She doesn't see me.",
-                    "She's not a ghost. This isn't a haunting. She's a habit my eyes have. She coasts to the mirror, counts her eleven seconds out loud, and she's gone — mid-laugh, not looking back.",
-                    "I don't reach for her. That's new. For twelve years I reached every single time.",
-                }, "Eleven seconds, kitchen to mirror. She made everyone count. The runner still does.");
+                    "If I stand still, I can almost see her. A girl in socks, sliding along the carpet, all the way down the hall.",
+                    "She's not a ghost. I just remember her so well. She slides to the mirror, counts to eleven, laughs, and she's gone.",
+                    "I didn't try to grab her this time. I always do.",
+                }, "Eleven seconds, from the kitchen to the mirror. She made everyone count.");
                 break;
 
             case "HallEnd":
@@ -102,7 +102,7 @@ public partial class FlashbackLanding : MemoryRoomBase
         try
         {
             AudioManager.Play(Sfx.Denied, -11f, 0.95f);
-            await Say("No way of remembering belongs to this evening. It does not want to be echoed, held, traced, or released. It only wants, at last, to be looked at.", 5f, 23);
+            await Say("Mara's powers don't work here. Just look around.", 5f, 23);
         }
         finally
         {
@@ -122,15 +122,15 @@ public partial class FlashbackLanding : MemoryRoomBase
             {
                 gs?.SetFlag(SeenFlag);
                 await SaySequence(
-                    "At the far end, the girl in socks slides past one last time — and Mara only counts. Eleven seconds. Some numbers stay because they were loved, not because they were wounds.",
-                    "Then the evening folds itself away, the way it always has. Only now Mara knows it is there, which is a different thing from being kept from it.");
+                    "She slides past one last time, and I count. Eleven seconds. I don't remember that number because it hurts. I remember it because I loved her.",
+                    "The evening fades away. But now I know it's there.");
             }
             else
             {
-                await Say("Mara steps back out of the evening, unfinished. The mirror will keep it exactly where she left it. It is very good at that.", 4.5f, 23);
+                await Say("I'll come back to this later. The mirror will still be here.", 4.5f, 23);
             }
 
-            AudioManager.Play(Sfx.DoorCreak, -8f, 0.92f);
+            AudioManager.Play(Sfx.DoorOpen, -8f, 0.92f);
             await WaitSeconds(0.25f);
             SceneManager.ChangeScene(Room4ScenePath);
         }

@@ -8,7 +8,7 @@ grass floor and stone pillars. Until now every one of those surfaces
 was a flat colour plus a little code-drawn detail, which read as
 "coloured rectangles", not as the garden the rest of the game draws.
 
-This script turns the painted references in assets/images/hedge/source/
+This script turns the painted references in tools/source/
 into the pixel-art tiles the maze actually projects:
 
   * flashlight.png       -> the separate "hands holding a torch" sprite
@@ -21,6 +21,9 @@ into the pixel-art tiles the maze actually projects:
 Everything is chunked to the same block size and palette-quantised so
 the maze, the torch in her hand and the painted rooms of the house all
 sit in the same art style.
+
+Careful: the game's pictures have been cleaned and redrawn by hand since, and
+running this writes over them (the things in the maze most of all).
 
 Run it from the repository root:
     python3 tools/build_hedge_art.py
@@ -37,7 +40,7 @@ except ImportError:  # pragma: no cover - convenience for contributors
     raise
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCE_DIR = os.path.join(ROOT, "assets", "images", "hedge", "source")
+SOURCE_DIR = os.path.join(ROOT, "tools", "source")
 HEDGE_DIR = os.path.join(ROOT, "assets", "images", "hedge")
 HANDS_DIR = os.path.join(ROOT, "assets", "images", "hands")
 ITEMS_DIR = os.path.join(ROOT, "assets", "images", "items")

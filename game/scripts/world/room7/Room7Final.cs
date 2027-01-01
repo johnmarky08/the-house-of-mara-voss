@@ -1,4 +1,3 @@
-using System;
 using System.Threading.Tasks;
 using Godot;
 
@@ -111,21 +110,21 @@ public partial class Room7Final : Node2D
             if (gs.CountRecovered() < GameState.MaxShards)
             {
                 await SaySequence(
-                    "The last room has six hollow frames because Mara's story still has places she has not brought back with her.",
-                    $"Only {gs.CountRecovered()} of the six fragments are recovered. The frames will wait. They are very good at that.");
+                    "There are six empty frames. You need all six fragments to fill them.",
+                    $"You have {gs.CountRecovered()} of 6 fragments. Go back and find the rest.");
             }
             else if (gs.LostFragmentCount > 0)
             {
                 int left = gs.FragmentsInHand;
                 await SaySequence(
-                    $"Six hollow frames, and {left} pieces left to put in them. The rest is somewhere in the hedges, and the hedges have closed.",
-                    "Nothing in this room is labelled. Set down what she kept, in the order she lived it. Where something is missing, leave the gap where it belongs.");
+                    $"There are six empty frames, but you only have {left} pieces. The rest is lost in the maze.",
+                    "Put the fragments in the order they happened. If one is missing, leave its frame empty.");
             }
             else
             {
                 await SaySequence(
-                    "You have carried six pieces of one girl through one woman's unfinished night. Understand, before you touch a frame: nothing chosen here gives Ida back. It only decides what carrying her means.",
-                    "Six hollow frames. Six pieces of one life. Nothing in this room is labelled.");
+                    "You have six pieces of one day. Nothing you do here will bring Ida back. But you can decide how Mara lives with it.",
+                    "There are six empty frames. Put the fragments in the order they happened.");
             }
 
             if (GodotObject.IsInstanceValid(this))
@@ -151,8 +150,8 @@ public partial class Room7Final : Node2D
         UpdateVisuals();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await SaySequence(
-            "Six hollow frames. Mara lays out what she has, and moves it round, and moves it round again. There is not enough of the day left to put in order.",
-            "“There was a… she had a coat. It was a colour.”",
+            "There are six empty frames. Mara tries to fill them, again and again. But there are too many pieces missing.",
+            "“There was a girl. She had a coat. What colour was it?”",
             "“There was somewhere I was supposed to be.”");
         if (GodotObject.IsInstanceValid(this) && IsInsideTree())
             BeginEnding("house_keeps");
@@ -203,22 +202,12 @@ public partial class Room7Final : Node2D
         if (IsOverUi(position) || !PanelRect.HasPoint(position))
             return;
 
-        // Clarity addressed false surfaces in the TileMap rooms. Here the
-        // fragments themselves are already true; their order is the puzzle.
-        if (ClaritySystem.IsArmed)
-        {
-            GetTree().Root.SetInputAsHandled();
-            AudioManager.Play(Sfx.Denied, -10f, 1.02f);
-            GameState.Instance?.Toast("Clarity cannot order a life.");
-            return;
-        }
-
         var activeVerb = MemoryVerbSystem.Active;
         if (activeVerb == MemoryVerb.Release)
         {
             GetTree().Root.SetInputAsHandled();
             Hotspots.SpawnRipple(position, new Color(1f, 0.88f, 0.55f));
-            HandleReleaseClick(position);
+            HandleReleaseClick();
             return;
         }
 
@@ -291,8 +280,11 @@ public partial class Room7Final : Node2D
                 {
                     // The keepsake itself stands in the frame, in its own
                     // colours wherever Mara has put it.
+                    // Long things stay long: as big as fits, never squeezed.
+                    Vector2 size = iconTex.GetSize();
+                    size *= Mathf.Min(64f / size.X, 56f / size.Y);
                     DrawTextureRect(iconTex,
-                        new Rect2(c - new Vector2(28, 28), new Vector2(56, 56)),
+                        new Rect2(c - size / 2f, size),
                         false,
                         Colors.White);
                 }
@@ -337,7 +329,7 @@ public partial class Room7Final : Node2D
 
     private void BuildFrameLabels()
     {
-        var title = CreateLabel("THE LAST ROOM", new Vector2(326, 102), 24,
+        var title = CreateLabel("The Last Room", new Vector2(326, 102), 24,
             new Color(0.94f, 0.82f, 0.58f, 0.96f), new Vector2(500, 30));
         title.Name = "RoomTitle";
 
@@ -347,7 +339,7 @@ public partial class Room7Final : Node2D
 
             // Nothing here is numbered. The frames are six hollows; the order
             // they want is the order Mara lived, and only she knows it.
-            var label = CreateLabel("hollow", rect.Position + new Vector2(10, 64), 17,
+            var label = CreateLabel("Empty", rect.Position + new Vector2(10, 64), 17,
                 new Color(0.82f, 0.78f, 0.7f, 0.78f), new Vector2(142, 42));
             _frameTitles[i] = label;
         }
@@ -401,8 +393,8 @@ public partial class Room7Final : Node2D
         var title = new Label
         {
             Text = GameState.Instance?.LostFragmentCount > 0
-                ? "As much of it as she has left"
-                : "The memory is whole",
+                ? "The Memory (With Pieces Missing)"
+                : "The Memory Is Complete",
             HorizontalAlignment = HorizontalAlignment.Center,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
@@ -411,7 +403,7 @@ public partial class Room7Final : Node2D
 
         var body = new Label
         {
-            Text = "Mara can carry Ida into the life that continued — or Mara can remain where every room still says she is coming back.",
+            Text = "Mara can wake up and learn to live without Ida. Or she can stay in this house, where nothing ever changes.",
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Word,
@@ -421,18 +413,18 @@ public partial class Room7Final : Node2D
         ApplyLabelTheme(body, 20, new Color(0.94f, 0.9f, 0.82f));
         vbox.AddChild(body);
 
-        _wakingButton = CreateButton("Let Mara wake", 21);
+        _wakingButton = CreateButton("Let Mara Wake Up", 21);
         _wakingButton.CustomMinimumSize = new Vector2(430, 42);
         _wakingButton.Pressed += () => ChooseEnding(
             GameState.Instance?.LostFragmentCount > 0 ? "unfinished" : "waking");
         vbox.AddChild(_wakingButton);
 
-        var keptButton = CreateButton("Keep the house", 21);
+        var keptButton = CreateButton("Keep the House", 21);
         keptButton.CustomMinimumSize = new Vector2(430, 42);
         keptButton.Pressed += () => ChooseEnding("kept_house");
         vbox.AddChild(keptButton);
 
-        var notYetButton = CreateButton("Not yet", 19);
+        var notYetButton = CreateButton("Not Yet", 19);
         notYetButton.CustomMinimumSize = new Vector2(430, 36);
         notYetButton.Pressed += CloseChoice;
         vbox.AddChild(notYetButton);
@@ -565,20 +557,20 @@ public partial class Room7Final : Node2D
         {
             AudioManager.Play(Sfx.Denied, -9f);
             gs.Toast(gs.IsFragmentLost(shard)
-                ? "That one is still in the hedges. It isn't coming back."
-                : "That part of the morning is still missing from the house.");
+                ? "That one is lost in the maze."
+                : "You have not found that one yet.");
             return;
         }
 
         if (_selectedShard == shard)
         {
             _selectedShard = -1;
-            gs.Toast("Fragment set down.");
+            gs.Toast("You put it down.");
         }
         else
         {
             _selectedShard = shard;
-            gs.Toast($"{GameState.ShardTitles[shard]} — chosen.");
+            gs.Toast($"You picked {GameState.ShardTitles[shard]}. Now click a frame.");
         }
         UpdateVisuals();
     }
@@ -603,7 +595,7 @@ public partial class Room7Final : Node2D
                 AudioManager.Play(Sfx.ShardPlace, -7f, 0.78f);
                 Hotspots.SpawnRipple(GetFrameRect(slot).GetCenter(),
                     new Color(0.68f, 0.82f, 1f));
-                gs.Toast($"{ShortNames[removedShard]} taken back.");
+                gs.Toast($"You took back {ShortNames[removedShard]}.");
             }
             else
             {
@@ -616,7 +608,7 @@ public partial class Room7Final : Node2D
         if (_selectedShard < 0)
         {
             AudioManager.Play(Sfx.Denied, -8f);
-            gs.Toast("The frame is hollow.");
+            gs.Toast("This frame is empty.");
             return;
         }
 
@@ -634,7 +626,7 @@ public partial class Room7Final : Node2D
                 if (result == ShardPlaceResult.AllPlaced)
                     _ = HandleAllPlacedAsync();
                 else
-                    gs.Toast($"It rests there. ({gs.CountPlaced()}/{gs.FragmentsInHand} returned)");
+                    gs.Toast($"It's in the frame. ({gs.CountPlaced()}/{gs.FragmentsInHand})");
                 break;
 
             case ShardPlaceResult.AlreadyPlaced:
@@ -645,7 +637,7 @@ public partial class Room7Final : Node2D
             default:
                 _selectedShard = -1;
                 AudioManager.Play(Sfx.Denied, -8f);
-                gs.Toast("Your hands are empty. The house still holds that piece.");
+                gs.Toast("First click a fragment at the bottom.");
                 UpdateVisuals();
                 break;
         }
@@ -664,24 +656,24 @@ public partial class Room7Final : Node2D
                 gs.SetFlag(InOrderFlag);
                 gs.MarkRoomCompleted("Room7");
                 AudioManager.Play(Sfx.PuzzleSolve, -5f);
-                AudioManager.Play(Sfx.ClarifyReveal, -8f, 1.08f);
+                AudioManager.Play(Sfx.Reveal, -8f, 1.08f);
                 UpdateVisuals();
                 if (gs.LostFragmentCount > 0)
                 {
                     await SaySequence(
-                        "One morning, in the order she lived it, with holes in it. It still holds. It holds the way a net does.",
-                        "What is missing stays missing. The decision is still hers.");
+                        "It's in the right order, even with the pieces that are missing. It still makes sense.",
+                        "Now press R to use Release, and decide.");
                 }
                 else await SaySequence(
-                    "One morning, in the order she lived it: the key, the photograph, the names she preserved, the sentence in the hall, the apology she never sent, the last afternoon.",
-                    "Nothing is missing now except the decision.");
+                    "The key, the photograph, the names, the sentence, the letters, the last afternoon. It's all in the right order.",
+                    "Now press R to use Release, and decide.");
             }
             else
             {
                 AudioManager.Play(Sfx.CorruptionGlitch, -9f, 0.82f);
                 await Say(gs?.LostFragmentCount > 0
-                    ? "Every piece she kept is here, but not where it was lived. Something missing has a frame of its own, too."
-                    : "All six pieces are here, but the house has arranged them into a kinder lie.");
+                    ? "All your pieces are in a frame, but the order is not right yet. Leave the frame of a missing piece empty."
+                    : "All six pieces are in a frame, but the order is not right yet. Click a frame to take a piece back.");
             }
         }
         finally
@@ -691,7 +683,7 @@ public partial class Room7Final : Node2D
         }
     }
 
-    private void HandleReleaseClick(Vector2 position)
+    private void HandleReleaseClick()
     {
         var gs = GameState.Instance;
         if (gs == null)
@@ -699,20 +691,20 @@ public partial class Room7Final : Node2D
 
         if (gs.CountPlaced() < gs.FragmentsInHand)
         {
-            _ = WrongReleaseAsync("Release cannot decide an unfinished memory.");
+            _ = WrongReleaseAsync("Fill all the frames first. Then use Release.");
             return;
         }
 
         if (!gs.FragmentsInOrder())
         {
-            _ = WrongReleaseAsync("Release would preserve the house's arrangement, not Mara's life.");
+            _ = WrongReleaseAsync("The order is not right yet. Fix it first, then use Release.");
             return;
         }
 
         gs.SetFlag(InOrderFlag);
         gs.MarkRoomCompleted("Room7");
         MemoryVerbSystem.ConsumeActive(MemoryVerb.Release);
-        AudioManager.Play(Sfx.ClarifyReveal, -5f, 1.12f);
+        AudioManager.Play(Sfx.Reveal, -5f, 1.12f);
         AudioManager.Play(Sfx.PuzzleSolve, -8f, 1.08f);
         Hotspots.SpawnRipple(PanelRect.GetCenter(), new Color(1f, 0.9f, 0.58f));
 
@@ -763,10 +755,10 @@ public partial class Room7Final : Node2D
             AudioManager.Play(Sfx.Denied, -9f, 0.92f);
             string line = verb switch
             {
-                MemoryVerb.Echo => "Echo can hear every room at once here. It cannot choose which one Mara wakes in.",
-                MemoryVerb.Anchor => "Anchoring one fragment would only preserve it apart from the life around it.",
-                MemoryVerb.Trace => "The line has already been traced to this room. What remains is not another connection, but an order — and then a decision.",
-                _ => "That way of remembering has done its work. This room asks for order, then Release.",
+                MemoryVerb.Echo => "Echo doesn't help here. Put the fragments in order, then use Release (R).",
+                MemoryVerb.Anchor => "Anchor doesn't help here. Put the fragments in order, then use Release (R).",
+                MemoryVerb.Trace => "Trace doesn't help here. Put the fragments in order, then use Release (R).",
+                _ => "That doesn't help here. Put the fragments in order, then use Release (R).",
             };
             await Say(line, 4f, 23);
         }
@@ -795,7 +787,7 @@ public partial class Room7Final : Node2D
         _choiceOpen = false;
         if (_choicePanel != null)
             _choicePanel.Visible = false;
-        GameState.Instance?.Toast("Not yet. The whole memory will wait with Mara a little longer.");
+        GameState.Instance?.Toast("Not yet. I need a little more time.");
         UpdateVisuals();
     }
 
@@ -819,7 +811,7 @@ public partial class Room7Final : Node2D
         gs?.SetFlag(ChoiceMadeFlag);
         gs?.MarkRoomCompleted("Room7");
         bool wakes = endingId is "waking" or "unfinished";
-        AudioManager.Play(wakes ? Sfx.DoorUnlock : Sfx.ClarifyReveal, -5f, wakes ? 1f : 0.9f);
+        AudioManager.Play(wakes ? Sfx.DoorUnlock : Sfx.Reveal, -5f, wakes ? 1f : 0.9f);
         UpdateVisuals();
 
         if (GameUI.Instance != null)
@@ -854,18 +846,18 @@ public partial class Room7Final : Node2D
             button.Text = !recovered
                 ? "· · ·"
                 : gs.IsFragmentLost(shard)
-                    ? $"{ShortNames[shard]}\nlost"
+                    ? $"{ShortNames[shard]}\nLost"
                 : placedSlot >= 0
-                    ? $"{ShortNames[shard]}\nreturned"
+                    ? $"{ShortNames[shard]}\nPlaced"
                     : selected
                         ? $"◆ {ShortNames[shard]}"
                         : ShortNames[shard];
             button.TooltipText = !recovered
-                ? "Not recovered yet"
+                ? "Not Found Yet"
                 : gs.IsFragmentLost(shard)
-                    ? "Lost in the hedge maze. Its frame stays empty."
+                    ? "Lost in the maze. Leave its frame empty."
                 : placedSlot >= 0
-                    ? $"{GameState.ShardTitles[shard]} — returned. Its frame can give it back."
+                    ? $"{GameState.ShardTitles[shard]} is in a frame. Click the frame to take it back."
                     : GameState.ShardTitles[shard];
             button.Disabled = !carried || _busy || _choiceOpen || _endingStarted ||
                               Dialogue.IsShowing || GetTree().Paused;
@@ -886,7 +878,7 @@ public partial class Room7Final : Node2D
             }
             else
             {
-                label.Text = "hollow";
+                label.Text = "Empty";
                 label.AddThemeColorOverride("font_color",
                     new Color(0.82f, 0.78f, 0.7f, 0.62f));
             }
@@ -931,7 +923,7 @@ public partial class Room7Final : Node2D
         _hoveredSlot = next;
         if (_hoveredSlot >= 0)
         {
-            CursorHelper.BeginHover(this, PointerCursorPath, 32, 32);
+            CursorHelper.BeginHover(this, PointerCursorPath);
             _hoverCursorOwned = true;
 
             ulong now = Time.GetTicksMsec();
@@ -958,7 +950,7 @@ public partial class Room7Final : Node2D
     {
         if (!GodotObject.IsInstanceValid(this) || string.IsNullOrWhiteSpace(text))
             return;
-        await Dialogue.ShowText(this, text, duration, 576f, 324f, FontPath, fontSize);
+        await Dialogue.ShowText(this, text, duration, FontPath, fontSize);
     }
 
     private async Task SaySequence(params string[] lines)

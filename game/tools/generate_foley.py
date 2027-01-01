@@ -185,15 +185,6 @@ def footstep_dirt_b(): return dirt(140)
 
 # ----------------------------------------------------------------------- wood
 
-@sound(1.9, .057)
-def door_creak():
-    y = blank(1.9)
-    put(y, slips(1.15, 34, 92, (310, 655, 1180, 2050, 3300)), 0.08, 1.0)
-    put(y, slips(0.45, 80, 38, (285, 600, 1100, 1900)), 1.2, 0.6)
-    put(y, thud(70, 0.3, 0.06), 0.02, 0.5)
-    return room(y, 0.6, 0.35)
-
-
 @sound(1.1, .16)
 def bridge_creak():
     y = blank(1.1)
@@ -314,6 +305,25 @@ def lockpick_snap():
     for at, g in ((0.33, .5), (0.42, .3), (0.48, .18)):
         put(y, metal(rng.uniform(4200, 5400), 0.15, 0.03, 0.6), at, g)
     return room(y, 0.3, 0.12, 6000)
+
+
+def crawl(pitch, ringing, at_cloth):
+    """One movement in the duct: it lands, the steel answers, cloth drags."""
+    y = blank(0.55)
+    put(y, thud(pitch, 0.3, 0.07), 0.01, 0.9)
+    put(y, metal(ringing, 0.35, 0.1, 0.15), 0.01, 0.6)
+    put(y, noise(0.3, 350, 4200, -0.5) * swell(0.3, ((0, 0), (.3, 1), (1, 0))), at_cloth, 0.16)
+    return room(y, 0.35, 0.3, 2600)
+
+
+@sound(0.55, .11)
+def vent_crawl_a():                                              # the hand
+    return crawl(76, 196, 0.1)
+
+
+@sound(0.55, .09)
+def vent_crawl_b():                                              # the knees
+    return crawl(64, 158, 0.14)
 
 
 @sound(3.6, .1)
@@ -565,18 +575,6 @@ def ambience_drips():
         put(wet, drop(p, .03), at, 1.6)
         put(wet, drop(p * 1.9, .012), at + .03, .5)
     return y + room(np.concatenate([wet, wet]), 1.1, 0.6, 3500)[len(wet):]
-
-
-@sound(16.0, .08, True)
-def ambience_basement():
-    x = np.linspace(0, 2 * np.pi, n(16.0), endpoint=False)
-    y = noise(16.0, 28, 130, -0.6) * (.8 + .15 * np.sin(2 * x))            # the furnace
-    y += .35 * np.sin(16 * 60 * x) * (.8 + .2 * np.sin(x)) + .1 * np.sin(16 * 120 * x) + noise(16.0, 250, 1800, -0.9) * .05
-    wet = blank(16.0)
-    for at in (2.4, 6.9, 11.7):
-        put(wet, drop(rng.uniform(800, 1300), .03), at, .9)
-    put(wet, slips(.5, 20, 30, (190, 420, 800), .02), 9.1, .4)
-    return y + room(np.concatenate([wet, wet]), 1.2, 0.6, 3000)[len(wet):]
 
 
 # --------------------------------------------------------------------- output

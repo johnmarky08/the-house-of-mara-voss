@@ -7,7 +7,6 @@ public partial class Room4 : Node2D
 	[Export(PropertyHint.File, "*.tscn")] public string DoorTargetScenePath = "res://scenes/world/Room_4_puzzle.tscn";
 	[Export] public NodePath DoorClickAreaPath = "Door/Area2D";
 
-	[Export] public bool DebugHoverDetection = true;
 	[Export] public float HoverPaddingPixels = 14f;
 	[Export] public Vector2 HoverLabelNudge = new Vector2(3f, -14f);
 	private const string HoverFontPath = "res://assets/fonts/CormorantGaramond-VariableFont_wght.ttf";
@@ -89,7 +88,6 @@ public partial class Room4 : Node2D
 	private const string Room5ScenePath = "res://scenes/world/room_5.tscn";
 	private const string DoorOpenedFlag = "room4_door_opened";
 	private const string DoorwayLinesSeenFlag = "room4_doorway_lines_seen";
-	private bool _doorAnimationStarted = false;
 	private bool _doorUnlocked = false;
 	private bool _doorBusy;
 	private Label _sentenceLabel;
@@ -194,8 +192,8 @@ public partial class Room4 : Node2D
 		Dialogue.BeginInputBlock(this);
 		try
 		{
-			await Dialogue.ShowText(this, "These photos aren't captions. They're one sentence Mum once said in this hall — broken across the wall so I wouldn't have to hear it all at once.", 5.5f, 576f, 324f, HoverFontPath, 24);
-			await Dialogue.ShowText(this, "Looking finds the words. They don't sound like anyone speaking. Not yet.", 5.0f, 576f, 324f, HoverFontPath, 24);
+			await Dialogue.ShowText(this, "These photos have words on them. Together they make one sentence. It's something Mum said to me, right here.", 5.5f, HoverFontPath, 24);
+			await Dialogue.ShowText(this, "I can see the words, but I can't hear her say them. Maybe if I listen in the right order...", 5.0f, HoverFontPath, 24);
 		}
 		finally
 		{
@@ -218,13 +216,6 @@ public partial class Room4 : Node2D
 		gs.SetFlag("room4_sentence_complete", save: false);
 		_currentSequenceIndex = HoverWords.Length;
 		_doorUnlocked = true;
-		_doorAnimationStarted = true;
-		if (_sentenceLabel != null)
-		{
-			_sentenceLabel.Text = string.Join(" ", HoverWords);
-			_sentenceLabel.Visible = true;
-			_sentenceLabel.Modulate = Colors.White;
-		}
 		if (_doorAnimation != null)
 		{
 			_doorAnimation.Visible = true;
@@ -245,8 +236,20 @@ public partial class Room4 : Node2D
 		GameState.Instance?.CollectShard(3);
 		GameState.Instance?.MarkRoomCompleted("Room4");
 		MemoryVerbSystem.Cancel(silent: true);
+		FadeSentence();
 		TriggerDoorAnimation();
 		_ = TeachAnchorAsync();
+	}
+
+	/// <summary>The whole sentence stands there long enough to be read once.</summary>
+	private void FadeSentence()
+	{
+		if (_sentenceLabel == null)
+			return;
+		var tween = CreateTween();
+		tween.TweenInterval(3.5f);
+		tween.TweenProperty(_sentenceLabel, "modulate:a", 0f, 1.2f);
+		tween.TweenCallback(Callable.From(() => _sentenceLabel.Visible = false));
 	}
 
 	private async Task TeachAnchorAsync()
@@ -263,9 +266,9 @@ public partial class Room4 : Node2D
 		Dialogue.BeginInputBlock(this);
 		try
 		{
-			await Dialogue.ShowText(this, "It doesn't rescue me. It gives me one sentence that stays still when I say it back: She would have loved to see how far you've come.", 5.5f, 576f, 324f, HoverFontPath, 24);
-			await Dialogue.ShowText(this, "That stillness has a name now, the way listening did. Anchor.", 5.0f, 576f, 324f, HoverFontPath, 24);
-			await Dialogue.ShowText(this, "Somewhere down the hall, brass is listening.", 4.5f, 576f, 324f, HoverFontPath, 24);
+			await Dialogue.ShowText(this, "\"She would have loved to see how far you've come.\" I'd forgotten Mum said that. It makes me feel steady.", 5.5f, HoverFontPath, 24);
+			await Dialogue.ShowText(this, "If I hold on to one true thing, everything else stops spinning. Anchor. That's what I'll call it.", 5.0f, HoverFontPath, 24);
+			await Dialogue.ShowText(this, "There's a door at the end of the hall now.", 4.5f, HoverFontPath, 24);
 		}
 		finally
 		{
@@ -288,25 +291,24 @@ public partial class Room4 : Node2D
 		{
 			bool facedBefore = RoomExamineTracker.HasObjectBeenFullyExamined("Room4", "Mirror");
 			RoomExamineTracker.RecordExamine("Room4", "Mirror");
-			AudioManager.Play(Sfx.ClarifyReveal, -12f, 0.8f);
-			var globalPosition = _mirrorCollisionArea.GlobalPosition;
+			AudioManager.Play(Sfx.Reveal, -12f, 0.8f);
 
 			if (facedBefore)
 			{
 				// The second honest look: the mirror stops showing the
 				// evening and lets Mara stand in it.
-				await Dialogue.ShowText(this, "She hasn't moved. She never will. That's not what she's for. This isn't a picture the mirror's showing me. It's a place it's been keeping.", 6.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 22);
-				await Dialogue.ShowText(this, "I lean in — the way I've refused to for twelve years — and the glass gives like cold water.", 5.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 24);
-				AudioManager.Play(Sfx.ClarifyReveal, -8f, 0.65f);
+				await Dialogue.ShowText(this, "There's that woman again, sitting on the floor under a light. It's not a picture. It's a place. I think I can go in.", 6.0f, HoverFontPath, 22);
+				await Dialogue.ShowText(this, "I lean closer. The glass feels like cold water.", 5.0f, HoverFontPath, 24);
+				AudioManager.Play(Sfx.Reveal, -8f, 0.65f);
 				SceneManager.ChangeScene(FlashbackScenePath);
 				return;
 			}
 
-			await Dialogue.ShowText(this, "The hall stretches back in the mirror. All the photos backwards. Ida at fourteen, mirrored, looking the other way.", 6.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 20);
-			await Dialogue.ShowText(this, "No — the mirror's showing something else. This hall, but different. More taken down.", 6.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 20);
-			await Dialogue.ShowText(this, "That's not this hallway. That's somewhere else.", 4.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 32);
-			await Dialogue.ShowText(this, "There's a woman in the mirror. Sitting on a floor. She's not here.", 5.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 28);
-			await Dialogue.ShowText(this, "She's on a landing. Under a light left on for someone who never came home. If I look again — really look — I think it would let me stand in that evening. It's waiting to be allowed.", 6.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 22);
+			await Dialogue.ShowText(this, "I can see the hallway behind me in the mirror. All the photos, and Ida in every one of them, looking away.", 6.0f, HoverFontPath, 20);
+			await Dialogue.ShowText(this, "No, wait. The mirror is showing something else. It's this hallway, but on a different day.", 6.0f, HoverFontPath, 20);
+			await Dialogue.ShowText(this, "That's not now. That's a long time ago.", 4.0f, HoverFontPath, 32);
+			await Dialogue.ShowText(this, "There's a woman in the mirror. She's sitting on the floor.", 5.0f, HoverFontPath, 28);
+			await Dialogue.ShowText(this, "She's under a light, waiting for someone. I think it's Mum. If I look again, maybe I can go in there.", 6.0f, HoverFontPath, 22);
 		}
 		finally
 		{
@@ -326,29 +328,28 @@ public partial class Room4 : Node2D
 			bool needsLockpickSet = gs != null && !gs.HasFlag("item_lockpick_set");
 			RoomExamineTracker.RecordExamine("Room4", "HallDrawer");
 			AudioManager.Play(Sfx.DrawerOpen, -7f);
-			var globalPosition = _drawerCollisionArea.GlobalPosition;
 
 			if (facedBefore && !needsLockpickSet)
 			{
 				gs?.RegisterRepeatExaminePenalty();
-				await Dialogue.ShowText(this, "Blank keys, still bright. The practical thing underneath them is already in Mara's hands now.", 4.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 24);
+				await Dialogue.ShowText(this, "Just the blank keys. I already took the lockpicks.", 4.0f, HoverFontPath, 24);
 				return;
 			}
 
 			if (!facedBefore)
 			{
-				await Dialogue.ShowText(this, "The hall drawer. Old wood, a bit sticky. I've opened it a hundred times in here and never once seen inside. The house is gentle like that. I've let it be.", 5.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 24);
+				await Dialogue.ShowText(this, "The drawer in the hall table. It sticks a bit. I always walked past it.", 5.0f, HoverFontPath, 24);
 				if (!GodotObject.IsInstanceValid(this)) return;
-				await Dialogue.ShowText(this, "Inside — blank keys on a ring, bright as new pennies. Dad cut keys for half of Eldfen at this table. He kept the uncut ones here, ready.", 5.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 24);
+				await Dialogue.ShowText(this, "There's a ring of blank keys in here. Dad cut keys for half the town at this table.", 5.0f, HoverFontPath, 24);
 				if (!GodotObject.IsInstanceValid(this)) return;
-				await Dialogue.ShowText(this, "One has a string tag, in a kid's careful letters: FOR WHEN I'M TALLER. He never got to cut hers. The house keeps them bright so I won't have to see them dull.", 6.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 24);
+				await Dialogue.ShowText(this, "One of them has a tag in Ida's writing: \"For when I'm taller.\" He never got to make it for her.", 6.0f, HoverFontPath, 24);
 				if (!GodotObject.IsInstanceValid(this)) return;
 			}
 			else
 			{
 				// A drawer faced before the roll existed gets this one
 				// honest second look without a repeat-examine penalty.
-				await Dialogue.ShowText(this, "Under the blank keys. I saw the bright ring every time and let the house stop my eyes there. Not this time.", 5.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 24);
+				await Dialogue.ShowText(this, "I didn't look properly last time. There's something under the keys.", 5.0f, HoverFontPath, 24);
 				if (!GodotObject.IsInstanceValid(this)) return;
 			}
 
@@ -357,14 +358,14 @@ public partial class Room4 : Node2D
 
 			AudioManager.Play(Sfx.PhotoPickup, -9f, 0.92f);
 			AudioManager.Play(Sfx.KeyType, -12f, 1.2f);
-			await Dialogue.ShowText(this, "Under the keys is an oilcloth roll, tied twice. Dad's handwriting on the cloth: MARA DO NOT — and then, in smaller letters, — lose these.", 6.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 24);
+			await Dialogue.ShowText(this, "Something rolled up in cloth. Dad wrote on it: \"Mara, do not lose these.\"", 6.0f, HoverFontPath, 24);
 			if (!GodotObject.IsInstanceValid(this)) return;
-			await Dialogue.ShowText(this, "His proper lockpicks. Seven of them. Slender steel, oiled and clean, each one in its pocket. I held the lamp while he opened half the street's doors with these. I was listening, even when I pretended I was only holding the light.", 6.0f, globalPosition.X, globalPosition.Y, HoverFontPath, 24);
+			await Dialogue.ShowText(this, "His lockpicks! Seven of them. I used to hold the lamp while he opened locks for people. I watched everything he did.", 6.0f, HoverFontPath, 24);
 			if (!GodotObject.IsInstanceValid(this)) return;
 
 			gs.SetFlag("item_lockpick_set", save: false);
 			gs.UnlockClue("father_lockpicks");
-			gs.Toast("Father's lockpick set — kept in Mara's bag (B). The Journal (J) remembers how he taught her to listen.");
+			gs.Toast("You got Dad's Lockpicks. They are in your bag (B). Your Journal (J) tells you how to use them.");
 		}
 		finally
 		{
@@ -387,13 +388,13 @@ public partial class Room4 : Node2D
 			if (facedBefore)
 			{
 				GameState.Instance?.RegisterRepeatExaminePenalty();
-				await Dialogue.ShowText(this, "Two frames, still facing the wall. Some things Mara is allowed to approach in her own order.", 4.0f, pos.X, pos.Y, HoverFontPath, 24);
+				await Dialogue.ShowText(this, "Two frames, turned to the wall. I'm not ready to look at those.", 4.0f, HoverFontPath, 24);
 				return;
 			}
 
-			await Dialogue.ShowText(this, "Two frames at the end of the hall, turned to the wall. Not taken down. Turned — like a face you can't stop seeing but can't bear to meet.", 6.0f, pos.X, pos.Y, HoverFontPath, 22);
-			await Dialogue.ShowText(this, "Brown paper backs. Old tape. On one, in Mum's pencil: 'later.' On the other, nothing. Later is twelve years long now.", 6.0f, pos.X, pos.Y, HoverFontPath, 22);
-			await Dialogue.ShowText(this, "I don't turn them round. Not yet. But I read Mum's word, and for the first time there's something on my clock besides four o'clock. Later. I'm allowed a later.", 6.0f, pos.X, pos.Y, HoverFontPath, 22);
+			await Dialogue.ShowText(this, "Someone turned these two frames around so they face the wall. They didn't take them down. They just couldn't look at them.", 6.0f, HoverFontPath, 22);
+			await Dialogue.ShowText(this, "On the back of one, Mum wrote \"later\". That was twelve years ago.", 6.0f, HoverFontPath, 22);
+			await Dialogue.ShowText(this, "I won't turn them around yet. But I like that word. Later. Maybe there is a later for me too.", 6.0f, HoverFontPath, 22);
 		}
 		finally
 		{
@@ -487,7 +488,7 @@ public partial class Room4 : Node2D
 			// no close-up to re-solve, no walk, no blackout exception.
 			if (opened)
 			{
-				AudioManager.Play(Sfx.DoorCreak, -7f);
+				AudioManager.Play(Sfx.DoorOpen, -7f);
 				SceneManager.ChangeScene(Room5ScenePath);
 				return;
 			}
@@ -504,13 +505,13 @@ public partial class Room4 : Node2D
 				!gs.HasFlag("story_lesson_room4_door_keys")))
 			{
 				gs?.SetFlag(DoorwayLinesSeenFlag, save: false);
-				await Dialogue.ShowText(this, "\"She used to run this hallway. Slide on the wooden floor in her socks — she'd get a running start from the kitchen doorway and coast all the way to the mirror at the end.\"", 6.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 20);
+				await Dialogue.ShowText(this, "\"Ida used to run down this hallway in her socks. She'd start in the kitchen and slide all the way to the mirror.\"", 6.0f, FontPath, 20);
 				if (!GodotObject.IsInstanceValid(this)) return;
-				await Dialogue.ShowText(this, "\"She could make it from one end to the other in eleven seconds. She counted. She made everyone count.\"", 6.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 24);
+				await Dialogue.ShowText(this, "\"It took her eleven seconds. She counted out loud, and she made everyone else count too.\"", 6.0f, FontPath, 24);
 				if (!GodotObject.IsInstanceValid(this)) return;
-				await Dialogue.ShowText(this, "\"She made me count. I counted. Eleven seconds. I still know the number. Some numbers stay.\"", 6.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 24);
+				await Dialogue.ShowText(this, "\"I still remember that. Eleven seconds.\"", 6.0f, FontPath, 24);
 				if (!GodotObject.IsInstanceValid(this)) return;
-				await Dialogue.ShowText(this, "Beyond the door is not the end of the house. It is the room Mara has been keeping between then and now.", 5.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 28);
+				await Dialogue.ShowText(this, "My room is behind this door.", 5.0f, FontPath, 28);
 				if (!GodotObject.IsInstanceValid(this)) return;
 			}
 
@@ -518,7 +519,7 @@ public partial class Room4 : Node2D
 				gs.CollectShard(3);
 			gs?.MarkRoomCompleted("Room4");
 			gs?.SaveGame("room 4 complete");
-			AudioManager.Play(Sfx.DoorCreak, -7f);
+			AudioManager.Play(Sfx.DoorOpen, -7f);
 			SceneManager.ChangeScene(DoorTargetScenePath);
 		}
 		finally
@@ -565,8 +566,74 @@ public partial class Room4 : Node2D
 
 	}
 
+	private const string LookCursorPath = "res://assets/images/ui/cursor_magnifier.png";
+	private const string GoCursorPath = "res://assets/images/ui/cursor_pointer.png";
+	private Area2D _framed;
+
+	/// <summary>The gold box, the name and the cursor for whatever in the
+	/// hall answers a click, the same as in every other room.</summary>
+	private void UpdateHoverFrame()
+	{
+		var gs = GameState.Instance;
+		Vector2 mouse = GetGlobalMousePosition();
+		bool quiet = Dialogue.IsInputBlocked || Dialogue.IsShowing || SceneManager.IsChanging ||
+			GameUI.Instance?.IsPointOverInteractiveHud(mouse) == true;
+		bool isSealed = gs?.IsRoomSealed("Room4") == true || gs?.TooDarkToSee == true;
+		Area2D next = null;
+		string name = string.Empty;
+		string cursor = LookCursorPath;
+		if (!quiet)
+		{
+			bool doorReady = _doorUnlocked || gs?.HasFlag("room4_sentence_complete") == true || gs?.IsShardRecovered(3) == true;
+			if (!isSealed && _mirrorCollisionArea != null && IsInsideArea2D(_mirrorCollisionArea, mouse, 0f))
+				(next, name) = (_mirrorCollisionArea, "Mirror");
+			else if ((!isSealed || (gs?.HasFlag("item_lockpick_set") == false && !gs.TooDarkToSee)) &&
+				_drawerCollisionArea != null && IsInsideArea2D(_drawerCollisionArea, mouse, 0f))
+				(next, name) = (_drawerCollisionArea, "Hall Table");
+			else if (!isSealed && _pic11Area != null && IsInsideArea2D(_pic11Area, mouse, 6f))
+				(next, name) = (_pic11Area, "Turned Frame");
+			else if (!isSealed && _pic12Area != null && IsInsideArea2D(_pic12Area, mouse, 6f))
+				(next, name) = (_pic12Area, "Turned Frame");
+			else if (doorReady && _doorClickArea != null && IsInsideArea2D(_doorClickArea, mouse, 0f))
+				(next, name, cursor) = (_doorClickArea, "Brass Door", GoCursorPath);
+			else if (!isSealed && GetHoveredIndex(mouse) is var picture and >= 0)
+				next = GetNodeOrNull<Area2D>(PictureNodePaths[picture]);
+		}
+
+		if (next != _framed)
+		{
+			if (_framed != null)
+				CursorHelper.EndHover(this);
+			_framed = next;
+			if (next != null)
+			{
+				CursorHelper.BeginHover(this, cursor);
+				AudioManager.Play(Sfx.UiHover, -13f);
+			}
+		}
+		if (next == null)
+			HoverFrame.Hide(this);
+		else
+			HoverFrame.Show(this, AreaRect(next), name);
+	}
+
+	public override void _ExitTree()
+	{
+		CursorHelper.EndHover(this);
+		HoverFrame.Hide(this);
+	}
+
+	private static Rect2 AreaRect(Area2D area)
+	{
+		var shape = area.GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
+		if (shape?.Shape is not RectangleShape2D box)
+			return new Rect2(area.GlobalPosition - new Vector2(20, 20), new Vector2(40, 40));
+		return shape.GlobalTransform * new Rect2(-box.Size / 2f, box.Size);
+	}
+
 	public override void _Process(double delta)
 	{
+		UpdateHoverFrame();
 		// A finished hallway, revisited from further on, keeps its words.
 		if (GameState.Instance?.IsRoomSealed("Room4") == true)
 		{
@@ -592,7 +659,7 @@ public partial class Room4 : Node2D
 		if (echoArmedNow && !_wasEchoArmed && !_echoArmLessonShown && _currentSequenceIndex < HoverWords.Length)
 		{
 			_echoArmLessonShown = true;
-			GameState.Instance?.Toast("Echo settles over the hall like a voice from another room.");
+			GameState.Instance?.Toast("Echo is on. Move the mouse over the photographs, from the top left.");
 		}
 		_wasEchoArmed = echoArmedNow;
 
@@ -635,6 +702,8 @@ public partial class Room4 : Node2D
 			// One practical retrieval survives sealing: a save that
 			// faced this drawer before Father's roll lived under
 			// its keys may still come back and look underneath.
+			if (TooDarkForThis())
+				return;
 			if (GameState.Instance.HasFlag("item_lockpick_set") == false &&
 				TryHandleDrawerCollision())
 				return;
@@ -642,6 +711,9 @@ public partial class Room4 : Node2D
 			GetTree().Root.SetInputAsHandled();
 			return;
 		}
+
+		if (TooDarkForThis())
+			return;
 
 		if (TryHandleMirrorCollision())
 			return;
@@ -652,7 +724,24 @@ public partial class Room4 : Node2D
 		if (TryHandleTurnedFramesCollision())
 			return;
 
-		TryHandleDoorCollision();
+		if (TryHandleDoorCollision())
+			return;
+
+		// The door is a real thing even before it can open, so clicking it
+		// early must not count as clicking on nothing.
+		if (_doorClickArea != null && IsInsideArea2D(_doorClickArea, GetGlobalMousePosition(), 0f))
+			GetTree().Root.SetInputAsHandled();
+	}
+
+	/// <summary>In the dark only the door can be found by hand.</summary>
+	private bool TooDarkForThis()
+	{
+		if (GameState.Instance?.TooDarkToSee != true || (_doorClickArea != null &&
+			IsInsideArea2D(_doorClickArea, GetGlobalMousePosition(), 0f)))
+			return false;
+		GameState.Instance.BlockedByDark();
+		GetTree().Root.SetInputAsHandled();
+		return true;
 	}
 
 	private int GetHoveredIndex(Vector2 mousePosition)
@@ -708,7 +797,7 @@ public partial class Room4 : Node2D
 			{
 				_echoHintShown = true;
 				AudioManager.Play(Sfx.Denied, -12f, 0.8f);
-				GameState.Instance?.Toast("The words are separate when you only look.");
+				GameState.Instance?.Toast("You can see the words, but not hear them. Press E to use Echo.");
 			}
 			return;
 		}
@@ -719,7 +808,7 @@ public partial class Room4 : Node2D
 			if (!_echoOutOfOrderHintShown)
 			{
 				_echoOutOfOrderHintShown = true;
-				GameState.Instance?.Toast("That word belongs later.");
+				GameState.Instance?.Toast("That word comes later in the sentence.");
 			}
 		}
 
@@ -795,25 +884,14 @@ public partial class Room4 : Node2D
 		return inside;
 	}
 
-	private void ShuffleArray(string[] array)
-	{
-		var random = new RandomNumberGenerator();
-		for (int i = array.Length - 1; i > 0; i--)
-		{
-			int randomIndex = (int)(random.Randi() % (i + 1));
-			(array[i], array[randomIndex]) = (array[randomIndex], array[i]);
-		}
-	}
-
 	private void TriggerDoorAnimation()
 	{
 		if (_doorAnimation == null || _doorUnlocked)
 			return;
 
-		AudioManager.Play(Sfx.DoorCreak, -6f);
+		AudioManager.Play(Sfx.DoorOpen, -6f);
 		AudioManager.Play(Sfx.PuzzleSolve, -9f);
 		_doorAnimation.Visible = true;
-		_doorAnimationStarted = true;
 
 		var animations = _doorAnimation.SpriteFrames.GetAnimationNames();
 		if (animations.Length > 0)
@@ -834,7 +912,7 @@ public partial class Room4 : Node2D
 			_doorAnimation.Frame = Mathf.Max(0, frameCount - 1);
 			_doorUnlocked = true;
 			AudioManager.Play(Sfx.DoorUnlock, -6f);
-			GameState.Instance?.Toast("Somewhere down the hall, a door decides to be a door again.");
+			GameState.Instance?.Toast("A brass door has appeared at the end of the hall.");
 		})).SetDelay(5.0 / animSpeed);
 	}
 }

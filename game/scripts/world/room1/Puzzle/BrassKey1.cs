@@ -23,8 +23,8 @@ using Godot;
 public partial class BrassKey1 : Area2D
 {
 	private const string FragmentText =
-		"Every morning started here. Every morning she was already waiting, already loud, " +
-		"already herself. You could set your clock by her. That's not something you notice until it's gone.";
+		"Every morning started here. Ida was always up first, always loud, " +
+		"always herself. You could set your clock by her. You only notice that kind of thing once it is gone.";
 
 	private const string CopperKeyIconPath = "res://assets/images/items/bridge_key.png";
 	private string FontPath = "res://assets/fonts/CormorantGaramond-VariableFont_wght.ttf";
@@ -98,6 +98,20 @@ public partial class BrassKey1 : Area2D
 		return _copperSprite != null && _copperSprite.Visible && CopperRect.HasPoint(local);
 	}
 
+	public override void _Process(double delta)
+	{
+		Vector2 mouse = GetGlobalMousePosition();
+		Vector2 local = ToLocal(mouse);
+		bool free = IsVisibleInTree() && !_collecting && !Dialogue.IsInputBlocked &&
+			GameUI.Instance?.IsPointOverInteractiveHud(mouse) != true;
+		if (free && IsOverTakeableItem(mouse))
+			HoverFrame.Show(this, GlobalTransform * CopperRect, "Copper Key");
+		else if (free && _brassSprite?.Visible == true && BrassRect.HasPoint(local))
+			HoverFrame.Show(this, GlobalTransform * BrassRect, "Brass Key");
+		else
+			HoverFrame.Hide(this);
+	}
+
 	public override async void _InputEvent(Viewport viewport, InputEvent @event, int shapeIdx)
 	{
 		if (!Visible || _collecting || Dialogue.IsInputBlocked)
@@ -150,14 +164,14 @@ public partial class BrassKey1 : Area2D
 
 		if (firstTime)
 		{
-			await Dialogue.ShowText(this, "Every morning started here. Every morning she was already waiting, already loud, already herself.", 6.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 26);
-			await Dialogue.ShowText(this, "You could set your clock by her. You always knew, in that kitchen, that someone else was in the world with you.", 6.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 24);
-			await Dialogue.ShowText(this, "That's not something you notice until it's gone.", 4.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 30);
+			await Dialogue.ShowText(this, "Every morning started in this kitchen. Ida was always up first. She was always loud.", 6.0f, FontPath, 26);
+			await Dialogue.ShowText(this, "You could set your clock by her. When she was here, you were never alone.", 6.0f, FontPath, 24);
+			await Dialogue.ShowText(this, "You only notice that kind of thing once it's gone.", 4.0f, FontPath, 30);
 		}
 		else
 		{
 			// Passing through again on a later visit — keep it brief.
-			await Dialogue.ShowText(this, "\"That's not something you notice until it's gone.\"", 2.5f, GlobalPosition.X, GlobalPosition.Y, FontPath, 26);
+			await Dialogue.ShowText(this, "\"You only notice that kind of thing once it's gone.\"", 2.5f, FontPath, 26);
 		}
 
 		if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
@@ -179,7 +193,7 @@ public partial class BrassKey1 : Area2D
 		// about anything left sleeping in this drawer — wait there.
 		_collecting = false;
 		if (firstTime)
-			gs?.Toast("The way on is open. Leave (bottom right) when you're ready — the house lets her come back.");
+			gs?.Toast("You can leave now. Click the button at the bottom right. You can always come back.");
 	}
 
 	private async System.Threading.Tasks.Task TakeCopperKeyAsync()
@@ -189,16 +203,16 @@ public partial class BrassKey1 : Area2D
 			return;
 
 		AudioManager.Play(Sfx.KeyType, -9f, 0.95f);
-		await Dialogue.ShowText(this, "Beside the brass one lies a second, smaller key — copper gone green at the edges. Its bow is cut like a little bridge: two posts, one arch.", 6.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 24);
+		await Dialogue.ShowText(this, "There's another key next to it. A small copper one. The top looks like a little bridge.", 6.0f, FontPath, 24);
 		if (!GodotObject.IsInstanceValid(this))
 			return;
-		await Dialogue.ShowText(this, "That one isn't a memory. It's a key. Actual weight. Actual teeth. The house doesn't hand those out as decoration.", 5.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 24);
+		await Dialogue.ShowText(this, "This one isn't a memory. It's a real key. It must open something.", 5.0f, FontPath, 24);
 		if (!GodotObject.IsInstanceValid(this))
 			return;
 
 		gs.SetFlag("item_hall_key_bridge", save: false);
 		gs.UnlockClue("hall_key_bridge");
-		gs.Toast("Copper bridge key — kept in Mara's bag (B).");
+		gs.Toast("You got the Copper Bridge Key. It is in your bag (B).");
 		HideTaken(_copperSprite, _copperShape);
 	}
 

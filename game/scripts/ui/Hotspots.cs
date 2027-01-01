@@ -59,52 +59,14 @@ public partial class HotspotMarker : Node2D
 
 /// <summary>
 /// Finds still-interactive examine hotspots in the current room and marks
-/// them. Powers hold-Tab "look" (accessibility / anti-pixel-hunting) and
-/// level-3 hints. Markers are parented to the room scene itself so they
+/// them, but only when the player asks: hold Tab, or a level-3 hint (H). Markers are parented to the room scene itself so they
 /// share its SubViewport coordinates — no viewport mapping maths needed.
 /// </summary>
 public static class Hotspots
 {
     private static readonly List<HotspotMarker> ActiveMarkers = new();
-    private static readonly Dictionary<string, HotspotMarker> PersistentMarkers = new(); // "Room|Object"
     private static Node _markerScene;
 
-    public static bool IsRevealing => ActiveMarkers.Count > 0;
-
-    /// <summary>Mark every visible, not-yet-finished examine layer in the room.</summary>
-    public static void RevealAll()
-    {
-        HideAll();
-
-        var scene = SceneManager.Instance?.CurrentScene;
-        if (scene == null)
-            return;
-        _markerScene = scene;
-
-        string room = GameState.CurrentRoomName();
-        foreach (var layer in FindExamineLayers(scene))
-        {
-            if (!IsLayerActive(layer))
-                continue;
-
-            // Skip objects already fully examined (Finals stay marked — they're the exit).
-            string objectName = layer.GetParent()?.Name.ToString() ?? string.Empty;
-            bool isFinal = objectName.EndsWith("Final");
-            if (!isFinal && room != null && RoomExamineTracker.HasObjectBeenFullyExamined(room, objectName))
-                continue;
-
-            SpawnMarker(scene, LayerCenter(layer), oneShot: false);
-        }
-
-        // Code-built final-act rooms expose plain Node2D targets tagged
-        // with memory_object instead of TileMap examine layers.
-        foreach (var (node, objectName) in FindMemoryTargets(scene))
-        {
-            if (room != null && RoomExamineTracker.HasObjectBeenFullyExamined(room, objectName))
-                continue;
-            SpawnMarker(scene, node.GlobalPosition, oneShot: false);
-        }
-    }
 
     /// <summary>Mark only the named object; callers may also include hidden targets.</summary>
     public static void RevealObject(string objectName, float seconds = 3.5f, bool includeHidden = false)
@@ -176,59 +138,6 @@ public static class Hotspots
             marker.RingColor = color.Value;
     }
 
-    public static Vector2 GetLayerCenter(TileMapLayer layer) => LayerCenter(layer);
-
-    /// <summary>Find the currently active layer for an object, falling back to
-    /// any sibling layer when every layer is presently hidden.</summary>
-    public static ExamineHandler FindLayerForObject(string objectName)
-    {
-        var scene = SceneManager.Instance?.CurrentScene;
-        if (scene == null || string.IsNullOrEmpty(objectName))
-            return null;
-
-        ExamineHandler fallback = null;
-        foreach (var layer in FindExamineLayers(scene))
-        {
-            if (layer.GetParent()?.Name.ToString() != objectName)
-                continue;
-            if (IsLayerActive(layer))
-                return layer;
-            fallback ??= layer;
-        }
-        return fallback;
-    }
-
-    /// <summary>
-    /// Recollection is not just a marker: objects it remembered keep the
-    /// same Clarify1 true-form visual a single Clarity use would have shown.
-    /// Apply that state whenever a room scene is (re)built. Objects already
-    /// examined normally before a save was upgraded are left alone.
-    /// </summary>
-    public static void ApplyRecollectionVisuals()
-    {
-        var scene = SceneManager.Instance?.CurrentScene;
-        string room = GameState.CurrentRoomName();
-        var gs = GameState.Instance;
-        if (scene == null || room == null || gs == null)
-            return;
-
-        var processed = new HashSet<string>();
-        foreach (var layer in FindExamineLayers(scene))
-        {
-            string obj = layer.GetParent()?.Name.ToString() ?? string.Empty;
-            if (string.IsNullOrEmpty(obj) || !processed.Add(obj))
-                continue;
-            if (!gs.IsRevealedPersistent(room, obj))
-                continue;
-
-            var clicked = RoomExamineTracker.GetClickedLayers(room, obj);
-            if (clicked != null && !clicked.Contains("Clarify1"))
-                continue;
-
-            ExamineHelper.ApplyClarifyVisual(layer);
-        }
-    }
-
     public static void HideAll()
     {
         foreach (var marker in ActiveMarkers)
@@ -247,70 +156,6 @@ public static class Hotspots
             HideAll();
         else if (_markerScene != null && _markerScene != SceneManager.Instance?.CurrentScene)
             HideAll();
-    }
-
-    /// <summary>Rings left by a Recollection: clarity-blue, they stay until
-    /// their object is faced, and reappear when the room is re-entered.
-    /// Driven by GameState's persistent reveal set; call on scene change and
-    /// whenever an examine lands. (HideAll deliberately leaves these alone.)</summary>
-    public static void RefreshPersistent()
-    {
-        var scene = SceneManager.Instance?.CurrentScene;
-        string room = GameState.CurrentRoomName();
-        var gs = GameState.Instance;
-        if (scene == null || room == null || gs == null)
-        {
-            ClearPersistentMarkers();
-            return;
-        }
-
-        var stale = new List<string>();
-        foreach (var (key, marker) in PersistentMarkers)
-        {
-            string obj = key.Substring(key.IndexOf('|') + 1);
-            bool wanted = key.StartsWith(room + "|")
-                          && GodotObject.IsInstanceValid(marker)
-                          && marker.GetParent() == scene
-                          && gs.IsRevealedPersistent(room, obj)
-                          && RoomExamineTracker.GetClickedLayers(room, obj) == null;
-            if (!wanted)
-                stale.Add(key);
-        }
-        foreach (var key in stale)
-        {
-            if (GodotObject.IsInstanceValid(PersistentMarkers[key]))
-                PersistentMarkers[key].QueueFree();
-            PersistentMarkers.Remove(key);
-        }
-
-        foreach (var layer in FindExamineLayers(scene))
-        {
-            string obj = layer.GetParent()?.Name.ToString() ?? string.Empty;
-            string key = $"{room}|{obj}";
-            if (!gs.IsRevealedPersistent(room, obj) || PersistentMarkers.ContainsKey(key))
-                continue;
-            if (RoomExamineTracker.GetClickedLayers(room, obj) != null)
-                continue;
-            if (!IsLayerActive(layer))
-                continue;
-
-            var marker = SpawnMarker(scene, LayerCenter(layer), oneShot: false, track: false);
-            if (marker != null)
-            {
-                marker.RingColor = new Color(0.72f, 0.88f, 1f, 0.95f);
-                PersistentMarkers[key] = marker;
-            }
-        }
-    }
-
-    private static void ClearPersistentMarkers()
-    {
-        foreach (var marker in PersistentMarkers.Values)
-        {
-            if (GodotObject.IsInstanceValid(marker))
-                marker.QueueFree();
-        }
-        PersistentMarkers.Clear();
     }
 
     // ------------------------------------------------------------------ helpers

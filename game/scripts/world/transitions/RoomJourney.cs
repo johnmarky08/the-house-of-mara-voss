@@ -30,9 +30,11 @@ public partial class RoomJourney : Node2D
     private const string FontPath = "res://assets/fonts/CormorantGaramond-VariableFont_wght.ttf";
     private const string PointerCursorPath = "res://assets/images/ui/cursor_pointer.png";
     private const string HandTexturePath = "res://assets/images/hands/palm.png";
-    private const float HeldPalmX = 0.51f;
-    private const float HeldPalmY = 0.36f;
+    private const float HeldPalmX = 0.52f;
+    private const float HeldPalmY = 0.5f;
     private const float HeldHandAspect = 1.332f;
+    // Every walk between rooms, at a brisker step than it was written for.
+    private const float WalkPace = 0.66f;
     private const float RecoverShakeSeconds = 0.55f;
     private const float MigraineChance = 0.65f;
     private const float FirstWalkingMonologueChance = 0.7f;
@@ -53,13 +55,6 @@ public partial class RoomJourney : Node2D
     [Export]
     public string JourneyId { get; set; } = "Room1ToRoom2";
 
-    /// <summary>A walk SceneManager has asked this scene to perform
-    /// instead of its exported one — how the same journey scenes are
-    /// walked backwards. Set immediately before the scene change,
-    /// consumed (and cleared) in _Ready.</summary>
-    public static string PendingJourneyId;
-    public static string PendingDestination;
-
     private sealed class JourneySpec
     {
         public string TexturePath { get; init; }
@@ -79,7 +74,7 @@ public partial class RoomJourney : Node2D
         public string[] FragmentLines { get; init; } = [];
         public string[] CalmFragmentLines { get; init; } = [];
         public string[] RecoveryLines { get; init; } = [];
-        public string OpenSfx { get; init; } = Sfx.DoorCreak;
+        public string OpenSfx { get; init; } = Sfx.DoorOpen;
         public float OpenPitch { get; init; } = 1f;
     }
 
@@ -90,38 +85,38 @@ public partial class RoomJourney : Node2D
             TexturePath = "res://assets/images/journeys/hallway_door.png",
             Lines =
             [
-                "Okay. Kitchen's done. Whatever 'done' means here.",
-                "A key in a drawer. Toast I can still actually taste. I keep waiting for it to add up to something and it just... sits there, being a morning.",
-                "Next room smells of ash and paper already. The sitting room. Two chairs. I remember hating how quiet it could get in there.",
-                "Right. One foot, then the other. That's the whole plan. It's worked so far.",
+                "Okay. That was the kitchen.",
+                "A key, a cup, some toast. I don't know what it all means yet.",
+                "The sitting room is next. I can smell Dad's books already.",
+                "Just keep walking, Mara.",
             ],
             RandomWalkingLines =
             [
-                "My hand still smells faintly of toast. Ridiculous detail for a mind to keep.",
-                "One foot, then the other. That was always the trick, wasn't it?",
-                "The boards know my weight. They don't bother creaking like I'm a stranger.",
-                "Did I leave a cup somewhere back there? I don't even know what day this is. Doesn't matter. Keep walking.",
-                "If this is a dream, my subconscious has really committed to the carpet.",
+                "I can still smell toast on my hands.",
+                "One step, and then another.",
+                "I know every board in this floor.",
+                "What day is it? I don't even know. Keep walking.",
+                "If this is a dream, it has a very good carpet.",
             ],
             FragmentLines =
             [
-                "The key's still warm in my hand. What are you for, now? A door I already opened shouldn't need carrying.",
-                "Morning. Toast. Her voice from the next room—",
+                "The brass key is still warm. What are you for?",
+                "Morning. Toast. Her voice from the next room...",
             ],
             CalmFragmentLines =
             [
-                "No answer. Fine. You can be a mystery in my bag like everything else.",
+                "It doesn't answer. Okay. Back in the bag.",
             ],
             RecoveryLines =
             [
-                "No. Stay with me. Breathe. The door first.",
+                "No. Not now. Breathe. Just get to the door.",
             ],
             FragmentIndex = 0,
             MemoryTexturePath = "res://assets/images/rooms/kitchen.png",
             Focus = new Vector2(580f, 318f),
             FinalScale = 1.7f,
             TargetRect = new Rect2(372f, 12f, 410f, 620f),
-            Prompt = "Click the door to open it",
+            Prompt = "Click the Door",
             CameraSeconds = 7.8f,
             FootstepSfx = [Sfx.FootstepCarpetA, Sfx.FootstepCarpetB],
             FootstepVolumeDb = -13f,
@@ -132,31 +127,31 @@ public partial class RoomJourney : Node2D
             TexturePath = "res://assets/images/journeys/hallway_left.png",
             Lines =
             [
-                "That photograph. I keep putting her face back the way it was in my head, and the house keeps handing it to me turned a quarter away. It's rude, is what it is.",
-                "Left at the runner. My feet keep knowing the way before I do. I can't decide whether to trust that or be annoyed about it.",
-                "It's her room next, isn't it. The one at the end. Nobody's said so — the corridor just got that feeling, like the air's holding its breath politely.",
-                "Don't run. Running is how this corner used to win.",
+                "In every photo, she's looking away from me. I can't remember her face from the front.",
+                "Left here. My feet know the way.",
+                "The next room is hers. I know it is.",
+                "Don't run.",
             ],
             RandomWalkingLines =
             [
-                "Paper. Ash. Someone breathing in another room. Then none of it.",
-                "I can still turn left without looking. My feet remembered before I did.",
-                "Don't run. Running is how this corner used to win.",
-                "My hands feel too big. No — too small. It changes as I walk. I hate that it changes.",
-                "Quiet house. Even the quiet sounds like somebody being quiet on purpose.",
+                "Dad's books. Someone breathing in the next room. And then nothing.",
+                "I could walk this in the dark.",
+                "Don't run.",
+                "My hands look too small, and then too big. I hate that.",
+                "It's so quiet in here.",
             ],
             FragmentLines =
             [
-                "Her face keeps catching the light. What am I meant to do with you? Look until looking turns into staying?",
-                "Two chairs. A page turning. Don't—",
+                "I keep looking at the photograph. I don't know what I'm looking for.",
+                "Two chairs. Someone turning a page...",
             ],
             CalmFragmentLines =
             [
-                "I can hold your face without falling into it. That has to count for something.",
+                "I can look at it without crying now. That's something.",
             ],
             RecoveryLines =
             [
-                "Not backwards. I can carry her without crawling inside the photograph.",
+                "It's only a photo. I can carry it with me.",
             ],
             FragmentIndex = 1,
             MemoryTexturePath = "res://assets/images/rooms/sitting_room.png",
@@ -164,7 +159,7 @@ public partial class RoomJourney : Node2D
             Focus = new Vector2(398f, 240f),
             FinalScale = 1.75f,
             TargetRect = new Rect2(450f, 80f, 250f, 490f),
-            Prompt = "Click the door to open it",
+            Prompt = "Click the Door",
             CameraSeconds = 8.7f,
             FootstepSfx = [Sfx.FootstepCarpetA, Sfx.FootstepCarpetB],
             FootstepVolumeDb = -13f,
@@ -175,31 +170,31 @@ public partial class RoomJourney : Node2D
             TexturePath = "res://assets/images/journeys/hallway_right.png",
             Lines =
             [
-                "Spiders with names. Jars in a row. A whole room preserved like — no. Like it was all still being waited for. That's the word. Waited for.",
-                "I keep turning the pieces over in my bag like they'll explain themselves if I line them up right. They haven't. Honestly, some cooperation would be nice.",
-                "There's a door at the end of this with plates on it. I remember the plates. I don't remember being allowed anywhere near them with my hands full of jam.",
-                "Okay. Right at the photographs. Even facing away, they know my steps.",
+                "Spiders with names. Jars in a row. It's like the room is still waiting for her.",
+                "I have three pieces now. I still don't know how they fit together.",
+                "There's a door ahead with brass pictures on it. I remember that door.",
+                "Right, past the photographs.",
             ],
             RandomWalkingLines =
             [
-                "I should stop apologising to furniture.",
-                "Names in pencil. Small brave names.",
-                "Her laugh could find me through two closed doors. Some days it still can.",
-                "I should stop narrating. She'd have told me to stop narrating. 'Mara. It's a corridor.'",
-                "Halfway somewhere. That's the most accurate address I've got.",
+                "I just said sorry to a chair.",
+                "Agnes. Pip. Gerald. She named them all.",
+                "You could hear her laugh through two closed doors.",
+                "I should stop talking to myself. She would laugh at me.",
+                "Halfway there. I think.",
             ],
             FragmentLines =
             [
-                "The little square of name tape keeps finding my fingers in the bag. Names. Pieces. Why does this house keep putting that day in my hands?",
-                "A windowsill. Pencil letters. Her laugh—",
+                "I keep touching the name tape in my bag. Why does this house keep showing me that day?",
+                "The window. The jars. Her laugh...",
             ],
             CalmFragmentLines =
             [
-                "Pieces. Fine. If the house wants pieces carried, I'll carry them awake.",
+                "Fine. If I have to carry these, I'll carry them.",
             ],
             RecoveryLines =
             [
-                "Enough. Shake it off, Mara. The next room isn't waiting inside this one.",
+                "Come on, Mara. Next room.",
             ],
             FragmentIndex = 2,
             MemoryTexturePath = "res://assets/images/rooms/idas_room.png",
@@ -207,7 +202,7 @@ public partial class RoomJourney : Node2D
             Focus = new Vector2(773f, 255f),
             FinalScale = 1.75f,
             TargetRect = new Rect2(430f, 80f, 290f, 490f),
-            Prompt = "Click the door to open it",
+            Prompt = "Click the Door",
             CameraSeconds = 8.7f,
             FootstepSfx = [Sfx.FootstepCarpetA, Sfx.FootstepCarpetB],
             FootstepVolumeDb = -13f,
@@ -218,99 +213,44 @@ public partial class RoomJourney : Node2D
             TexturePath = "res://assets/images/journeys/empty_road.png",
             Lines =
             [
-                "Gate. Road. Nobody counting swings now.",
-                "It is shorter than I made it in my head. Twelve years I made this road longer and longer and it's... just a road. That almost makes me angry.",
-                "The road ends at water. It always did. The rest is whatever the memory has been keeping on the other side.",
-                "Okay. Come on, feet. Nearly kept a promise's worth of road.",
+                "The gate, and then the road.",
+                "It's so short. In my head, this road was miles long.",
+                "The road ends at the water. It always did.",
+                "Come on. Nearly there.",
             ],
             RandomWalkingLines =
             [
-                "My shoes sound too loud for an empty road.",
-                "I keep expecting my own voice calling from the gate.",
-                "October air. Apples gone soft. Don't make a poem out of it, Mara. Walk.",
-                "Gravel in my shoe. Even here. Of course there's gravel in my shoe.",
-                "If I wave, nobody waves back. I checked. Obviously I checked.",
+                "My shoes are so loud out here.",
+                "I called her name all the way down this road.",
+                "It smells like October. Like old apples.",
+                "There's a stone in my shoe. Even in a dream.",
+                "I look back. Nobody's there.",
             ],
             FragmentLines =
             [
-                "The apple bruises where my thumb holds it. Is every piece meant to be carried back to you?",
-                "The swing. The gate. Four o'—",
+                "I still have the apple. She was holding it for me.",
+                "The swing. The gate. Four o'clock...",
             ],
             CalmFragmentLines =
             [
-                "No pull this time. Just the road behind me, and you coming with me.",
+                "It hurts less this time. I'm still walking.",
             ],
             RecoveryLines =
             [
-                "I know. I know. Walk anyway. She isn't on this road now; I am.",
+                "I know. She isn't on this road any more. But I am.",
             ],
             FragmentIndex = 5,
             MemoryTexturePath = "res://assets/images/rooms/garden.png",
             Focus = new Vector2(635f, 292f),
             FinalScale = 2.45f,
             TargetRect = new Rect2(490f, 215f, 220f, 155f),
-            Prompt = "Click the far bank to arrive",
+            Prompt = "Click the Other Side",
             CameraSeconds = 12.0f,
             FootstepSfx = [Sfx.FootstepDirtA, Sfx.FootstepDirtB],
             FootstepVolumeDb = -11f,
             FootstepIntervalSeconds = 0.92f,
             OpenSfx = Sfx.BridgeCreak,
             OpenPitch = 0.92f,
-        },
-        // ------------------------------------------------------
-        // The same legs, walked backwards. No fragment rides these
-        // — going back is ordinary walking, done at her own pace,
-        // under her own held-down feet, the way it should always
-        // have been instead of the house blinking her room to room.
-        ["Room2ToRoom1"] = new JourneySpec
-        {
-            TexturePath = "res://assets/images/journeys/hallway_door.png",
-            Lines =
-            [
-                "Back the way I came. The hall doesn't mind. It never did keep count of my comings and goings.",
-            ],
-            Focus = new Vector2(580f, 318f),
-            FinalScale = 1.7f,
-            TargetRect = new Rect2(372f, 12f, 410f, 620f),
-            Prompt = "Click the door to open it",
-            CameraSeconds = 6.2f,
-            FootstepSfx = [Sfx.FootstepCarpetA, Sfx.FootstepCarpetB],
-            FootstepVolumeDb = -13f,
-            FootstepIntervalSeconds = 0.84f,
-        },
-        ["Room3ToRoom2"] = new JourneySpec
-        {
-            TexturePath = "res://assets/images/journeys/hallway_left.png",
-            Lines =
-            [
-                "Right at the runner, this time. The sitting room keeps its smell of ash and paper even from out here.",
-            ],
-            StartFocus = new Vector2(690f, 330f),
-            Focus = new Vector2(398f, 240f),
-            FinalScale = 1.75f,
-            TargetRect = new Rect2(450f, 80f, 250f, 490f),
-            Prompt = "Click the door to open it",
-            CameraSeconds = 6.2f,
-            FootstepSfx = [Sfx.FootstepCarpetA, Sfx.FootstepCarpetB],
-            FootstepVolumeDb = -13f,
-            FootstepIntervalSeconds = 0.84f,
-        },
-        ["Room4ToRoom3"] = new JourneySpec
-        {
-            TexturePath = "res://assets/images/journeys/hallway_right.png",
-            Lines =
-            [
-                "Left at the photographs. Back to the room of jars and brave little names.",
-            ],
-            StartFocus = new Vector2(460f, 330f),
-            Focus = new Vector2(773f, 255f),
-            FinalScale = 1.75f,
-            TargetRect = new Rect2(430f, 80f, 290f, 490f),
-            Prompt = "Click the door to open it",
-            CameraSeconds = 6.2f,
-            FootstepSfx = [Sfx.FootstepCarpetA, Sfx.FootstepCarpetB],
-            FootstepVolumeDb = -13f,
-            FootstepIntervalSeconds = 0.84f,
         },
     };
 
@@ -347,11 +287,6 @@ public partial class RoomJourney : Node2D
 
     private string SeenFlag => $"journey_seen_{JourneyId}";
 
-    /// <summary>Legs travelled toward rooms Mara has already left
-    /// behind. Walking back is always wordless.</summary>
-    private bool IsReturnJourney => JourneyId is
-        "Room2ToRoom1" or "Room3ToRoom2" or "Room4ToRoom3";
-
     /// <summary>Roll a first-journey beat once and keep the result in the
     /// save, so quitting and resuming midway cannot reroll whether this
     /// threshold gets a walking thought or a migraine.</summary>
@@ -376,12 +311,10 @@ public partial class RoomJourney : Node2D
     /// <summary>Some first crossings get a full little monologue —
     /// the authored route lines plus one thought chosen from this
     /// stretch's pool — and some keep only their first threshold
-    /// sentence. Every later crossing is silent, and every walk
-    /// back toward an older room is silent from its first step:
-    /// spoken journey lines belong only to going somewhere new.</summary>
+    /// sentence. Every later crossing is silent.</summary>
     private List<string> BuildWalkingLines()
     {
-        if (_seenBefore || IsReturnJourney)
+        if (_seenBefore)
             return new List<string>();
 
         var lines = new List<string>(_spec.Lines ?? []);
@@ -402,17 +335,6 @@ public partial class RoomJourney : Node2D
     {
         SetProcess(true);
         SetProcessInput(true);
-
-        // A backwards walk arrives wearing a forward journey's
-        // scene; the pending request is what makes it backwards.
-        if (!string.IsNullOrWhiteSpace(PendingJourneyId))
-        {
-            JourneyId = PendingJourneyId;
-            if (!string.IsNullOrWhiteSpace(PendingDestination))
-                DestinationScenePath = PendingDestination;
-            PendingJourneyId = null;
-            PendingDestination = null;
-        }
 
         if (!Specs.TryGetValue(JourneyId ?? string.Empty, out _spec))
         {
@@ -437,18 +359,18 @@ public partial class RoomJourney : Node2D
         _rng.Randomize();
         _seenBefore = GameState.Instance?.HasFlag(SeenFlag) ?? false;
         _reduceMotion = Settings.ReduceMotionOrDefault();
-        _cameraSeconds = _seenBefore ? Math.Min(4.2f, _spec.CameraSeconds) : _spec.CameraSeconds;
+        _cameraSeconds = (_seenBefore ? Math.Min(4.2f, _spec.CameraSeconds) : _spec.CameraSeconds) * WalkPace;
         _progress = _reduceMotion ? 1f : 0f;
-        _migrainePlanned = !_seenBefore && !IsReturnJourney &&
+        _migrainePlanned = !_seenBefore &&
             SavedRandomDecision("migraine", MigraineChance);
-        _walkingMonologuePlanned = !_seenBefore && !IsReturnJourney &&
+        _walkingMonologuePlanned = !_seenBefore &&
             SavedRandomDecision("walk_monologue", FirstWalkingMonologueChance);
 
         BuildHeldFragment();
         BuildPrompt();
         // The dark covers the walls and what is written on them.
         if (GameState.Instance is { } gs && gs.HasFlag("blackout_active") && !gs.HasFlag("backup_power_on"))
-            GameUI.Instance?.ShowToast("Hold W to walk", 3f);
+            GameUI.Instance?.ShowToast("Hold W to Walk", 3f);
         QueueRedraw();
         _ = RunJourneyAsync();
     }
@@ -498,7 +420,7 @@ public partial class RoomJourney : Node2D
 
         if (_promptLabel != null && !_readyToOpen && !_opening)
         {
-            const string walkText = "Hold W to walk";
+            const string walkText = "Hold W to Walk";
             if (_promptLabel.Text != walkText)
                 _promptLabel.Text = walkText;
             _promptLabel.Visible = _progress < 1f && !_reduceMotion;
@@ -740,7 +662,7 @@ public partial class RoomJourney : Node2D
     /// only; shortened repeat journeys stay shortened.</summary>
     private async Task PlayFragmentPauseAsync()
     {
-        if (_seenBefore || IsReturnJourney || _spec.FragmentIndex < 0 ||
+        if (_seenBefore || _spec.FragmentIndex < 0 ||
             _spec.FragmentIndex >= FragmentIconPaths.Length ||
             _spec.FragmentLines == null || _spec.FragmentLines.Length == 0)
         {
@@ -784,7 +706,7 @@ public partial class RoomJourney : Node2D
 
             _recoverShakeElapsed = 0f;
             _recoverShakeTime = RecoverShakeSeconds;
-            AudioManager.Play(Sfx.ClarifyReveal, -10f, 0.85f);
+            AudioManager.Play(Sfx.Reveal, -10f, 0.85f);
             QueueRedraw();
         }
 
@@ -942,9 +864,9 @@ public partial class RoomJourney : Node2D
             return;
         }
 
-        float handW = 370f;
+        float handW = 462f; // two screen pixels to one of the picture's
         float handH = handW * HeldHandAspect;
-        _handRestPosition = new Vector2(576f - handW / 2f, 648f - handH * 0.92f);
+        _handRestPosition = new Vector2(576f - handW / 2f, 648f - handH * 0.86f);
         Vector2 palm = _handRestPosition + new Vector2(handW * HeldPalmX, handH * HeldPalmY);
         _fragmentRestPosition = palm - new Vector2(150f, 150f);
 
@@ -969,12 +891,12 @@ public partial class RoomJourney : Node2D
             Name = "JourneyHeldFragment",
             Texture = fragmentTexture,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspect,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             Size = new Vector2(300f, 300f),
             PivotOffset = new Vector2(150f, 150f),
-            Scale = new Vector2(0.55f, 0.55f),
+            Scale = Vector2.One * GameUI.HeldScale(FragmentIconPaths[_spec.FragmentIndex]),
             Position = _fragmentRestPosition + new Vector2(0f, 190f),
             Visible = false,
             Modulate = new Color(1, 1, 1, 0),
@@ -1032,7 +954,7 @@ public partial class RoomJourney : Node2D
 
         if (_hovering)
         {
-            CursorHelper.BeginHover(this, PointerCursorPath, 32, 32);
+            CursorHelper.BeginHover(this, PointerCursorPath);
             _hoverCursorOwned = true;
             AudioManager.Play(Sfx.UiHover, -13f);
         }
@@ -1059,7 +981,7 @@ public partial class RoomJourney : Node2D
     {
         if (!StillHere() || string.IsNullOrWhiteSpace(text))
             return;
-        await Dialogue.ShowText(this, text, duration, 576f, 324f, FontPath, fontSize);
+        await Dialogue.ShowText(this, text, duration, FontPath, fontSize);
     }
 
     private async Task WaitSeconds(float seconds)

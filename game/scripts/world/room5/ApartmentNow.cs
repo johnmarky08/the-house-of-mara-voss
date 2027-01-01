@@ -31,24 +31,24 @@ public partial class ApartmentNow : MemoryRoomBase
         // Later entries win overlaps: furniture first, the door last.
         yield return new Hotspot("SilentPhone", "The Phone Table",
             new Rect2(400, 355, 202, 224), new Vector2(501, 468), Sfx.KeyType, 0.8f);
-        yield return new Hotspot("UnopenedMail", "Mail Behind the Door",
+        yield return new Hotspot("UnopenedMail", "The Mail",
             new Rect2(634, 492, 256, 82), new Vector2(762, 533), Sfx.PageTurn, 0.9f);
         yield return new Hotspot("CornerChair", "The Chair in the Corner",
             new Rect2(884, 338, 244, 284), new Vector2(1004, 480), Sfx.Examine, 0.7f);
         // The painted cupboard at the far-left edge. Practical, not one
         // of the three silences this room asks Mara to face.
-        yield return new Hotspot("UtilityCupboard", "The Cupboard by the Wall",
+        yield return new Hotspot("UtilityCupboard", "The Cupboard",
             new Rect2(0, 458, 110, 106), new Vector2(55, 509),
             Sfx.DrawerOpen, 0.8f, PointerCursorPath, false);
         yield return new Hotspot("EntryDoor", "The Entry Door",
             new Rect2(604, 64, 206, 424), new Vector2(706, 276),
-            Sfx.DoorCreak, 0.95f, PointerCursorPath, false);
+            Sfx.DoorOpen, 0.95f, PointerCursorPath, false);
     }
 
     protected override void OnRoomReady()
     {
         _ = PlayStoryLessonOnceAsync("story_lesson_apartment_now",
-            "The present tense. Mara's building, Mara's door — the life that continued while she was elsewhere being haunted.");
+            "This is now. This is Mara's real apartment, where her real life is.");
     }
 
     protected override void OnHotspotClicked(Hotspot hotspot)
@@ -59,7 +59,7 @@ public partial class ApartmentNow : MemoryRoomBase
         // A cupboard is opened with hands, whatever verb happens to be armed.
         if (hotspot.Id == "UtilityCupboard")
         {
-            _ = OpenUtilityCupboardAsync(hotspot);
+            _ = OpenUtilityCupboardAsync();
             return;
         }
 
@@ -74,25 +74,25 @@ public partial class ApartmentNow : MemoryRoomBase
             case "UnopenedMail":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "Mail piled behind my door. Bills. A birthday card I never opened — two years old now. And at the bottom, a postcard from Mum. I know what it says. That's not the same as reading it.",
-                    "Every envelope is someone halfway through talking to me. I stopped letting them finish years ago.",
-                }, "Unopened isn't the same as unsent. I know that. Knowing isn't the same as opening.");
+                    "There's so much mail behind my door. Bills. A birthday card I never opened. A postcard from Mum. I don't have to read it to know what it says.",
+                    "All these people wrote to me. I stopped opening the envelopes years ago.",
+                }, "I should open them. I know I should.");
                 break;
 
             case "SilentPhone":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "Other people's phones ring in this building. Through the wall I can hear them being answered. Lives, going on.",
-                    "Mine's been quiet so long it started to feel like my choice. I'm not sure any more if I chose the quiet — or it chose me.",
-                }, "No messages. I used to call that peace.");
+                    "I can hear someone else's phone through the wall. Someone answers it. They sound happy.",
+                    "Mine hasn't rung in a long time. I used to like that. Now I'm not so sure.",
+                }, "No messages.");
                 break;
 
             case "CornerChair":
                 _ = ExamineObjectAsync(hotspot, new[]
                 {
-                    "My corner chair. Turned to the wall like a kid being punished. I sit here at the bad hours, knees up, waiting for a morning from twelve years ago to finally be over.",
-                    "It's the most honest thing I own. Everything else in here is props for a play about a woman who's fine.",
-                }, "The corner of the room. The corner of everything.");
+                    "My chair in the corner. I sit here at night when I can't sleep, thinking about one afternoon, twelve years ago.",
+                    "Everything else in here is just so it looks like I'm okay.",
+                }, "My chair in the corner.");
                 break;
 
             case "EntryDoor":
@@ -101,7 +101,7 @@ public partial class ApartmentNow : MemoryRoomBase
         }
     }
 
-    private async Task OpenUtilityCupboardAsync(Hotspot cupboard)
+    private async Task OpenUtilityCupboardAsync()
     {
         if (Busy)
             return;
@@ -113,7 +113,7 @@ public partial class ApartmentNow : MemoryRoomBase
 
             if (gs != null && gs.HasFlag("item_flashlight"))
             {
-                await Say("Batteries, a plunger, one brave little toolkit — and my own dead torch, exactly where I left it. Dad's is the one in my bag. It's doing more good there than mine ever did in here.", 4.5f, 24);
+                await Say("Batteries, a plunger, and my own dead flashlight. Dad's is in my bag. His still works.", 4.5f, 24);
                 return;
             }
 
@@ -129,11 +129,11 @@ public partial class ApartmentNow : MemoryRoomBase
             AudioManager.Play(Sfx.FlashlightClick, -9f, 0.7f);
             bool remembersCabinet = gs?.HasFlag("blackout_remembered_cabinet") ?? false;
             await SaySequence(
-                "The cupboard I never open. Cleaning stuff, a plunger — and the big flashlight I bought the winter the power kept going out. It has weight. It does not have anything else.",
-                "Dead for years. The batteries have gone the way of everything in this apartment I stopped feeding. Click. Click. Nothing — not even the shame to flicker.",
+                "I never open this cupboard. Cleaning things, a plunger, and a big flashlight I bought once.",
+                "Click. Click. It's dead. I never changed the batteries.",
                 remembersCabinet
-                    ? "Not this light, then. Dad's. The kitchen cabinet, under the counter, with the candles. His batteries were never, ever dead."
-                    : "If I ever needed real light in the dark, this isn't where I'd find it. Dad kept a torch that always worked. Old houses keep their lights where the old hands left them.");
+                    ? "This one won't help. Dad's would. It's in the kitchen cabinet."
+                    : "If I ever need a flashlight, Dad's always worked. He kept it in the kitchen cabinet.");
         }
         finally
         {
@@ -150,7 +150,7 @@ public partial class ApartmentNow : MemoryRoomBase
         try
         {
             AudioManager.Play(Sfx.Denied, -11f, 0.95f);
-            await Say("No way of remembering belongs here. This is not a memory. It is Tuesday.", 4.5f, 23);
+            await Say("Mara's powers don't work here. This isn't a memory. This is real life.", 4.5f, 23);
         }
         finally
         {
@@ -170,15 +170,15 @@ public partial class ApartmentNow : MemoryRoomBase
             {
                 gs?.SetFlag(SeenFlag);
                 await SaySequence(
-                    "At the door, Mara looks back once — not at the apartment. At the size of the life she has been keeping it at.",
-                    "Then the rain takes her back to the room that will not stay one room.");
+                    "At the door, I look back once. This is where I actually live. It's so quiet.",
+                    "Then the sound of the rain takes me back to my room in the house.");
             }
             else
             {
-                await Say("Mara steps back out of the present tense. It keeps very well without her. That is rather the point of it.", 4.5f, 23);
+                await Say("I'll come back here another time.", 4.5f, 23);
             }
 
-            AudioManager.Play(Sfx.DoorCreak, -8f, 0.95f);
+            AudioManager.Play(Sfx.DoorOpen, -8f, 0.95f);
             await WaitSeconds(0.25f);
             SceneManager.ChangeScene(Room5ScenePath);
         }

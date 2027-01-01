@@ -109,16 +109,16 @@ public partial class Room2 : ExamineHandler
                 return;
 
             await Dialogue.ShowText(this,
-                "The sitting room. Fire low, everything where it— wait. The curtains just moved. There is no window open in this house. There hasn't been for—",
-                5.5f, 576f, 324f, fontSize: 24);
+                "The sitting room again. The fire is low. Wait... did the curtains just move? All the windows are shut.",
+                5.5f, fontSize: 24);
             if (!StillHere())
                 return;
 
             // The narration says it first. Then the room does it —
-            // sound, streaks, the bubble itself shivering — and the
+            // sound, streaks, the box itself shivering — and the
             // flames are the first thing it takes.
             _ = FireGustAsync();
-            await Dialogue.ShowText(this, "WHOOSH—", 2.0f, 576f, 324f, fontSize: 40);
+            await Dialogue.ShowText(this, "Whoosh!", 2.0f, fontSize: 40);
             if (!StillHere())
                 return;
 
@@ -176,7 +176,7 @@ public partial class Room2 : ExamineHandler
 
     /// <summary>The gust itself, fired a breath after its name is
     /// written: sound first, the fire snuffed in the same instant,
-    /// the wind made visible as streaks, and the speech bubble
+    /// the wind made visible as streaks, and the dialogue box
     /// shaken like a thing held up into the weather.</summary>
     private async Task FireGustAsync()
     {
@@ -298,6 +298,8 @@ public partial class Room2 : ExamineHandler
         if (_takingDoorKey || !DoorKeyWaiting ||
             Dialogue.IsInputBlocked || Dialogue.IsShowing)
             return false;
+        if (GameState.Instance?.BlockedByDark() == true)
+            return true;
 
         _ = TakeDoorKeyAsync();
         return true;
@@ -333,27 +335,26 @@ public partial class Room2 : ExamineHandler
         _takingDoorKey = true;
         try
         {
-            Vector2 anchor = _doorKeyPickup?.GlobalPosition ?? DoorKeyTablePosition;
             AudioManager.Play(Sfx.KeyType, -8f, 0.95f);
             await Dialogue.ShowText(this,
-                "Wait a minute. This was not here earlier.",
-                3.8f, anchor.X, anchor.Y, fontSize: 26);
+                "Wait. This wasn't here before.",
+                3.8f, fontSize: 26);
             if (!StillHere())
                 return;
             await Dialogue.ShowText(this,
-                "A key. Not a metaphor wearing key-coloured paint. Iron — and its bow is a little door, down to a knob too small for any hand but memory's.",
-                5.5f, anchor.X, anchor.Y, fontSize: 24);
+                "A little iron key. The top looks like a tiny door.",
+                5.5f, fontSize: 24);
             if (!StillHere())
                 return;
             await Dialogue.ShowText(this,
-                "He taped it behind an evening and trusted I'd remember the room right. …I did, Dad. Just barely, with the ceiling coming down. But I did.",
-                5.5f, anchor.X, anchor.Y, fontSize: 24);
+                "Dad taped it behind the photo, for when I remembered this room the right way. I did it, Dad.",
+                5.5f, fontSize: 24);
             if (!StillHere())
                 return;
 
             gs.SetFlag(DoorKeyFlag, save: false);
             gs.UnlockClue("hall_key_door");
-            gs.Toast("Little door key — kept in Mara's bag (B). Somewhere ahead is a door with a little door stamped above its middle keyhole.");
+            gs.Toast("You got the Little Door Key. It is in your bag (B). It fits a door with a picture of a little door on it.");
             gs.SaveGame("little door key taken");
             if (_doorKeyPickup != null)
             {

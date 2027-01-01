@@ -49,7 +49,6 @@ The rules should be made explicit in the game’s state tracking and tested at t
 The repository’s README calls out these remaining items:
 
 - Fix visual examine layers that can reappear after Continue, even though the tracker still blocks them.
-- Decide how the Clarity-collapse countdown should behave if the player quits and resumes mid-countdown.
 - Save Mara’s maze position and facing during Continue; currently, Continue can return her to an entrance.
 - Add the planned puzzles and entity encounters to the maze, which is currently described as puzzle-free.
 - Replace placeholder procedural sound effects with recorded or finished audio.
@@ -59,6 +58,6 @@ The repository’s README calls out these remaining items:
 
 - Verify the transparent, overgrown chest sprites and the new close-up looking into the opened chest.
 - Confirm the chest lock presents only one layer and that normal picks break while Dev Tools’ infinite-lockpicks option prevents it.
-- Check the flashlight charge bars across full, low, empty, spare-cell, and infinite states.
+- Check the flashlight charge bars when full, low, empty and recharging, and with the infinite option. (There are no spare cells any more: the flashlight recharges by itself.)
 
 No files were changed for this list.

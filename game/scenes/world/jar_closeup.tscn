@@ -22,10 +22,10 @@ AreaId = "Jar"
 Size = Vector2(216, 330)
 
 [node name="Tape" type="Node2D" parent="Areas"]
-position = Vector2(526, 292)
+position = Vector2(522, 194)
 script = ExtResource("room_area")
 AreaId = "Tape"
-Size = Vector2(100, 44)
+Size = Vector2(108, 45)
 
 [node name="Key" type="Node2D" parent="Areas"]
 position = Vector2(534, 288)

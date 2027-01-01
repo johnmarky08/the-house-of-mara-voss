@@ -24,8 +24,8 @@ public partial class Photo1Reward : Area2D
 	// (Room2's wind beat), never straight from this drawer.
 	private const string PointerCursorPath = "res://assets/images/ui/cursor_pointer.png";
 	private const string FragmentText =
-		"She used to fall asleep in that chair and think it was the best thing in the world — " +
-		"to fall asleep to the sound of someone else in the room. Someone else breathing. " +
+		"Ida loved falling asleep in that chair " +
+		"while someone else was in the room. Someone breathing. " +
 		"Someone turning a page.";
 	private string FontPath = "res://assets/fonts/CormorantGaramond-VariableFont_wght.ttf";
 
@@ -201,10 +201,15 @@ public partial class Photo1Reward : Area2D
 		bool isHovering = rect.HasPoint(localMousePos);
 
 		if (isHovering)
+			HoverFrame.Show(this, shapeOwner.GlobalTransform * rect, "Photograph");
+		else
+			HoverFrame.Hide(this);
+
+		if (isHovering)
 		{
 			if (!_isHovering)
 			{
-				CursorHelper.BeginHover(this, PointerCursorPath, 32, 32);
+				CursorHelper.BeginHover(this, PointerCursorPath);
 				_isHovering = true;
 				AudioManager.Play(Sfx.UiHover, -12f);
 			}
@@ -220,10 +225,10 @@ public partial class Photo1Reward : Area2D
 	{
 		_collecting = true;
 		AudioManager.Play(Sfx.PhotoPickup, -7f, 0.94f);
-		await Dialogue.ShowText(this, "FOR WHEN YOU REMEMBER IT RIGHT. Under the pencil, one corner of the backing lifts — something flat and metal, taped down where only an honest memory would ever think to look.", 6.5f, GlobalPosition.X, GlobalPosition.Y, FontPath, 22);
+		await Dialogue.ShowText(this, "\"For when you remember it right.\" That's Dad's writing. And there's something flat and hard under the tape.", 6.5f, FontPath, 22);
 		if (!GodotObject.IsInstanceValid(this))
 			return;
-		await Dialogue.ShowText(this, "The room as it was is in my bag. The room as it isn't is waiting. All right, house. Blow.", 5.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 24);
+		await Dialogue.ShowText(this, "I have the photo now. I know how the room really looked. Let's go.", 5.0f, FontPath, 24);
 		if (!GodotObject.IsInstanceValid(this))
 			return;
 		await WindTakesTheRoomAsync();
@@ -237,7 +242,7 @@ public partial class Photo1Reward : Area2D
 	/// photograph simply raises it again.)</summary>
 	private async System.Threading.Tasks.Task WindTakesTheRoomAsync()
 	{
-		await Dialogue.ShowText(this, "Something about holding this makes the whole room feel watched. The room itself, then. Let me look at the room itself.", 5.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 24);
+		await Dialogue.ShowText(this, "I feel like the room is watching me. I should go back and look at it.", 5.0f, FontPath, 24);
 		if (!GodotObject.IsInstanceValid(this))
 			return;
 		HideTakenPhotograph();
@@ -294,18 +299,18 @@ public partial class Photo1Reward : Area2D
 
 		if (firstTime)
 		{
-			await Dialogue.ShowText(this, "\"She used to fall asleep in that chair and think it was the best thing in the world — to fall asleep to the sound of someone else in the room.\"", 6.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 18);
-			await Dialogue.ShowText(this, "\"Not silence. Not the sound of herself.\"", 4.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 30);
-			await Dialogue.ShowText(this, "\"Someone else breathing. Someone turning a page.\"", 4.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 30);
+			await Dialogue.ShowText(this, "\"Ida loved falling asleep in that chair. She said it was the best thing in the world.\"", 6.0f, FontPath, 18);
+			await Dialogue.ShowText(this, "\"She didn't like it when it was quiet. She wanted someone there.\"", 4.0f, FontPath, 30);
+			await Dialogue.ShowText(this, "\"Someone breathing. Someone turning a page.\"", 4.0f, FontPath, 30);
 			if (!GodotObject.IsInstanceValid(this))
 				return;
 
 			// Something on the back. There is always something on the back.
 			AudioManager.Play(Sfx.PageTurn, -8f, 0.85f);
-			await Dialogue.ShowText(this, "Wait. The back of it feels wrong — stiff. Printed. I turn it over…", 4.5f, GlobalPosition.X, GlobalPosition.Y, FontPath, 24);
+			await Dialogue.ShowText(this, "Wait. There's something on the back. I turn it over...", 4.5f, FontPath, 24);
 			if (!GodotObject.IsInstanceValid(this))
 				return;
-			await Dialogue.ShowText(this, "It's another photograph. A room. Two chairs, a fire, a little table between them. This room. This room before the house started… helping. And under the print, in Dad's pencil: FOR WHEN YOU REMEMBER IT RIGHT.", 6.5f, GlobalPosition.X, GlobalPosition.Y, FontPath, 22);
+			await Dialogue.ShowText(this, "It's another photo. This room, a long time ago. And Dad wrote something: \"For when you remember it right.\"", 6.5f, FontPath, 22);
 			if (!GodotObject.IsInstanceValid(this))
 				return;
 
@@ -313,7 +318,7 @@ public partial class Photo1Reward : Area2D
 			if (!GodotObject.IsInstanceValid(this))
 				return;
 
-			await Dialogue.ShowText(this, "Under one corner of the backing: tape. Something flat and metal underneath. He hid it the way he hid everything he trusted me with — in the keeping, not the locking.", 6.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 22);
+			await Dialogue.ShowText(this, "Something is taped behind it. Something flat and hard. A key? He always hid things like this.", 6.0f, FontPath, 22);
 			if (!GodotObject.IsInstanceValid(this))
 				return;
 
@@ -322,7 +327,7 @@ public partial class Photo1Reward : Area2D
 		}
 
 		// Passing through again on a later visit — keep it brief.
-		await Dialogue.ShowText(this, "\"Someone else breathing. Someone turning a page.\"", 2.5f, GlobalPosition.X, GlobalPosition.Y, FontPath, 26);
+		await Dialogue.ShowText(this, "\"Someone breathing. Someone turning a page.\"", 2.5f, FontPath, 26);
 		if (!GodotObject.IsInstanceValid(this))
 			return;
 		HideTakenPhotograph();
@@ -334,6 +339,6 @@ public partial class Photo1Reward : Area2D
 		_collecting = false;
 		if (GameState.Instance != null &&
 			!GameState.Instance.HasFlag("journey_seen_Room2ToRoom3"))
-			GameState.Instance.Toast("The way on is open. Leave (bottom right) when you're ready.");
+			GameState.Instance.Toast("You can leave now. Click the button at the bottom right.");
 	}
 }

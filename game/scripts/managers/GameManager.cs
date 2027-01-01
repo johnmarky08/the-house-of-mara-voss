@@ -25,16 +25,16 @@ public partial class GameManager : Node
         // keep working — the classic "fragment won't click" trap.
         GameViewport.PhysicsObjectPicking = true;
 
+        // First child, so every room script gets the click before it does.
+        var looseClicks = new LooseClicks { Name = "LooseClicks" };
+        GameViewport.AddChild(looseClicks);
+        GameViewport.MoveChild(looseClicks, 0);
+
         Logger.Info("Initializing Game Manager...");
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
         // Continue resumes the saved room; a fresh run starts at FirstRoomScenePath.
         string startScene = GameState.Instance?.ConsumeStartScene(FirstRoomScenePath) ?? FirstRoomScenePath;
         SceneManager.ChangeScene(startScene);
-    }
-
-    public static SubViewport GetGameViewport()
-    {
-        return Instance?.GameViewport;
     }
 }

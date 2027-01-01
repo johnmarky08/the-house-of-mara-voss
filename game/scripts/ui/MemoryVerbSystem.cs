@@ -1,5 +1,3 @@
-using Godot;
-
 /// <summary>
 /// Arm/cancel/consume handling for the four late-game Memory Verbs.
 /// GameState owns unlocks and persistence; this service owns player-facing
@@ -29,19 +27,19 @@ public static class MemoryVerbSystem
 
     public static string Description(MemoryVerb verb) => verb switch
     {
-        MemoryVerb.Echo => "Listen to memories in the order they were spoken.",
-        MemoryVerb.Anchor => "Hold one unchanged thing still.",
-        MemoryVerb.Trace => "Join causes in the order they happened.",
-        MemoryVerb.Release => "Answer a memory that is whole.",
+        MemoryVerb.Echo => "Hear a memory in the right order.",
+        MemoryVerb.Anchor => "Make one thing hold still.",
+        MemoryVerb.Trace => "Follow what happened, in order.",
+        MemoryVerb.Release => "Decide what to do with a finished memory.",
         _ => string.Empty,
     };
 
     private static string Instruction(MemoryVerb verb) => verb switch
     {
-        MemoryVerb.Echo => "Echo is in Mara's hands.",
-        MemoryVerb.Anchor => "Anchor is in Mara's hands.",
-        MemoryVerb.Trace => "Trace is in Mara's hands.",
-        MemoryVerb.Release => "Release is in Mara's hands.",
+        MemoryVerb.Echo => "Echo is on.",
+        MemoryVerb.Anchor => "Anchor is on.",
+        MemoryVerb.Trace => "Trace is on.",
+        MemoryVerb.Release => "Release is on.",
         _ => string.Empty,
     };
 
@@ -66,11 +64,11 @@ public static class MemoryVerbSystem
             AudioManager.Play(Sfx.Denied, -7f);
             gs.Toast(verb switch
             {
-                MemoryVerb.Echo => "Echo has not woken yet. It will come with the preserved names in the kept room's jars.",
-                MemoryVerb.Anchor => "Anchor has not woken yet. It will come when the hallway sentence can be heard whole.",
-                MemoryVerb.Trace => "Trace has not woken yet. It will come after one true thing is held still and the apology is recovered.",
-                MemoryVerb.Release => "Release has not woken yet. It comes only after the last afternoon has been traced.",
-                _ => "That way of remembering has not been learned yet.",
+                MemoryVerb.Echo => "Mara has not learned Echo yet. She learns it from the last jar in Ida's room.",
+                MemoryVerb.Anchor => "Mara has not learned Anchor yet. She learns it in the hallway.",
+                MemoryVerb.Trace => "Mara has not learned Trace yet. She learns it in her own room.",
+                MemoryVerb.Release => "Mara has not learned Release yet. She learns it in the garden.",
+                _ => "Mara has not learned this power yet.",
             });
             return false;
         }
@@ -81,10 +79,9 @@ public static class MemoryVerbSystem
             return false;
         }
 
-        ClaritySystem.Disarm(silent: true);
         gs.SetActiveVerb(verb);
-        CursorHelper.ApplyCursor(CursorFor(verb), 32, 32);
-        AudioManager.Play(verb == MemoryVerb.Echo ? Sfx.WordChime : Sfx.ClarifyArm, -6f,
+        CursorHelper.ApplyCursor(CursorFor(verb));
+        AudioManager.Play(verb == MemoryVerb.Echo ? Sfx.WordChime : Sfx.PowerOn, -6f,
             verb switch { MemoryVerb.Anchor => 0.88f, MemoryVerb.Trace => 1.05f, MemoryVerb.Release => 1.15f, _ => 1f });
         gs.Toast(Instruction(verb));
         return true;

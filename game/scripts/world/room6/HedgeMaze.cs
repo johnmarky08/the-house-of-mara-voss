@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
@@ -72,9 +71,10 @@ public partial class HedgeMaze : Node2D
     // pick up. Their art is built by tools/build_hedge_art.py in the
     // same chunky blocks as the garden itself.
     private const string LampPostTexturePath = "res://assets/images/hedge/props/lamp_post.png";
+    private const string LampPostLitTexturePath = "res://assets/images/hedge/props/lamp_post_lit.png";
     private const string WheelbarrowTexturePath = "res://assets/images/hedge/props/wheelbarrow.png";
     private const string WateringCanTexturePath = "res://assets/images/hedge/props/watering_can.png";
-    private const string SpareBatteryTexturePath = "res://assets/images/hedge/props/spare_battery.png";
+    private const string SpareBatteryTexturePath = "res://assets/images/hedge/props/flashlight_bulb.png";
     private const string LockboxTexturePath = "res://assets/images/hedge/props/lockbox_chest.png";
     private const string LockboxEmptyTexturePath = "res://assets/images/hedge/props/lockbox_chest_empty.png";
     private const string LockpickScenePath = "res://scenes/world/lockpick_puzzle.tscn";
@@ -134,15 +134,15 @@ public partial class HedgeMaze : Node2D
     // Walking pace. Every walked journey sets its footfalls about
     // 0.92 s apart on the dirt road; the maze uses that cadence
     // and a slow ground speed to match it.
-    private const float WalkSpeed = 0.55f;
-    private const float RunSpeed = 1.25f;
-    private const float CrouchSpeed = 0.28f;
+    private const float WalkSpeed = 0.85f;
+    private const float RunSpeed = 1.7f;
+    private const float CrouchSpeed = 0.45f;
     private const float BackwardFactor = 0.7f;
     private const float LookingBackFactor = 0.82f;
     private const float MovementResponse = 14f;
-    private const float WalkStepSeconds = 0.92f;
-    private const float RunStepSeconds = 0.5f;
-    private const float CrouchStepSeconds = 1.25f;
+    private const float WalkStepSeconds = 0.68f;
+    private const float RunStepSeconds = 0.4f;
+    private const float CrouchStepSeconds = 0.95f;
 
     // Turning is a constant angular speed with no inertia: holding
     // an arrow key turns, releasing stops on that frame. A/D strafe.
@@ -223,8 +223,8 @@ public partial class HedgeMaze : Node2D
     // changes the circle only; the separate hand-size slider changes
     // only this sprite.
     private const float TorchSpriteBaseWidth = 320f;
-    private const float TorchRightInset = 60f;
-    private const float TorchSlideRange = 44f;
+    private const float TorchRightInset = -12f;
+    private const float TorchSlideRange = 26f;
     private const float TorchRiseDistance = 430f;
     // How fast the view turns when a developer puts it on the mouse.
     private const float MouseTurnScale = 0.006f;
@@ -274,6 +274,7 @@ public partial class HedgeMaze : Node2D
     // ------------------------------------------------ what the story may use
 
     public Vector2 PlayerPosition => _playerPosition;
+    public float PlayerYaw => _yaw;
     public bool IsWalking => _moving;
     public bool StoryFree => InputFree();
 
@@ -440,9 +441,7 @@ public partial class HedgeMaze : Node2D
     private bool _devMapOverlay;
     private float _wheelDelta;
     private readonly List<Vector2> _litSpans = new(2);
-    private readonly List<LightHole> _lampHoles = new(1);
     private readonly List<LightHole> _softHoles = new(2);
-    private readonly List<LightHole> _hardHoles = new(2);
     private float _mouseDeltaX;
     private float _mouseDeltaY;
     private Label _devLabel;
@@ -498,9 +497,12 @@ public partial class HedgeMaze : Node2D
         public float HeightUnits;
         public bool Taken;
         public bool SwitchedOn;
+        /// <summary>1 is solid, 0 cannot be seen.</summary>
+        public float Alpha = 1f;
     }
 
     private readonly List<MazeProp> _props = new();
+    private readonly List<MazeProp> _drawOrder = new();
     private Vector2I _startCell = new(7, 9);
     private Vector2I _southExitCell = new(7, 10);
     private Vector2I _northExitCell = new(3, 0);
@@ -552,8 +554,7 @@ public partial class HedgeMaze : Node2D
         var gs = GameState.Instance;
         _playWakeIntro = gs?.HasFlag(IntroPendingFlag) ?? false;
         _hasFlashlight = gs?.HasFlag("item_flashlight") ?? false;
-        _flashlightOn = !_playWakeIntro && _hasFlashlight &&
-            gs?.HasFlag("house_flashlight_off") != true && (gs?.FlashlightHasCharge ?? true);
+        _flashlightOn = !_playWakeIntro && _hasFlashlight;
         _eyeOpen = _playWakeIntro ? 0f : 1f;
         _handRise = 1f;
 
@@ -569,7 +570,8 @@ public partial class HedgeMaze : Node2D
         _ = PlayIntroAsync();
     }
 
-    /// <summary>The things she can walk up to. The lamp is a machine
+    /// <summary>The things she can walk up to, each at its real size beside
+    /// her: one unit is a little under four metres. The lamp is a machine
     /// that can be switched on and off, the barrow and the can are
     /// only there to be looked at, and the battery is a pickup that
     /// goes into her bag like any other practical thing.</summary>
@@ -577,24 +579,24 @@ public partial class HedgeMaze : Node2D
     {
         _props.Clear();
         bool chestOpened = GameState.Instance?.HasFlag(LockboxOpenedFlag) ?? false;
-        AddProp(PropKind.Lockbox, Spot("Lockbox", new Vector2(1.32f, 6.4f)), "The garden lockbox",
+        AddProp(PropKind.Lockbox, Spot("Lockbox", new Vector2(1.32f, 6.4f)), "Locked Chest",
             chestOpened
-                ? "The leaf-engraved chest stands open, its three spare flashlight cells gone from the velvet-dark lining."
-                : "A small walnut chest half-swallowed by the grass. Its brass plate curls like leaves around a narrow keyway; the hasp is still locked.",
+                ? "The chest is open and empty. I already took the battery."
+                : "A little wooden chest in the grass. It has a small brass lock.",
             chestOpened ? LockboxEmptyTexturePath : LockboxTexturePath,
-            chestOpened ? 0.304f : 0.2565f);
-        AddProp(PropKind.Lamp, Spot("Lamp", new Vector2(17.5f, 9.3f)), "Garden lamp",
-            "A lamp on a post, wired to nothing I can see. The glass is cold. Somebody meant to light this garden once.",
-            LampPostTexturePath, 1.18f);
+            chestOpened ? 0.155f : 0.13f);
+        AddProp(PropKind.Lamp, Spot("Lamp", new Vector2(17.5f, 9.3f)), "Garden Lamp",
+            "A garden lamp. It isn't switched on.",
+            (GameState.Instance?.HasFlag(LampOnFlag) ?? false) ? LampPostLitTexturePath : LampPostTexturePath, 0.95f);
         AddProp(PropKind.Wheelbarrow, Spot("Wheelbarrow", new Vector2(3.5f, 6.35f)), "Wheelbarrow",
-            "A barrow with last year's leaves in it and one wheel that will never be true again. Whoever cut this hedge did it by hand, in a bad winter.",
-            WheelbarrowTexturePath, 0.42f);
-        AddProp(PropKind.WateringCan, Spot("WateringCan", new Vector2(18.5f, 6.35f)), "Watering can",
-            "Red paint, gone to bare metal round the rim. It has sat here so long the soil is beginning to close over its shadow.",
-            WateringCanTexturePath, 0.3f);
-        AddProp(PropKind.Battery, Spot("Battery", new Vector2(5.5f, 16.4f)), "Spare battery",
-            "A spare cell, wrapped in a scrap of cloth. Dad's idea of a reserve: never the thing you need, until the moment you do.",
-            SpareBatteryTexturePath, 0.2f);
+            "An old wheelbarrow full of last year's leaves. The wheel is bent.",
+            WheelbarrowTexturePath, 0.2f);
+        AddProp(PropKind.WateringCan, Spot("WateringCan", new Vector2(18.5f, 6.35f)), "Watering Can",
+            "An old red watering can. It has been here for a long time.",
+            WateringCanTexturePath, 0.11f);
+        AddProp(PropKind.Battery, Spot("Battery", new Vector2(5.5f, 16.4f)), "Flashlight Bulb",
+            "A light bulb for a flashlight, wrapped in cloth. It's bigger than the one I have.",
+            SpareBatteryTexturePath, 0.045f);
     }
 
     private void AddProp(PropKind kind, Vector2 position, string name, string examine,
@@ -677,7 +679,7 @@ public partial class HedgeMaze : Node2D
         _exitLabel = MakeLabel(string.Empty,
             new Vector2(24, 494), new Vector2(560, 32), 20,
             new Color(0.96f, 0.9f, 0.72f, 0.95f), HorizontalAlignment.Left);
-        _titleLabel = MakeLabel("Inside the green walls",
+        _titleLabel = MakeLabel("The Hedge Maze",
             new Vector2(24, 526), new Vector2(560, 34), 17,
             new Color(0.88f, 0.94f, 0.82f, 0.95f), HorizontalAlignment.Left);
         bool labelsVisible = !_playWakeIntro;
@@ -744,10 +746,10 @@ public partial class HedgeMaze : Node2D
                     gs.SaveGame("Mara woke inside the hedge walls");
                 }
 
-                await Say("—cold. Grass. My cheek is wet. How long was I down?");
+                await Say("I'm lying on grass. It's cold. How long was I asleep?");
                 if (!StillHere())
                     return;
-                await Say("Night. Not evening on its way. Night, already here.");
+                await Say("It's night. It was still light a minute ago.");
                 if (!StillHere())
                     return;
 
@@ -760,21 +762,21 @@ public partial class HedgeMaze : Node2D
                     await WaitSeconds(0.45f);
                     if (!StillHere())
                         return;
-                    await Say("Dad's flashlight. Still with me. Good. At least the dark has to share.");
+                    await Say("I still have Dad's flashlight. Good.");
                     if (!StillHere())
                         return;
                 }
                 else
                 {
-                    await Say("No flashlight in my bag. Moonlight, then. And whatever my eyes can learn from it.");
+                    await Say("I don't have a flashlight. I'll have to use the moonlight.");
                     if (!StillHere())
                         return;
                 }
 
-                await Say("Walls. Green walls, cut square. Box hedge, higher than my hands can reach. Where did the road go?");
+                await Say("Hedges. They're taller than me. Where did the road go?");
                 if (!StillHere())
                     return;
-                await Say("I don't know where I am. So I walk. I learn it the way I've learned every room in that house.");
+                await Say("I don't know where I am. So I'll walk until I do.");
                 if (!StillHere())
                     return;
             }
@@ -792,7 +794,8 @@ public partial class HedgeMaze : Node2D
             Dialogue.EndInputBlock(this);
         }
 
-        GameUI.Instance?.TryStartMazeHudTour();
+        if (StillHere())
+            GameUI.Instance?.ShowMazeGuideOnce();
     }
 
     private async Task WakeEyelidsAsync()
@@ -878,15 +881,13 @@ public partial class HedgeMaze : Node2D
 
         if (FlashlightSwitchOn)
         {
-            _flashlightOn = false;
             gs?.SetFlag("house_flashlight_off", save: false);
         }
         else
         {
             if (gs != null && !gs.TryPrepareFlashlight())
             {
-                _flashlightOn = false;
-                gs.Toast("The flashlight has no charge. Find a spare cell.");
+                gs.Toast("The flashlight is still recharging. Wait a moment.");
                 QueueRedraw();
                 return;
             }
@@ -952,7 +953,7 @@ public partial class HedgeMaze : Node2D
             if (InputFree() && PropUnderMouse(requireReach: false) != null)
             {
                 GetViewport().SetInputAsHandled();
-                GameUI.Instance?.ShowToast("Mara needs to move closer to reach that.", 2.2f, true);
+                GameUI.Instance?.ShowToast("Move closer to reach that.", 2.2f, true);
                 return;
             }
         }
@@ -1002,11 +1003,11 @@ public partial class HedgeMaze : Node2D
         if (keyEvent.PhysicalKeycode == Key.F && keyEvent.Pressed &&
             !keyEvent.Echo && InputFree())
         {
-            MazeProp looked = PropUnderMouse();
+            MazeProp looked = PropUnderMouse() ?? PropAtHerFeet();
             if (looked != null)
                 _ = InteractWithPropAsync(looked);
             else if (PropUnderMouse(requireReach: false) != null)
-                GameUI.Instance?.ShowToast("Mara needs to move closer to reach that.", 2.2f, true);
+                GameUI.Instance?.ShowToast("Move closer to reach that.", 2.2f, true);
         }
 
         // Looking behind her is a hold, not a tap, so there is nothing
@@ -1020,7 +1021,7 @@ public partial class HedgeMaze : Node2D
 
         // Space still belongs to a line of dialogue while one is on
         // screen. Every other movement key is claimed here so A
-        // cannot arm Anchor and C cannot toggle Clarity under her.
+        // cannot arm Anchor and C does nothing else.
         if (!(keyEvent.PhysicalKeycode == Key.Space && Dialogue.IsShowing))
             GetViewport().SetInputAsHandled();
     }
@@ -1069,7 +1070,7 @@ public partial class HedgeMaze : Node2D
         }
 
         UpdateGait(dt);
-        UpdateLabels(dt);
+        UpdateExitHint();
         UpdateDevTools(dt, free);
         _mouseDeltaX = 0f;
         _mouseDeltaY = 0f;
@@ -1186,7 +1187,7 @@ public partial class HedgeMaze : Node2D
             _copyCoordinatesButton.Text = "COPIED";
             _coordinateCopyFeedbackUntilMsec = Time.GetTicksMsec() + 1300;
         }
-        GameUI.Instance?.ShowToast("Maze coordinates copied to clipboard (F12).", 1.8f, true);
+        GameUI.Instance?.ShowToast("Position copied (F12).", 1.8f, true);
     }
 
     /// <summary>The readout: where she is, where the camera is, and
@@ -1206,7 +1207,7 @@ public partial class HedgeMaze : Node2D
         {
             _copyCoordinatesButton = new Button
             {
-                Text = "COPY · F12",
+                Text = "Copy · F12",
                 Position = new Vector2(636, 136),
                 Size = new Vector2(100, 34),
                 MouseFilter = Control.MouseFilterEnum.Stop,
@@ -1242,7 +1243,7 @@ public partial class HedgeMaze : Node2D
         _devLabel.Visible = wantCoordinates;
         _copyCoordinatesButton.Visible = wantCoordinates;
         if (Time.GetTicksMsec() >= _coordinateCopyFeedbackUntilMsec)
-            _copyCoordinatesButton.Text = "COPY · F12";
+            _copyCoordinatesButton.Text = "Copy · F12";
         if (!wantCoordinates)
             return;
 
@@ -1355,6 +1356,7 @@ public partial class HedgeMaze : Node2D
                 _grounded = true;
                 _landDip = 1f;
                 AudioManager.PlayVaried(Sfx.FootstepDirtA, -12f, 0.8f, 0.03f);
+                _stepPhase = Mathf.Floor(_stepPhase); // the landing is a step
             }
         }
         _landDip = Mathf.MoveToward(_landDip, 0f, dt / 0.3f);
@@ -1399,9 +1401,9 @@ public partial class HedgeMaze : Node2D
     private void UpdateLookPitch(float dt)
     {
         float direction = 0f;
-        if (Input.IsPhysicalKeyPressed(Key.Pageup))
+        if (Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Pageup))
             direction += 1f;
-        if (Input.IsPhysicalKeyPressed(Key.Pagedown))
+        if (Input.IsPhysicalKeyPressed(Key.Down) || Input.IsPhysicalKeyPressed(Key.Pagedown))
             direction -= 1f;
         if (direction == 0f)
             return;
@@ -1422,9 +1424,9 @@ public partial class HedgeMaze : Node2D
         }
 
         float forward = 0f;
-        if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up))
+        if (Input.IsPhysicalKeyPressed(Key.W))
             forward += 1f;
-        if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down))
+        if (Input.IsPhysicalKeyPressed(Key.S))
             forward -= 1f;
         float strafe = 0f;
         if (Input.IsPhysicalKeyPressed(Key.A))
@@ -1516,11 +1518,6 @@ public partial class HedgeMaze : Node2D
             0.035f);
     }
 
-    private void UpdateLabels(float dt)
-    {
-        UpdateExitHint();
-    }
-
     private bool CanStand(Vector2 position)
     {
         for (int ix = -1; ix <= 1; ix += 2)
@@ -1577,9 +1574,9 @@ public partial class HedgeMaze : Node2D
         {
             int answer = await ChoicePanel.Ask(this,
                 lost == 1
-                    ? "One fragment is still somewhere in the hedges. Past here, it stays lost."
-                    : $"{lost} fragments are still somewhere in the hedges. Past here, they stay lost.",
-                "Go back and look", "Go on without");
+                    ? "You still have one fragment missing in the maze. If you leave now, it is lost for good."
+                    : $"You still have {lost} fragments missing in the maze. If you leave now, they are lost for good.",
+                "Go Back and Look", "Leave Without");
             if (!StillHere() || answer != 1)
                 return;
         }
@@ -1615,27 +1612,29 @@ public partial class HedgeMaze : Node2D
         Vector2 south = new(_southExitCell.X + 0.5f, _southExitCell.Y + 0.5f);
         Vector2 north = new(_northExitCell.X + 0.5f, _northExitCell.Y + 0.5f);
         string text = string.Empty;
-        MazeProp looked = PropUnderMouse();
-        if (looked != null)
+        MazeProp looked = PropUnderMouse() ?? PropAtHerFeet();
+        if (looked != null && IsLit(looked.Position))
         {
             // The thing she is looking at comes first: it is the
             // only one of these she can act on.
-            text = $"F — {looked.Name}";
+            text = $"F: {looked.Name}";
         }
         else if (_playerPosition.DistanceTo(south) < 2.25f)
-            text = "The opening by the waking place — back toward the bridge";
+            text = "This Way Leads Back to the Bridge";
         else if (_playerPosition.DistanceTo(north) < 2.45f)
             text = MazeStory.ExitOpen
-                ? "A break in the hedge — the far side"
-                : "The hedge has grown across the way out";
+                ? "The Way Out"
+                : "The Way Out Is Blocked by Hedges";
         else if (_lookBackAmount > 0.5f)
-            text = "Looking behind her";
+            text = "Looking Back";
         else if (_crouchAmount >= 0.45f)
             text = "Crouching";
         else if (_hasFlashlight && !FlashlightSwitchOn)
             text = GameState.Instance?.FlashlightHasCharge == false
-                ? "The torch is empty — find a spare cell"
-                : "The torch is off — L to switch it on";
+                ? "Flashlight Recharging..."
+                : GameState.Instance?.FlashlightRecharging == true
+                    ? "Flashlight Recharging... (L: Switch On Early)"
+                    : "Flashlight Off (L: Switch On)";
 
         if (text != _exitHintCache)
         {
@@ -1679,7 +1678,7 @@ public partial class HedgeMaze : Node2D
             ? (_cameraPosition.Y - mapY) * deltaY
             : (mapY + 1f - _cameraPosition.Y) * deltaY;
 
-        float distance = 0f;
+        float distance;
         int side = 0;
         for (int i = 0; i < 72; i++)
         {
@@ -1784,8 +1783,8 @@ public partial class HedgeMaze : Node2D
     {
         var gs = GameState.Instance;
         float radius = gs?.HasFlag("basement_battery_taken") == true ? StrongBeamRadius : BeamRadius;
-        // A spare cell has always made the circle reach further.
-        if (gs != null && (gs.HasFlag(SpareBatteryFlag) || gs.HasFlag(LockboxBatteriesFlag)))
+        // The brighter bulb she can find on the path reaches further.
+        if (gs != null && gs.HasFlag(SpareBatteryFlag))
             radius = StrongBeamRadius;
         if (gs != null && gs.FlashlightBatteryLow)
             radius *= Mathf.Lerp(0.72f, 1f, gs.FlashlightBatteryFraction / GameState.FlashlightLowThreshold);
@@ -1827,14 +1826,18 @@ public partial class HedgeMaze : Node2D
     /// falloff is what makes a drawn scene look like a rendered
     /// one. So the hedges are lit in a handful of steps, the way the
     /// rooms are.</summary>
+    /// <summary>What the moon alone gives: enough to walk by when the
+    /// flashlight is out.</summary>
+    private const float NightLight = 0.4f;
+
     private float SurfaceLight(float depth) =>
-        Posterize(Mathf.Clamp(0.12f + 0.95f * TorchReach(depth), 0.06f, 1.05f));
+        Posterize(Mathf.Clamp(NightLight + 0.95f * TorchReach(depth), 0.06f, 1.05f));
 
     /// <summary>The same light, for a place in the world rather than
     /// a distance away: the torch by depth, the garden lamp by how
     /// far it is from her feet.</summary>
     private float SurfaceLight(float depth, Vector2 worldPoint) =>
-        Posterize(Mathf.Clamp(0.12f + 0.95f * TorchReach(depth) + LampLightAt(worldPoint), 0.06f, 1.05f));
+        Posterize(Mathf.Clamp(NightLight + 0.95f * TorchReach(depth) + LampLightAt(worldPoint), 0.06f, 1.05f));
 
     /// <summary>Round a light level onto the house's five steps of
     /// paint.</summary>
@@ -2323,7 +2326,7 @@ public partial class HedgeMaze : Node2D
     }
 
     /// <summary>The flashlight circle, drawn exactly as the basement
-    /// draws it: two square-edged darkness passes in chunky strips.</summary>
+    /// draws it: the dark comes on in small steps around it.</summary>
     private void DrawTorchDarkness()
     {
         // The lamp is a light of its own: the torch's dark is kept
@@ -2331,37 +2334,35 @@ public partial class HedgeMaze : Node2D
         // she turned the torch off.
         bool lampOn = LampLightCircle(out Vector2 lampCentre, out float lampRadius);
 
-        _lampHoles.Clear();
-        if (lampOn)
-            _lampHoles.Add(new LightHole(lampCentre, lampRadius));
-
         if (!FlashlightBeamActive)
         {
-            // Moonlit silhouettes only.
+            // Moonlit silhouettes only, and the lamp's soft patch of light.
             if (!lampOn)
             {
                 DrawRect(new Rect2(0, 0, ScreenWidth, ScreenHeight),
-                    new Color(0.002f, 0.002f, 0.005f, 0.8f), true);
+                    new Color(0.002f, 0.002f, 0.005f, 0.42f), true);
                 return;
             }
-            DrawDarkOutsideHoles(new Color(0.002f, 0.002f, 0.005f, 0.8f), _lampHoles);
+            var dark = new Color(0.002f, 0.002f, 0.005f, BlackoutOverlay.DarknessPerStep(0.42f));
+            for (int step = 0; step < BlackoutOverlay.BeamSteps; step++)
+            {
+                _softHoles.Clear();
+                _softHoles.Add(new LightHole(lampCentre, BlackoutOverlay.BeamStepRadius(lampRadius * 0.7f, lampRadius * 0.5f, step)));
+                DrawDarkOutsideHoles(dark, _softHoles);
+            }
             return;
         }
 
         float radius = BeamRadiusNow();
-        _softHoles.Clear();
-        _hardHoles.Clear();
-        if (lampOn)
+        var layer = new Color(0.002f, 0.002f, 0.004f, BlackoutOverlay.DarknessPerStep(0.514f));
+        for (int step = 0; step < BlackoutOverlay.BeamSteps; step++)
         {
-            LightHole lampHole = new(lampCentre, lampRadius);
-            _softHoles.Add(lampHole);
-            _hardHoles.Add(lampHole);
+            _softHoles.Clear();
+            if (lampOn)
+                _softHoles.Add(new LightHole(lampCentre, BlackoutOverlay.BeamStepRadius(lampRadius * 0.8f, lampRadius * 0.3f, step)));
+            _softHoles.Add(new LightHole(_beamPosition, BlackoutOverlay.BeamStepRadius(radius, 72f, step)));
+            DrawDarkOutsideHoles(layer, _softHoles);
         }
-        _softHoles.Add(new LightHole(_beamPosition, radius + 58f));
-        _hardHoles.Add(new LightHole(_beamPosition, radius));
-
-        DrawDarkOutsideHoles(new Color(0.002f, 0.002f, 0.004f, 0.42f), _softHoles);
-        DrawDarkOutsideHoles(new Color(0.001f, 0.001f, 0.003f, 0.74f), _hardHoles);
     }
 
     private void DrawTorchRings()
@@ -2384,13 +2385,13 @@ public partial class HedgeMaze : Node2D
     /// a circle of light stay soft and stepped rather than smooth.</summary>
     private void DrawDarkOutsideHoles(Color dark, List<LightHole> holes)
     {
-        const float stripHeight = 14f;
+        const float stripHeight = 3f; // whole pixels, touching, never overlapping
         float fullFrom = 0f;
         bool fullRun = false;
 
         for (float y = 0f; y < ScreenHeight; y += stripHeight)
         {
-            float height = Mathf.Min(stripHeight + 1f, ScreenHeight - y);
+            float height = Mathf.Min(stripHeight, ScreenHeight - y);
             float centreY = y + height * 0.5f;
 
             // What this strip of the screen keeps: the widths of
@@ -2402,8 +2403,8 @@ public partial class HedgeMaze : Node2D
                 if (Mathf.Abs(dy) >= hole.Radius)
                     continue;
                 float half = Mathf.Sqrt(Mathf.Max(0f, hole.Radius * hole.Radius - dy * dy));
-                float left = Mathf.Clamp(hole.Centre.X - half, 0f, ScreenWidth);
-                float right = Mathf.Clamp(hole.Centre.X + half, 0f, ScreenWidth);
+                float left = Mathf.Clamp(Mathf.Round((hole.Centre.X - half) / stripHeight) * stripHeight, 0f, ScreenWidth);
+                float right = Mathf.Clamp(Mathf.Round((hole.Centre.X + half) / stripHeight) * stripHeight, 0f, ScreenWidth);
                 if (right > left)
                     _litSpans.Add(new Vector2(left, right));
             }
@@ -2484,6 +2485,13 @@ public partial class HedgeMaze : Node2D
             float depth = rel.Dot(dir);
             if (depth < 0.4f)
                 continue; // it is behind her
+            // A hedge in front of the lamp hides its light as well. Coming
+            // round a corner, the light grows with the part that can be seen.
+            if (!PropRect(prop, out Rect2 whole, out float away))
+                continue;
+            float seen = VisiblePartOfRect(whole, away).Size.X / Mathf.Max(whole.Size.X, 1f);
+            if (seen <= 0.02f)
+                continue;
 
             float screenX = ScreenWidth * 0.5f + rel.Dot(right) / depth * FocalLength;
             float groundY = ProjectWorldY(0f, depth);
@@ -2494,7 +2502,7 @@ public partial class HedgeMaze : Node2D
             // It grows as she comes up to it, but it is a patch of
             // light standing in the dark, not the end of the dark:
             // it never grows past a circle the torch could match.
-            radius = Mathf.Min(LampLightRadius * ProjectionScale / depth * 0.55f, 300f);
+            radius = Mathf.Min(LampLightRadius * ProjectionScale / depth * 0.55f, 300f) * Mathf.Sqrt(Mathf.Min(seen, 1f));
             return true;
         }
         return false;
@@ -2676,7 +2684,7 @@ public partial class HedgeMaze : Node2D
         float spriteWidth = _torchSpriteWidth * handScale;
         float spriteHeight = _torchSpriteHeight * handScale;
         float left = ScreenWidth - spriteWidth - TorchRightInset + TorchSlide() + offset.X;
-        float top = ScreenHeight - spriteHeight + offset.Y;
+        float top = ScreenHeight - spriteHeight + 10f + offset.Y;
         Vector2 pivot = new(TorchSpriteGrip.X * spriteWidth, TorchSpriteGrip.Y * spriteHeight);
         grip = new Vector2(left + pivot.X, top + pivot.Y);
         lens = grip + TorchLensOffset;
@@ -2886,9 +2894,16 @@ public partial class HedgeMaze : Node2D
     private void DrawProps()
     {
         MazeProp hovered = PropUnderMouse();
+        if (hovered != null && !IsLit(hovered.Position))
+            hovered = null;
         if (hovered?.Kind == PropKind.Figure)
             hovered = null; // people do not get a box drawn round them
-        foreach (MazeProp prop in _props)
+        // Furthest first, so that whatever is nearer covers what is behind it.
+        _drawOrder.Clear();
+        _drawOrder.AddRange(_props);
+        _drawOrder.Sort((a, b) => b.Position.DistanceSquaredTo(_cameraPosition)
+            .CompareTo(a.Position.DistanceSquaredTo(_cameraPosition)));
+        foreach (MazeProp prop in _drawOrder)
         {
             if (prop.Taken || prop.Texture == null)
                 continue;
@@ -2906,7 +2921,7 @@ public partial class HedgeMaze : Node2D
             bool isHovered = ReferenceEquals(hovered, prop);
             if (isHovered)
                 light = Mathf.Min(1.1f, light * 1.35f + 0.12f);
-            var tint = new Color(light, light * 0.97f, light * 0.88f, 1f);
+            var tint = new Color(light, light * 0.97f, light * 0.88f, prop.Alpha);
 
             // Only the part of the sprite that the hedge is not
             // standing in front of is drawn, and it is drawn where
@@ -2996,6 +3011,12 @@ public partial class HedgeMaze : Node2D
         return new Rect2(left, rect.Position.Y, right - left, rect.Size.Y);
     }
 
+    private readonly Texture2D _softLight = GD.Load<Texture2D>("res://assets/images/ambient/glow.png");
+
+    /// <summary>A light that fades out to nothing, with no edge to it.</summary>
+    private void DrawSoftLight(Vector2 centre, Vector2 radius, Color color) =>
+        DrawTextureRect(_softLight, new Rect2(centre - radius, radius * 2f), false, color);
+
     /// <summary>The lamp's own light, drawn after the torch's dark so
     /// that it really does shine: a warm pool on the grass beneath
     /// it and the glass at the top of the post alight.</summary>
@@ -3003,6 +3024,15 @@ public partial class HedgeMaze : Node2D
     {
         foreach (MazeProp prop in _props)
         {
+            // Glass catches the light now and then, or nobody would ever see
+            // a thing that small in the grass.
+            if (prop is { Kind: PropKind.Battery, Taken: false } && IsLit(prop.Position) &&
+                PropRect(prop, out Rect2 bulb, out float away) && VisiblePartOfRect(bulb, away).Size.X > 0.5f)
+            {
+                float glint = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() / 420f), 4f);
+                DrawSoftLight(bulb.Position + bulb.Size * new Vector2(0.7f, 0.4f),
+                    Vector2.One * Mathf.Max(bulb.Size.X, 16f) * 1.1f, new Color(1f, 0.93f, 0.7f, 0.15f + 0.5f * glint));
+            }
             if (prop.Taken || prop.Texture == null || !prop.SwitchedOn)
                 continue;
             if (!PropRect(prop, out Rect2 rect, out float depth))
@@ -3019,17 +3049,12 @@ public partial class HedgeMaze : Node2D
             // Bounded, so the pool never washes across the whole
             // frame when she stands right beside the lamp.
             float poolRadius = Mathf.Min(LampPoolRadius * ProjectionScale / depth, ScreenWidth * 0.42f);
-            DrawSetTransform(new Vector2(x, groundY), 0f, new Vector2(1f, 0.34f));
-            DrawCircle(Vector2.Zero, poolRadius, new Color(1f, 0.86f, 0.5f, 0.09f));
-            DrawCircle(Vector2.Zero, poolRadius * 0.66f, new Color(1f, 0.9f, 0.58f, 0.11f));
-            DrawCircle(Vector2.Zero, poolRadius * 0.36f, new Color(1f, 0.95f, 0.72f, 0.13f));
-            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+            DrawSoftLight(new Vector2(x, groundY), new Vector2(poolRadius, poolRadius * 0.34f), new Color(1f, 0.88f, 0.55f, 0.42f));
 
             // And the glass at the top of the post.
             float radius = Mathf.Max(rect.Size.Y * 0.09f, 3f);
-            DrawCircle(new Vector2(x, glassY), radius * 3.2f, new Color(1f, 0.84f, 0.46f, 0.12f));
-            DrawCircle(new Vector2(x, glassY), radius * 1.7f, new Color(1f, 0.9f, 0.58f, 0.24f));
-            DrawCircle(new Vector2(x, glassY), radius, new Color(1f, 0.97f, 0.8f, 0.72f));
+            DrawSoftLight(new Vector2(x, glassY), Vector2.One * radius * 4.6f, new Color(1f, 0.86f, 0.5f, 0.5f));
+            DrawSoftLight(new Vector2(x, glassY), Vector2.One * radius * 1.7f, new Color(1f, 0.96f, 0.76f, 0.7f));
         }
     }
 
@@ -3091,6 +3116,10 @@ public partial class HedgeMaze : Node2D
             Rect2 visible = VisiblePartOfRect(rect, depth);
             if (visible.Size.X <= 0.5f)
                 continue; // a hedge is in front of it
+            // Small things are easy to see and hard to hit: give them room.
+            visible = visible.GrowIndividual(
+                Mathf.Max(0f, 32f - visible.Size.X * 0.5f), Mathf.Max(0f, 32f - visible.Size.Y * 0.5f),
+                Mathf.Max(0f, 32f - visible.Size.X * 0.5f), Mathf.Max(0f, 32f - visible.Size.Y * 0.5f));
             if (!visible.HasPoint(mouse) || depth >= bestDepth)
                 continue;
             best = prop;
@@ -3099,11 +3128,39 @@ public partial class HedgeMaze : Node2D
         return best;
     }
 
+    /// <summary>A small thing right in front of her is below the edge of the
+    /// screen: F still reaches down for it.</summary>
+    private MazeProp PropAtHerFeet()
+    {
+        foreach (MazeProp prop in _props)
+        {
+            Vector2 to = prop.Position - _cameraPosition;
+            if (!prop.Taken && prop.Kind != PropKind.Figure && to.Length() < 1.4f &&
+                Mathf.Abs(Mathf.AngleDifference(_cameraYaw, to.Angle())) < 0.7f && CanSee(prop.Position))
+                return prop;
+        }
+        return null;
+    }
+
+    /// <summary>Whether there is light to see something there: her own
+    /// flashlight, or the garden lamp when it is on.</summary>
+    public bool IsLit(Vector2 spot)
+    {
+        if (GameState.Instance?.TooDarkToSee != true)
+            return true;
+        foreach (MazeProp prop in _props)
+            if (prop.SwitchedOn && prop.Position.DistanceTo(spot) <= LampLightRadius)
+                return true;
+        return false;
+    }
+
     /// <summary>Using a thing: the lamp switches, the battery is
     /// picked up, the rest are only looked at.</summary>
     private async Task InteractWithPropAsync(MazeProp prop)
     {
         if (prop.Taken || prop.Position.DistanceTo(_cameraPosition) > MaxPropInteractionDistance)
+            return;
+        if (!IsLit(prop.Position) && GameState.Instance?.BlockedByDark() == true)
             return;
 
         if (prop.Kind == PropKind.Figure)
@@ -3138,7 +3195,7 @@ public partial class HedgeMaze : Node2D
             }
             if (!gs.HasFlag("item_lockpick_set"))
             {
-                await Say("A good little lock. I can feel the pins waiting. But I don't have Dad's picks with me.");
+                await Say("It's locked. I need Dad's lockpicks.");
                 return;
             }
 
@@ -3152,6 +3209,7 @@ public partial class HedgeMaze : Node2D
         if (prop.Kind == PropKind.Lamp)
         {
             prop.SwitchedOn = !prop.SwitchedOn;
+            prop.Texture = GD.Load<Texture2D>(prop.SwitchedOn ? LampPostLitTexturePath : LampPostTexturePath);
             AudioManager.Play(Sfx.FlashlightClick, -9f, prop.SwitchedOn ? 1.12f : 0.84f);
             var gs = GameState.Instance;
             if (gs != null)
@@ -3163,8 +3221,8 @@ public partial class HedgeMaze : Node2D
                 gs.SaveGame(prop.SwitchedOn ? "the garden lamp is on" : "the garden lamp is off");
             }
             await Say(prop.SwitchedOn
-                ? "The switch still works. A yellow circle on the wet leaves, and every spider in the hedge stops moving at once."
-                : "The glass goes out. The dark comes back in, the way water fills a footprint.");
+                ? "It works! That's much better."
+                : "I switched it off. It's dark again.");
             QueueRedraw();
             return;
         }
@@ -3180,7 +3238,7 @@ public partial class HedgeMaze : Node2D
                 return;
             gs.SetFlag(SpareBatteryFlag, save: false);
             gs.SaveGame("spare battery taken");
-            gs.Toast("Spare battery — kept in Mara's bag (B). Fitted to the torch, its circle of light reaches much further.");
+            gs.Toast("You got the Flashlight Bulb. The light reaches further now.");
             prop.Taken = true;
             QueueRedraw();
             return;
@@ -3203,7 +3261,7 @@ public partial class HedgeMaze : Node2D
 
     private async Task Say(string line)
     {
-        await Dialogue.ShowText(this, line, 5.8f, 576f, 324f, fontSize: 23);
+        await Dialogue.ShowText(this, line, 5.8f, fontSize: 23);
     }
 
     private async Task WaitSeconds(float seconds)

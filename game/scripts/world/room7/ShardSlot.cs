@@ -40,7 +40,7 @@ public partial class ShardSlot : Area2D
 	{
 		bool placed = Globals.Instance?.SHARDS_PLACED[SlotIndex] ?? false;
 		string cursor = placed ? LockedCursorPath : PointerCursorPath;
-		CursorHelper.BeginHover(this, cursor, 32, 32);
+		CursorHelper.BeginHover(this, cursor);
 		_isHovering = true;
 	}
 
@@ -81,7 +81,7 @@ public partial class ShardSlot : Area2D
 				AudioManager.Play(Sfx.ShardPlace, -4f);
 				Hotspots.SpawnRipple(GlobalPosition);
 				UpdateVisuals();
-				GameState.Instance.Toast($"Returned. ({GameState.Instance.CountPlaced()}/{GameState.MaxShards})");
+				GameState.Instance.Toast($"It's in the frame. ({GameState.Instance.CountPlaced()}/{GameState.MaxShards})");
 				break;
 
 			case ShardPlaceResult.AlreadyPlaced:
@@ -90,7 +90,7 @@ public partial class ShardSlot : Area2D
 
 			case ShardPlaceResult.NoShardCarried:
 				AudioManager.Play(Sfx.Denied, -7f);
-				GameState.Instance.Toast("Your hands are empty. The house still holds this piece.");
+				GameState.Instance.Toast("First click a fragment at the bottom.");
 				break;
 
 			case ShardPlaceResult.AllPlaced:
@@ -101,8 +101,8 @@ public partial class ShardSlot : Area2D
 				UpdateVisuals();
 				GameState.Instance.MarkRoomCompleted("Room7");
 				await Dialogue.ShowText(this,
-					"Six fragments. One house. One morning, remembered as it was.",
-					5.0f, GlobalPosition.X, GlobalPosition.Y, FontPath, 28);
+					"Six pieces of one day, in the right order.",
+					5.0f, FontPath, 28);
 				GameState.Instance.SaveGame("all shards placed");
 				AudioManager.Instance?.StopAmbience();
 				GetTree().ChangeSceneToFile("res://scenes/ui/main_menu.tscn");

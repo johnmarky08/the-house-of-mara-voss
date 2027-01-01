@@ -13,7 +13,7 @@ config_version=5
 config/name="The House of Mara Voss"
 run/main_scene="uid://b2c277s0ldtnw"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://assets/images/ui/icon.png"
 
 [autoload]
 
@@ -140,27 +140,6 @@ skip_dialogue={
 "pressed": false,
 "keycode": 0,
 "physical_keycode": 4194318,
-"key_label": 0,
-"unicode": 0,
-"location": 0,
-"echo": false,
-"script": null
-)]
-}
-toggle_clarity={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,
-"resource_local_to_scene": false,
-"resource_name": "",
-"device": -1,
-"window_id": 0,
-"alt_pressed": false,
-"shift_pressed": false,
-"ctrl_pressed": false,
-"meta_pressed": false,
-"pressed": false,
-"keycode": 0,
-"physical_keycode": 67,
 "key_label": 0,
 "unicode": 0,
 "location": 0,
@@ -436,5 +415,5 @@ memory_release={
 
 [rendering]
 
-environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 rendering_device/driver.windows="d3d12"
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)

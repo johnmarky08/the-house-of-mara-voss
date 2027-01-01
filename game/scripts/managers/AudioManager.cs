@@ -14,8 +14,8 @@ public static class Sfx
     public const string DialogueAdvance = "dialogue_advance";
     public const string PageTurn = "page_turn";
     public const string Examine = "examine";
-    public const string ClarifyArm = "clarify_arm";
-    public const string ClarifyReveal = "clarify_reveal";
+    public const string PowerOn = "power_on";
+    public const string Reveal = "reveal";
     public const string Denied = "denied";
     public const string WordChime = "word_chime";
     public const string CorruptionGlitch = "corruption_glitch";
@@ -30,7 +30,7 @@ public static class Sfx
     public const string LockRattle = "lock_rattle";
     public const string DrawerOpen = "drawer_open";
     public const string DrawerClose = "drawer_close";
-    public const string DoorCreak = "door_creak";
+    public const string DoorOpen = "door_open"; // recorded, Kenney (CC0)
     public const string DoorUnlock = "door_unlock";
     public const string ShardCollect = "shard_collect";
     public const string ShardPlace = "shard_place";
@@ -49,6 +49,8 @@ public static class Sfx
     public const string LockpickTick = "lockpick_tick";
     public const string LockpickSnap = "lockpick_snap";
     public const string VentCrawl = "vent_crawl";
+    public const string VentCrawlA = "vent_crawl_a";
+    public const string VentCrawlB = "vent_crawl_b";
     public const string FlashlightClick = "flashlight_click";
     // Second synthesized batch: weather, hands and things breaking.
     public const string WindGust = "wind_gust";
@@ -91,8 +93,6 @@ public partial class AudioManager : Node
     public const string MusicRoom5 = "res://assets/audio/music/room_5.wav";
     public const string MusicRoom6 = "res://assets/audio/music/room_6.wav";
     public const string MusicFinale = "res://assets/audio/music/conclusion.mp3";
-    /// <summary>Tense 15-second bed under the Clarity-collapse countdown.</summary>
-    public const string MusicCollapse = "res://assets/audio/music/collapse.wav";
     /// <summary>Release ending: still F minor, but relieved — breathing again.</summary>
     public const string MusicEndingRelease = "res://assets/audio/music/ending_release.wav";
     /// <summary>Kept-house ending: the same room tone, giving up.</summary>
@@ -105,14 +105,11 @@ public partial class AudioManager : Node
     private const string AmbienceGardenPath = SfxDir + "ambience_garden.wav";
     private const string AmbiencePorchPath = SfxDir + "ambience_porch.wav";
     private const string AmbienceHedgeMazePath = SfxDir + "ambience_hedge_maze.wav";
-    private const string AmbienceBasementPath = SfxDir + "ambience_basement.wav";
     private const string AmbienceDripsPath = SfxDir + "ambience_drips.wav";
-    private const string AmbienceVentAirPath = SfxDir + "ambience_vent_air.wav";
     public const string AmbienceRoomToneLoopPath = AmbiencePath;
     public const string AmbienceRainLoopPath = AmbienceRainPath;
     public const string AmbienceGardenLoopPath = AmbienceGardenPath;
     public const string AmbiencePorchLoopPath = AmbiencePorchPath;
-    public const string AmbienceBasementLoopPath = AmbienceBasementPath;
     private const string HeartbeatPath = SfxDir + "heartbeat.wav";
 
     private static readonly Dictionary<string, string> LegacySfxPaths = new()
@@ -263,7 +260,7 @@ public partial class AudioManager : Node
     public void PlaySfx(string sfxId, float volumeDb = 0f, float pitchScale = 1f)
     {
         var stream = LoadStream(SfxPathFor(sfxId));
-        if (stream == null)
+        if (stream == null || !MakeWayFor(stream))
             return;
 
         // Round-robin: prefer an idle voice, otherwise steal the oldest slot.
@@ -280,10 +277,45 @@ public partial class AudioManager : Node
         }
         player ??= _sfxPool[_sfxCursor++ % _sfxPool.Count];
 
+        if (_fading.Remove(player, out var fade))
+            fade.Kill();
         player.Stream = stream;
         player.VolumeDb = volumeDb;
         player.PitchScale = Mathf.Max(0.05f, pitchScale);
         player.Play();
+        _startedMsec[player] = Time.GetTicksMsec();
+    }
+
+    private readonly Dictionary<AudioStreamPlayer, ulong> _startedMsec = new();
+    private readonly Dictionary<AudioStreamPlayer, Tween> _fading = new();
+
+    /// <summary>One sound is never laid over itself. A thing and the bag, or a
+    /// thing and the puzzle it solves, often ask for the same sound in the
+    /// same moment: only the first is played. A long sound asked for again
+    /// while it still rings takes over, and the older one fades.</summary>
+    private bool MakeWayFor(AudioStream stream)
+    {
+        double length = stream.GetLength();
+        ulong same = length >= 0.5 ? 150u : 30u;
+        ulong now = Time.GetTicksMsec();
+        foreach (var voice in _sfxPool)
+        {
+            if (!voice.Playing || voice.Stream != stream || _fading.ContainsKey(voice))
+                continue;
+            if (now - _startedMsec.GetValueOrDefault(voice) < same)
+                return false;
+            if (length < 1.0)
+                continue;
+            var fade = CreateTween();
+            fade.TweenProperty(voice, "volume_db", -60f, 0.25f);
+            fade.TweenCallback(Callable.From(() =>
+            {
+                voice.Stop();
+                _fading.Remove(voice);
+            }));
+            _fading[voice] = fade;
+        }
+        return true;
     }
 
     private static string SfxPathFor(string sfxId)
@@ -410,11 +442,6 @@ public partial class AudioManager : Node
             PlayMusic(MusicRoom6, volume);
         else
             PlayMusic(MusicRoom, volume);
-    }
-
-    public void StartAmbience()
-    {
-        PlayAmbienceForScene(SceneManager.CurrentScenePath);
     }
 
     private void EnsureHeartbeat()
@@ -548,8 +575,6 @@ public partial class AudioManager : Node
         }));
     }
 
-    /// <summary>Swap the room score for the countdown bed (collapse).</summary>
-    public void PlayCollapseMusic() => PlayMusic(MusicCollapse, -22f, 0.45f);
 
     /// <summary>Restore whatever score the current scene calls for.</summary>
     public void RestoreSceneMusic() => PlayMusicForScene(SceneManager.CurrentScenePath);

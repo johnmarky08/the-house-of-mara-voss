@@ -27,6 +27,10 @@ public partial class Settings : Node
     /// <summary>When true, dialogue lines advance on their own after a read delay.</summary>
     public bool AutoAdvanceDialogue { get; set; } = false;
 
+    // --- Saving ---
+    /// <summary>Whether the game saves by itself, in slot 1.</summary>
+    public bool AutoSave { get; set; } = true;
+
     // --- Display / accessibility ---
     public bool Fullscreen { get; set; } = false;
     /// <summary>Reduces flashing/pulsing and caps corruption screen effects.</summary>
@@ -39,8 +43,6 @@ public partial class Settings : Node
     public bool PrologueTutorialSeen { get; set; } = false;
     /// <summary>Whether the first-room HUD callout tour has been completed.</summary>
     public bool HouseHudTourSeen { get; set; } = false;
-    /// <summary>Whether the first-entry maze HUD callout tour has been completed.</summary>
-    public bool MazeHudTourSeen { get; set; } = false;
     /// <summary>Comma-separated ending ids found across runs (persistent meta-progress).</summary>
     public string EndingsSeen { get; set; } = string.Empty;
 
@@ -57,6 +59,7 @@ public partial class Settings : Node
 
     public static float TextSpeedOrDefault() => Instance?.TextSpeedCps ?? 70f;
     public static bool AutoAdvanceOrDefault() => Instance?.AutoAdvanceDialogue ?? false;
+    public static bool AutoSaveOrDefault() => Instance?.AutoSave ?? true;
     public static bool ReduceMotionOrDefault() => Instance?.ReduceMotion ?? false;
     public static float CorruptionIntensityOrDefault() => Instance?.CorruptionIntensity ?? 1.0f;
 
@@ -76,13 +79,14 @@ public partial class Settings : Node
         TextSpeedCps = (float)cfg.GetValue("dialogue", "text_speed_cps", TextSpeedCps).AsDouble();
         AutoAdvanceDialogue = cfg.GetValue("dialogue", "auto_advance", AutoAdvanceDialogue).AsBool();
 
+        AutoSave = cfg.GetValue("saving", "autosave", AutoSave).AsBool();
+
         Fullscreen = cfg.GetValue("display", "fullscreen", Fullscreen).AsBool();
         ReduceMotion = cfg.GetValue("accessibility", "reduce_motion", ReduceMotion).AsBool();
         CorruptionIntensity = (float)cfg.GetValue("accessibility", "corruption_intensity", CorruptionIntensity).AsDouble();
         TutorialSeen = cfg.GetValue("gameplay", "tutorial_seen", TutorialSeen).AsBool();
         PrologueTutorialSeen = cfg.GetValue("gameplay", "prologue_tutorial_seen", PrologueTutorialSeen).AsBool();
         HouseHudTourSeen = cfg.GetValue("gameplay", "house_hud_tour_seen", HouseHudTourSeen).AsBool();
-        MazeHudTourSeen = cfg.GetValue("gameplay", "maze_hud_tour_seen", MazeHudTourSeen).AsBool();
         EndingsSeen = cfg.GetValue("gameplay", "endings_seen", EndingsSeen).AsString();
     }
 
@@ -97,13 +101,14 @@ public partial class Settings : Node
         cfg.SetValue("dialogue", "text_speed_cps", TextSpeedCps);
         cfg.SetValue("dialogue", "auto_advance", AutoAdvanceDialogue);
 
+        cfg.SetValue("saving", "autosave", AutoSave);
+
         cfg.SetValue("display", "fullscreen", Fullscreen);
         cfg.SetValue("accessibility", "reduce_motion", ReduceMotion);
         cfg.SetValue("accessibility", "corruption_intensity", CorruptionIntensity);
         cfg.SetValue("gameplay", "tutorial_seen", TutorialSeen);
         cfg.SetValue("gameplay", "prologue_tutorial_seen", PrologueTutorialSeen);
         cfg.SetValue("gameplay", "house_hud_tour_seen", HouseHudTourSeen);
-        cfg.SetValue("gameplay", "maze_hud_tour_seen", MazeHudTourSeen);
         cfg.SetValue("gameplay", "endings_seen", EndingsSeen);
 
         cfg.Save(ConfigPath);

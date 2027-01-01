@@ -122,7 +122,7 @@ mouse_default_cursor_shape = 2
 theme = SubResource("Theme_spinbox")
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 16
-text = "Sometimes… you just need to pay attention"
+text = "One word, four letters. It is in this room."
 
 [node name="letter-0" type="LineEdit" parent="Padlock" unique_id=1935873558]
 self_modulate = Color(0.95, 0.9, 0.88, 1)

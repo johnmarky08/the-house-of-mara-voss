@@ -55,13 +55,13 @@ public partial class KitchenCabinet : Node2D
 
     private void BuildLabels()
     {
-        MakeLabel("Under the counter",
+        MakeLabel("The Kitchen Cabinet",
             new Vector2(492, 22), new Vector2(426, 38), 29,
             new Color(0.96f, 0.9f, 0.76f, 0.97f));
-        _helpLabel = MakeLabel("The cabinet that wasn't here this morning. Open it the way he did — by feel.",
+        _helpLabel = MakeLabel("Click the doors to open the cabinet.",
             new Vector2(196, 565), new Vector2(760, 26), 20,
             new Color(0.9f, 0.86f, 0.76f, 0.94f));
-        _leaveLabel = MakeLabel("Back to the kitchen",
+        _leaveLabel = MakeLabel("Back to the Kitchen",
             LeaveRect.Position, LeaveRect.Size, 20,
             new Color(0.95f, 0.88f, 0.72f, 0.97f));
     }
@@ -102,38 +102,20 @@ public partial class KitchenCabinet : Node2D
             if (!StillHere())
                 return;
 
-            // A Clarity rewind lands here: back at the moment the
-            // torch came to hand, with no memory of the lock, the
-            // breaking, or the price — only the shape of having
-            // lost something, already fading.
-            var gsRewind = GameState.Instance;
-            if (gsRewind != null && gsRewind.HasFlag("lockpick_rewound"))
-            {
-                gsRewind.ClearFlag("lockpick_rewound", save: false);
-                _doorOpen = true;
-                _doorSwing = 1f;
-                if (_helpLabel != null)
-                    _helpLabel.Text = "Candles, matches, and a torch-shaped space. The cabinet has done its providing.";
-                await Say("Huh. Feels like I've done this before? — Nevermind. I need to open the vent.");
-                if (!StillHere())
-                    return;
-                return;
-            }
-
             if (FlashlightTaken)
             {
                 _doorOpen = true;
                 _doorSwing = 1f;
                 if (_helpLabel != null)
-                    _helpLabel.Text = "Candles, matches, and a torch-shaped space. The cabinet has done its providing.";
-                await Say("Candles. Matches standing to attention. And a pale torch-shaped space where it waited twelve years to be needed again.");
+                    _helpLabel.Text = "Candles and matches. The flashlight was here. You already have it.";
+                await Say("Candles and matches. The flashlight was right there.");
                 return;
             }
 
-            await Say("There. Under the counter, where the shadow always was. It was here this morning too — I just hadn't needed to remember it yet. That's how this house works. That's how I work, apparently.");
+            await Say("This is the cabinet. Dad always kept the flashlight in here.");
             if (!StillHere())
                 return;
-            await Say("Dad could find this door one-handed, in the pitch black, with two girls shrieking in the hall on purpose. I watched him do it. My hand remembers even if the rest of me was busy being told off.");
+            await Say("He could find it with one hand, in the dark, while Ida and I screamed at each other for fun. I can do it too.");
         }
         finally
         {
@@ -199,14 +181,14 @@ public partial class KitchenCabinet : Node2D
             _doorOpen = true;
             if (_helpLabel != null)
                 _helpLabel.Text = FlashlightTaken
-                    ? "Candles, matches, and a torch-shaped space."
-                    : "Top shelf. Where a hand goes without looking.";
+                    ? "Candles and matches."
+                    : "Click the flashlight on the top shelf.";
             await WaitSeconds(0.5f);
             if (!StillHere())
                 return;
             if (!FlashlightTaken)
             {
-                await Say("Candles. Matches. A coil of string nobody can explain. And on the top shelf — weight. Shape. The big torch, lying exactly where a hand comes down in the dark.");
+                await Say("Candles. Matches. Some string. And on the top shelf, there it is. Dad's big flashlight.");
             }
         }
         finally
@@ -229,7 +211,7 @@ public partial class KitchenCabinet : Node2D
                 return;
 
             AudioManager.Play(Sfx.PhotoPickup, -9f, 0.85f);
-            await Say("Heavy as a small hammer. His initials scratched in the barrel where some borrower tried once too often. Thumb on the switch, the way I held it for him a hundred times —");
+            await Say("It's heavy. He scratched his name on the side. I used to hold it for him while he worked.");
             if (!StillHere())
                 return;
 
@@ -237,14 +219,14 @@ public partial class KitchenCabinet : Node2D
             Hotspots.SpawnRipple(FlashlightRect.GetCenter(), new Color(1f, 0.92f, 0.6f));
             gs.SetFlag(FlashlightFlag, save: false);
             gs.UnlockClue("apartment_flashlight");
-            await Say("Click. Light. Of course. Of course the batteries are fine. In this house they were never, ever dead. He wouldn't have allowed it, and neither — it turns out — would I.");
+            await Say("Click. It works! Of course it does. Dad never let the battery run out.");
             if (!StillHere())
                 return;
 
-            gs.Toast("Father's flashlight — kept in Mara's bag (B). Now: back to the room where the light went out, and the way down he always took.");
+            gs.Toast("You got Dad's flashlight. Move the mouse to aim it. In the dark, Mara can only use things while it is on (L). Now go back to Mara's room.");
             gs.SaveGame("flashlight from kitchen cabinet");
             if (_helpLabel != null)
-                _helpLabel.Text = "Light, at last. Back the way she came — the house is dark, but it is not deep.";
+                _helpLabel.Text = "Good. Now I can see. Back to my room.";
         }
         finally
         {
@@ -272,6 +254,15 @@ public partial class KitchenCabinet : Node2D
         bool over = InputFree() && (LeaveRect.HasPoint(pos) ||
             (!_doorOpen && CabinetRect.HasPoint(pos)) ||
             (_doorOpen && !FlashlightTaken && FlashlightRect.HasPoint(pos)));
+        if (!InputFree())
+            HoverFrame.Hide(this);
+        else if (!_doorOpen && CabinetRect.HasPoint(pos))
+            HoverFrame.Show(this, CabinetRect, "Cabinet");
+        else if (_doorOpen && !FlashlightTaken && FlashlightRect.HasPoint(pos))
+            HoverFrame.Show(this, FlashlightRect, "Flashlight");
+        else
+            HoverFrame.Hide(this);
+
         if (over && !_cursorOwned)
         {
             CursorHelper.BeginHover(this, PointerCursorPath);
@@ -295,7 +286,7 @@ public partial class KitchenCabinet : Node2D
 
     private async Task Say(string line)
     {
-        await Dialogue.ShowText(this, line, 6f, 576f, 324f, fontSize: 23);
+        await Dialogue.ShowText(this, line, 6f, fontSize: 23);
     }
 
     private async Task WaitSeconds(float seconds)

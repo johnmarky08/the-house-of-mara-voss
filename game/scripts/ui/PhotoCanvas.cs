@@ -28,7 +28,7 @@ public partial class PhotoCanvas : Control
 
     public override void _Ready()
     {
-        _texture = GD.Load<Texture2D>(SittingRoomDetails.BackgroundPath);
+        _texture = GD.Load<Texture2D>(SittingRoomDetails.PhotographPath);
         _font = GD.Load<FontFile>(FontPath);
         TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         MouseFilter = Control.MouseFilterEnum.Stop;
@@ -142,11 +142,6 @@ public partial class PhotoCanvas : Control
                 vis.Position * texSize / new Vector2(DesignW, DesignH),
                 vis.Size * texSize / new Vector2(DesignW, DesignH));
             DrawTextureRectRegion(_texture, frame, src);
-
-            float scale = frame.Size.X / Mathf.Max(1f, vis.Size.X);
-            DrawSetTransform(frame.Position - vis.Position * scale, 0f, Vector2.One * scale);
-            SittingRoomDetails.DrawCorrectSet(this);
-            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
         else
         {
@@ -174,7 +169,7 @@ public partial class PhotoCanvas : Control
         if (_font != null)
         {
             DrawString(_font, new Vector2(frame.Position.X, frame.End.Y + 34f),
-                "the sitting room — before", HorizontalAlignment.Center,
+                "The Sitting Room, Before", HorizontalAlignment.Center,
                 frame.Size.X, 21, new Color(0.88f, 0.83f, 0.7f, 0.9f));
         }
     }
